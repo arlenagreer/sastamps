@@ -134,8 +134,11 @@ test('every changed calendar event is marked as revised', () => {
     for (const [rel, uid] of [[`data/calendar/${day}-meeting.ics`, `${ymd}T193000Z-sapa@sastamps.org`],
       ['public/sapa-q4-2026-meetings.ics', `sapa-${day}@sastamps.org`]]) {
       const ev = block(read(rel), uid);
-      assert.match(ev, /^SEQUENCE:1\r?$/m, `${rel} ${day}`);
-      assert.match(ev, /^LAST-MODIFIED:20261022T\d{6}Z\r?$/m, `${rel} ${day}`);
+      // Revised again on 2026-12-05 (the lot list), so the auction is at 2.
+      const seq = day === '2026-12-11' ? 2 : 1;
+      const mod = day === '2026-12-11' ? '20261205' : '20261022';
+      assert.match(ev, new RegExp(`^SEQUENCE:${seq}\\r?$`, 'm'), `${rel} ${day}`);
+      assert.match(ev, new RegExp(`^LAST-MODIFIED:${mod}T\\d{6}Z\\r?$`, 'm'), `${rel} ${day}`);
     }
   }
 });
@@ -171,5 +174,36 @@ test('the announcement page links the lot list where members preview the lots', 
 test('the Club News card links the lot list', () => {
   const html = read('index.html');
   const card = html.indexOf('SAPA Annual Blue-Chip Auction</h3>');
-  assert.ok(hrefs(html.slice(card, html.indexOf('</div>', card))).includes(LOT_LIST));
+  assert.ok(card > 0, 'no Club News auction card');
+  assert.ok(hrefs(html.slice(card, html.indexOf('</div>', card))).includes(LOT_LIST), 'the Club News card does not link the lot list');
+});
+
+// Lots closed on November 6 and the list is posted: every place a member
+// reads about the auction must say so, not still ask for lots or promise
+// a list by email (the meeting cards, modal, calendar files and search all
+// read meetings.json and the .ics files, not the page).
+test('the meeting data and calendar files point to the posted list, not to submitting lots', () => {
+  const list = JSON.parse(read('data/meetings/meetings.json'));
+  const meetings = Array.isArray(list) ? list : list.meetings;
+  const auction = JSON.stringify(meetings.find((m) => m.id === '2026-12-11'));
+  for (const [rel, text] of [['meetings.json 2026-12-11', auction],
+    ['data/calendar/2026-12-11-meeting.ics', read('data/calendar/2026-12-11-meeting.ics')],
+    ['public/sapa-q4-2026-meetings.ics', read('public/sapa-q4-2026-meetings.ics')]]) {
+    assert.match(text, /lot list is posted/i, rel);
+    assert.doesNotMatch(text, /will be emailed|may submit|will still be accepted/i, rel);
+  }
+});
+
+test('the page no longer asks for lots or promises what it does not have', () => {
+  const html = read(PAGE).replace(/\s+/g, ' ');
+  assert.doesNotMatch(html, /Last meeting to submit|Submit all items|will still be accepted|posted here/);
+  assert.match(html, /Lot submissions closed on November 6/);
+});
+
+test('the lot count is not typed by hand where it would drift from the PDF', () => {
+  // "up to 15 lots" is the submission rule, not a count of the list.
+  for (const rel of [PAGE, 'index.html']) {
+    const counts = [...read(rel).replace(/<[^>]+>/g, '').matchAll(/(?<!up to )\b\d+ lots\b/gi)];
+    assert.deepEqual(counts.map((m) => m[0]), [], rel);
+  }
 });
