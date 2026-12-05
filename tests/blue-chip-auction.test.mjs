@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { PDFDocument, PDFArray, decodePDFRawStream } from 'pdf-lib';
 
@@ -199,6 +200,26 @@ test('the lot list carries no consignor names (Jim, 2026-12-05)', async () => {
     const names = right.filter((t) => !/^Page \d+ of \d+$/.test(t)).length;
     assert.equal(names, 0, `page ${i + 1}: ${names} text objects in the Consignor column`);
   });
+});
+
+// The page tree is not the whole file: an incremental save keeps the old,
+// unreferenced content (names included) in the bytes. So the file must be a
+// single revision, and no stream anywhere in it may carry the header.
+test('the lot list keeps no earlier revision or stray Consignor text', () => {
+  const raw = fs.readFileSync(path.join(ROOT, LOT_LIST));
+  const latin = raw.toString('latin1');
+  assert.equal(latin.match(/%%EOF/g).length, 1, 'more than one revision (incremental save)');
+  let streams = 0;
+  for (const m of latin.matchAll(/stream\r?\n/g)) {
+    const start = m.index + m[0].length;
+    const end = latin.indexOf('endstream', start);
+    let body;
+    try { body = zlib.inflateSync(raw.subarray(start, end)).toString('latin1'); } catch { continue; }
+    streams += 1;
+    const strings = [...body.matchAll(/\(((?:[^()\\]|\\.)*)\)/g)].map((s) => s[1]).join('');
+    assert.doesNotMatch(strings, /Consignor/, 'a stream still carries the Consignor header');
+  }
+  assert.ok(streams >= 3, `only ${streams} streams inflated`);
 });
 
 test('the announcement page links the lot list where members preview the lots', () => {
