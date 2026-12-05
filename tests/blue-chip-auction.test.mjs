@@ -11,7 +11,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
+import { PDFDocument, PDFArray, decodePDFRawStream } from 'pdf-lib';
 
 const require = createRequire(import.meta.url);
 const { deployableFiles, sitePages } = require('../scripts/lib/site');
@@ -20,7 +22,8 @@ const { SITE_PAGES } = require('../scripts/build-search-index');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const PAGE = 'blue-chip-auction.html';
-// Jim Durham's lot list (emailed to members 2026-12-05), posted as he sent it.
+// Jim Durham's lot list (emailed to members 2026-12-05). Posted as he sent it,
+// except that the Consignor column is removed at his request (2026-12-05).
 const LOT_LIST = 'downloads/2026-blue-chip-auction-lots.pdf';
 
 // Every href on the page, parsed per <a> tag rather than across attributes.
@@ -159,6 +162,66 @@ test('the lot list is a real PDF that the site deploys', () => {
   assert.equal(bytes.subarray(0, 5).toString('latin1'), '%PDF-');
   assert.match(bytes.subarray(-32).toString('latin1'), /%%EOF\s*$/);
   assert.ok(deployableFiles(ROOT).has(LOT_LIST), `${LOT_LIST} is not deployed`);
+});
+
+// Each text object (BT ... ET) of the lot list: where it starts on the page and
+// what it says. Jim's Excel export places text with "1 0 0 1 x y Tm"; a
+// rewritten file may use "x y Td" or "TD" instead. Both are read.
+async function lotListText() {
+  const doc = await PDFDocument.load(fs.readFileSync(path.join(ROOT, LOT_LIST)));
+  return doc.getPages().map((page) => {
+    const contents = page.node.Contents();
+    const streams = contents instanceof PDFArray
+      ? contents.asArray().map((ref) => doc.context.lookup(ref)) : [contents];
+    const ops = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString('latin1')).join('\n');
+    return [...ops.matchAll(/\bBT\b([\s\S]*?)\bET\b/g)].map(([, body]) => {
+      const at = /(-?[\d.]+)\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm|(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]\b/.exec(body);
+      const text = [...body.matchAll(/\(((?:[^()\\]|\\.)*)\)/g)].map((m) => m[1]).join('');
+      return { x: at ? Number(at[2] ?? at[4]) : NaN, text };
+    });
+  });
+}
+
+// The Consignor column was the last one, right of the grid line at x = 695.4.
+// Nothing may be written there now except the "Page N of 3" footer, and no
+// header may name the column. The names themselves are not listed here: this
+// repository is public.
+test('the lot list carries no consignor names (Jim, 2026-12-05)', async () => {
+  const pages = await lotListText();
+  assert.ok(pages.length >= 1);
+  pages.forEach((blocks, i) => {
+    // Control: the parser reads the table, so an empty result cannot pass.
+    assert.ok(blocks.some((b) => b.text === 'Notes'), `page ${i + 1}: no Notes header found`);
+    assert.ok(blocks.filter((b) => /^\$[\d,]+\.\d\d$/.test(b.text)).length >= 10, `page ${i + 1}: too few prices read`);
+    assert.ok(blocks.every((b) => Number.isFinite(b.x)), `page ${i + 1}: a text object has no position`);
+    assert.equal(blocks.filter((b) => b.text === 'Consignor').length, 0, `page ${i + 1}: Consignor header`);
+    const right = blocks.filter((b) => b.x > 695.4).map((b) => b.text);
+    // A count, not the text: a failure log must not print the names either.
+    const names = right.filter((t) => !/^Page \d+ of \d+$/.test(t)).length;
+    assert.equal(names, 0, `page ${i + 1}: ${names} text objects in the Consignor column`);
+  });
+});
+
+// The page tree is not the whole file: an incremental save keeps the old,
+// unreferenced content (names included) in the bytes. So the file must be a
+// single revision, and no stream anywhere in it may carry the header.
+test('the lot list keeps no earlier revision or stray Consignor text', () => {
+  const raw = fs.readFileSync(path.join(ROOT, LOT_LIST));
+  const latin = raw.toString('latin1');
+  // An incremental save chains its trailer to the previous one with /Prev.
+  assert.doesNotMatch(latin, /\/Prev\s+\d+/, 'an earlier revision is kept (incremental save)');
+  assert.doesNotMatch(latin, /Consignor/, 'uncompressed Consignor text');
+  let streams = 0;
+  for (const m of latin.matchAll(/(?<!end)stream\r?\n/g)) {
+    const start = m.index + m[0].length;
+    const end = latin.indexOf('endstream', start);
+    let body;
+    try { body = zlib.inflateSync(raw.subarray(start, end)).toString('latin1'); } catch { continue; }
+    streams += 1;
+    const strings = [...body.matchAll(/\(((?:[^()\\]|\\.)*)\)/g)].map((s) => s[1]).join('');
+    assert.doesNotMatch(strings, /Consignor/, 'a stream still carries the Consignor header');
+  }
+  assert.ok(streams >= 3, `only ${streams} streams inflated`);
 });
 
 test('the announcement page links the lot list where members preview the lots', () => {
