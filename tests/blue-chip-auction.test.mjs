@@ -20,6 +20,8 @@ const { SITE_PAGES } = require('../scripts/build-search-index');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const PAGE = 'blue-chip-auction.html';
+// Jim Durham's lot list (emailed to members 2026-12-05), posted as he sent it.
+const LOT_LIST = 'downloads/2026-blue-chip-auction-lots.pdf';
 
 // Every href on the page, parsed per <a> tag rather than across attributes.
 const hrefs = (html) => [...html.matchAll(/<a\b[^>]*>/gi)]
@@ -75,11 +77,14 @@ test('the page tells newsletter readers that these dates replace the printed one
   assert.match(read(PAGE).replace(/\s+/g, ' '), /replace the November 20 date printed in the Fourth Quarter 2026 PHILATEX/);
 });
 
-test('the banner previews verified lots, and the newsletter page links the update', () => {
+test('the banner offers the lot list, and the newsletter page links the update', () => {
   const html = read('index.html');
   const at = html.indexOf('id="blue-chip-banner"');
   assert.ok(at > 0, 'index.html has no #blue-chip-banner');
-  assert.match(html.slice(at, html.indexOf('</section>', at)), /verified lots/i);
+  const banner = html.slice(at, html.indexOf('</section>', at));
+  assert.ok(hrefs(banner).includes(LOT_LIST), 'the banner does not link the lot list');
+  // Lots closed on November 6: the banner must not still ask for them.
+  assert.doesNotMatch(banner, /submit your lots|how to submit/i);
   const issue = read('newsletter.html');
   const from = issue.indexOf('SAPA Annual Blue-Chip Auction, December 11');
   assert.ok(from > 0, 'newsletter.html no longer lists the auction');
@@ -105,7 +110,8 @@ test('the page has the same main navigation as the homepage', () => {
 });
 
 test('site search indexes the announcement page', () => {
-  assert.ok(SITE_PAGES.some((p) => p.file === PAGE && p.keywords.includes('auction')));
+  assert.ok(SITE_PAGES.some((p) => p.file === PAGE && p.keywords.includes('auction') && p.keywords.includes('lot list')
+    && !p.keywords.includes('submit lots')));
 });
 
 test('the highlights link is underlined, not told apart by color alone', () => {
@@ -129,8 +135,11 @@ test('every changed calendar event is marked as revised', () => {
     for (const [rel, uid] of [[`data/calendar/${day}-meeting.ics`, `${ymd}T193000Z-sapa@sastamps.org`],
       ['public/sapa-q4-2026-meetings.ics', `sapa-${day}@sastamps.org`]]) {
       const ev = block(read(rel), uid);
-      assert.match(ev, /^SEQUENCE:1\r?$/m, `${rel} ${day}`);
-      assert.match(ev, /^LAST-MODIFIED:20261022T\d{6}Z\r?$/m, `${rel} ${day}`);
+      // Revised again on 2026-12-05 (the lot list), so the auction is at 2.
+      const seq = day === '2026-12-11' ? 2 : 1;
+      const mod = day === '2026-12-11' ? '20261205' : '20261022';
+      assert.match(ev, new RegExp(`^SEQUENCE:${seq}\\r?$`, 'm'), `${rel} ${day}`);
+      assert.match(ev, new RegExp(`^LAST-MODIFIED:${mod}T\\d{6}Z\\r?$`, 'm'), `${rel} ${day}`);
     }
   }
 });
@@ -143,4 +152,68 @@ test('the meeting data says lots are due November 6, and only viewed on November
   assert.match(text(byId['2026-11-06']), /Blue-Chip Auction lots due/);
   assert.doesNotMatch(byId['2026-11-20'].title, /Verification/);
   assert.match(text(byId['2026-12-11']), /November 7/);
+});
+
+test('the lot list is a real PDF that the site deploys', () => {
+  const bytes = fs.readFileSync(path.join(ROOT, LOT_LIST));
+  assert.equal(bytes.subarray(0, 5).toString('latin1'), '%PDF-');
+  assert.match(bytes.subarray(-32).toString('latin1'), /%%EOF\s*$/);
+  assert.ok(deployableFiles(ROOT).has(LOT_LIST), `${LOT_LIST} is not deployed`);
+});
+
+test('the announcement page links the lot list where members preview the lots', () => {
+  const html = read(PAGE);
+  const at = html.indexOf('Preview the lots</h3>');
+  assert.ok(at > 0, 'no "Preview the lots" card');
+  const card = html.slice(at, html.indexOf('</div>', at));
+  assert.ok(hrefs(card).includes(LOT_LIST), 'the preview card does not link the lot list');
+  assert.match(card, /PDF/, 'the link does not say it opens a PDF');
+  // Every lot-list link opens a new tab, and says so to screen readers.
+  for (const rel of [PAGE, 'index.html']) {
+    for (const tag of read(rel).matchAll(new RegExp(`<a\\b[^>]*href="${LOT_LIST}"[^>]*>[\\s\\S]*?</a>`, 'g'))) {
+      assert.match(tag[0], /opens in a new tab/, `${rel}: ${tag[0].slice(0, 80)}`);
+    }
+  }
+  // The list has been sent, so the page no longer promises it.
+  assert.doesNotMatch(html, /will be emailed/);
+});
+
+test('the Club News card links the lot list', () => {
+  const html = read('index.html');
+  const card = html.indexOf('SAPA Annual Blue-Chip Auction</h3>');
+  assert.ok(card > 0, 'no Club News auction card');
+  assert.ok(hrefs(html.slice(card, html.indexOf('</div>', card))).includes(LOT_LIST), 'the Club News card does not link the lot list');
+});
+
+// Lots closed on November 6 and the list is posted: every place a member
+// reads about the auction must say so, not still ask for lots or promise
+// a list by email (the meeting cards, modal, calendar files and search all
+// read meetings.json and the .ics files, not the page).
+test('the meeting data and calendar files point to the posted list, not to submitting lots', () => {
+  const list = JSON.parse(read('data/meetings/meetings.json'));
+  const meetings = Array.isArray(list) ? list : list.meetings;
+  const auction = JSON.stringify(meetings.find((m) => m.id === '2026-12-11'));
+  for (const [rel, text] of [['meetings.json 2026-12-11', auction],
+    ['data/calendar/2026-12-11-meeting.ics', read('data/calendar/2026-12-11-meeting.ics')],
+    ['public/sapa-q4-2026-meetings.ics', read('public/sapa-q4-2026-meetings.ics')]]) {
+    assert.match(text, /lot list is posted/i, rel);
+    assert.doesNotMatch(text, /will be emailed|may submit|will still be accepted|\bare accepted\b|closed (?:on|at) (?:the )?November 6|Verified lots on display/i, rel);
+  }
+});
+
+test('the page no longer asks for lots or promises what it does not have', () => {
+  const html = read(PAGE).replace(/\s+/g, ' ');
+  assert.doesNotMatch(html, /Last meeting to submit|Submit all items|will still be accepted|posted here|Verified lots on display at both|closed on November 6/);
+  assert.match(html, /Lot submissions are now closed/);
+  // The homepage's newsletter highlights link the update too.
+  assert.doesNotMatch(read('index.html'), /lots are now due/i);
+});
+
+test('the lot count is not typed by hand where it would drift from the PDF', () => {
+  // "up to 15 lots" is the submission rule, not a count of the list.
+  for (const rel of [PAGE, 'index.html']) {
+    assert.doesNotMatch(read(rel), /PDF, \d+ pages?/, rel);
+    const counts = [...read(rel).replace(/<[^>]+>/g, '').matchAll(/(?<!up to )\b\d+ lots\b/gi)];
+    assert.deepEqual(counts.map((m) => m[0]), [], rel);
+  }
 });
