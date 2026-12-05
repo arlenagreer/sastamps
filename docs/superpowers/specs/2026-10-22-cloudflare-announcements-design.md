@@ -1,6 +1,6 @@
 # Cloudflare hosting and self-service homepage announcements
 
-Status: draft for owner approval · 2026-10-22 · owner: Arlen Greer
+Status: approved 2026-10-22 · revised 2026-12-05 (see "Revisions") · owner: Arlen Greer
 
 ## Why
 
@@ -225,3 +225,46 @@ minutes budget.
 - Confirm that Jim wants to use the admin page. Send him a short how-to email with
   screenshots of the form and the preview.
 - Do a dry run on the live domain: Arlen posts a test announcement, then takes it down.
+
+## Revisions (2026-12-05)
+
+These come from an independent review and a re-check of Cloudflare's current limits. The
+plan carries the detail. None of them changes an owner decision above.
+
+- **URLs.** Workers static assets redirect `/page.html` to `/page` by default. The Worker
+  pins `html_handling: "none"`, so every URL stays exactly as it is on GitHub Pages.
+- **When the Worker runs.**
+  - A file that exists is served without running the Worker. So the Worker is told to run
+    first only for `/`, `/index.html`, `/api/*` and `/announcements/*`.
+  - Every request that runs the Worker counts against the Free plan's 100,000/day cap.
+    Over the cap, Cloudflare answers 429; it never bills. Static files are free and
+    unlimited, so a busy day can affect only the homepage banner path and the APIs, never
+    the rest of the site.
+- **Redirects.** Apex→`www` and http→https are zone rules (Single Redirect, Always Use
+  HTTPS), not Worker code. This supersedes "the 301 lives in the Worker" above.
+- **Rollout.** Release 2 code merges dark behind `ANNOUNCEMENTS_ENABLED` and is switched
+  on only at go-live. The D1 database exists before any code that binds it is deployed.
+- **Fail-open.** The homepage handler falls back to the static page on *any* error, not
+  only a slow D1. It also strips conditional request headers, so a returning visitor
+  always sees a current banner.
+- **Admin security.**
+  - JWT: the algorithm is pinned, and the issuer, `nbf` and clock skew are checked.
+  - Key rotation refetches the keys.
+  - CSRF: JSON-only writes with an `Origin` check, and a SameSite=Strict Access cookie.
+  - The `workers.dev` and preview URLs are turned off after cutover.
+- **Email.**
+  - Cloudflare Email Sending is in public beta. On Free it sends only to verified
+    destination addresses, which is all the owner notices need.
+  - It needs no apex MX records, only `cf-bounce` ones.
+  - It must be tested on this account before it is relied on.
+- **Payment method.** Activating the Zero Trust free plan asks for a payment method. It is
+  not charged, but the owner should know before setting up Access.
+- **DNS.** No DS record exists (checked 2026-12-05). Cloudflare DNSSEC stays off until
+  GitHub Pages is retired, so rollback stays possible. Rollback takes hours, not minutes;
+  what covers it is Pages still serving.
+- **Blue-Chip Auction.** That banner comes down on 2026-12-12, so the "never both" rule no
+  longer applies. The announcement banner copies its markup.
+- **Release 3.** The contact form and RSVP handler is added:
+  `docs/superpowers/specs/2026-12-05-contact-rsvp-handler-design.md`.
+- **Operability.** Added: an uptime check, an API-token expiry reminder, a second admin or
+  recovery note, and a quarterly billing check.
