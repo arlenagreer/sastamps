@@ -1912,6 +1912,14 @@ tr:hover {
 
 
 /* Calendar Container */
+/* A heading one level down inside a card, sized below the card's 1.5rem title.
+   Screen only, so print keeps its own h3 size. */
+@media screen {
+    .card-subtitle {
+        font-size: 1.25rem;
+    }
+}
+
 .calendar-container {
     background: var(--white);
     border-radius: var(--radius-lg);
@@ -4158,7 +4166,9 @@ tr:hover {
 }
 
 .glossary-term.highlighted {
-    border-color: var(--accent);
+    border-color: var(--primary);
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
     box-shadow: var(--shadow-md);
 }
 
