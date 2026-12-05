@@ -110,7 +110,8 @@ test('the page has the same main navigation as the homepage', () => {
 });
 
 test('site search indexes the announcement page', () => {
-  assert.ok(SITE_PAGES.some((p) => p.file === PAGE && p.keywords.includes('auction')));
+  assert.ok(SITE_PAGES.some((p) => p.file === PAGE && p.keywords.includes('auction') && p.keywords.includes('lot list')
+    && !p.keywords.includes('submit lots')));
 });
 
 test('the highlights link is underlined, not told apart by color alone', () => {
@@ -190,19 +191,22 @@ test('the meeting data and calendar files point to the posted list, not to submi
     ['data/calendar/2026-12-11-meeting.ics', read('data/calendar/2026-12-11-meeting.ics')],
     ['public/sapa-q4-2026-meetings.ics', read('public/sapa-q4-2026-meetings.ics')]]) {
     assert.match(text, /lot list is posted/i, rel);
-    assert.doesNotMatch(text, /will be emailed|may submit|will still be accepted/i, rel);
+    assert.doesNotMatch(text, /will be emailed|may submit|will still be accepted|\bare accepted\b|closed (?:on|at) (?:the )?November 6/i, rel);
   }
 });
 
 test('the page no longer asks for lots or promises what it does not have', () => {
   const html = read(PAGE).replace(/\s+/g, ' ');
-  assert.doesNotMatch(html, /Last meeting to submit|Submit all items|will still be accepted|posted here/);
-  assert.match(html, /Lot submissions closed on November 6/);
+  assert.doesNotMatch(html, /Last meeting to submit|Submit all items|will still be accepted|posted here|Verified lots on display at both|closed on November 6/);
+  assert.match(html, /Lot submissions are now closed/);
+  // The homepage's newsletter highlights link the update too.
+  assert.doesNotMatch(read('index.html'), /lots are now due/i);
 });
 
 test('the lot count is not typed by hand where it would drift from the PDF', () => {
   // "up to 15 lots" is the submission rule, not a count of the list.
   for (const rel of [PAGE, 'index.html']) {
+    assert.doesNotMatch(read(rel), /PDF, \d+ pages?/, rel);
     const counts = [...read(rel).replace(/<[^>]+>/g, '').matchAll(/(?<!up to )\b\d+ lots\b/gi)];
     assert.deepEqual(counts.map((m) => m[0]), [], rel);
   }
