@@ -234,12 +234,18 @@ plan carries the detail. None of them changes an owner decision above.
 - **URLs.** Workers static assets redirect `/page.html` to `/page` by default. The Worker
   pins `html_handling: "none"`, so every URL stays exactly as it is on GitHub Pages.
 - **When the Worker runs.**
-  - A file that exists is served without running the Worker. So the Worker is told to run
-    first only for `/`, `/index.html`, `/api/*` and `/announcements/*`.
+  - A file that exists is served without running the Worker, and a path with no file
+    (`/api/*`, `/announcements/*`, `/admin/`) reaches it anyway.
   - Every request that runs the Worker counts against the Free plan's 100,000/day cap.
     Over the cap, Cloudflare answers 429; it never bills. Static files are free and
-    unlimited, so a busy day can affect only the homepage banner path and the APIs, never
-    the rest of the site.
+    unlimited.
+  - **New owner decision (Decision A in the plan): how the banner reaches the homepage.**
+    - Edge injection, as designed above, routes every homepage view through the Worker,
+      so a flood could make the homepage itself answer 429.
+    - A small client-side fetch keeps the homepage a static file: when the API is down,
+      only the banner is missing.
+    - I recommend the client-side fetch, because the anti-goal "the site breaks when the
+      new parts break" outranks the no-flash preference, which was my call, not yours.
 - **Redirects.** Apex→`www` and http→https are zone rules (Single Redirect, Always Use
   HTTPS), not Worker code. This supersedes "the 301 lives in the Worker" above.
 - **Rollout.** Release 2 code merges dark behind `ANNOUNCEMENTS_ENABLED` and is switched

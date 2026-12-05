@@ -56,26 +56,37 @@ itself, at no cost.
 
 ### Endpoints (same Worker as the parent design)
 
-- `POST /api/contact` and `POST /api/rsvp`, same-origin. They are under `/api/*`, which is
-  in the Worker's `run_worker_first` list.
+- `POST /api/contact` and `POST /api/rsvp`, same-origin. No static file matches `/api/*`,
+  so these requests reach the Worker without any `run_worker_first` entry, and the
+  homepage and other pages stay plain static files.
 - **Ships dark** behind `FORMS_ENABLED`: the endpoints return 404 until the cutover PR
   turns them on.
 - Each submission is one Worker request, plus its Turnstile and D1 subrequests (well
-  under the 50 allowed). Spam that gets past Turnstile is limited by the rate limit and the
-  daily cap long before the 100,000-request daily cap.
+  under the 50 allowed).
+- **What a flood can do.** Every request counts against the 100,000/day Worker cap, even
+  one the rate limit refuses. A determined flood could therefore exhaust it, and the cap
+  resets at 00:00 UTC.
+  - That stops the **forms** (and any other Worker route) for the rest of the day. It
+    does not stop the site's pages, which are static.
+  - The visitor then sees the existing "not sent, write to the club" message.
+  - The cheap checks (origin, rate limit) run first, so a flood spends no Turnstile or
+    email calls.
 - They accept the **form-encoded** body the pages already send, so `sendToRelay()` keeps
   its no-preflight request. JSON is not accepted.
 - Response contract matches FormSubmit's AJAX reply, so the page code barely changes:
   `{"success":"true"}` or `{"success":"false","message":"…"}`. With `Accept: text/html`
   (the no-JavaScript post) the contact endpoint answers `303` to `/contact.html#sent`, or to
   `/contact.html#not-sent` on failure.
-- Only `POST` is routed. Anything else is 405. No CORS headers: other sites cannot post
-  through a visitor's browser and read the answer.
+- Only `POST` is routed. Anything else is 405.
+- **Same-origin only.** The `Origin` header must equal the site's origin (or, when absent,
+  `Sec-Fetch-Site` must be `same-origin`). Having no CORS headers only stops other sites
+  *reading* the answer, so this check is what stops them *posting*.
 
 ### Validation (server-side, whatever the page did)
 
 - Fields are a fixed allowlist per form; unknown fields are dropped.
-  - Contact: name (1–100), email (valid address, ≤ 200), phone (optional, ≤ 30), subject
+  - Contact: name (1–100), email (one bare address: one `@`, no spaces, commas,
+    semicolons, angle brackets, quotes or display name; ≤ 200), phone (optional, ≤ 30), subject
     (one of the `<select>` options), message (1–5000).
   - RSVP: name, email, guests (0–the page's maximum), meeting (must match a meeting in the
     deployed `data/meetings/meetings.json`), note (≤ the page's `NOTE_MAX`).
@@ -92,16 +103,16 @@ itself, at no cost.
   server-side with `siteverify` before anything is stored or sent.
   - This adds `https://challenges.cloudflare.com` to `script-src` and `frame-src` in the
     two pages' CSP, deliberately.
-  - If Turnstile's script fails to load, the page still submits; the server then treats the
-    missing token as a failure and the visitor sees the existing "not sent, write to
-    `loz33@hotmail.com`" message. (Decision for the owner below: fail closed or open.)
-- **Rate limit**, e.g. 5 submissions per 10 minutes per client IP:
-  - through the Workers Rate Limiting binding, which is generally available, if it is on
-    the free plan (plan Task 1 tests it; Cloudflare's counts are per location and
-    approximate);
-  - otherwise a per-IP counter in D1 with the same budget.
-- A daily cap on emails sent (e.g. 100). Above it, submissions are stored but not emailed,
-  and Arlen gets one notice.
+  - If Turnstile's script fails to load, the page still submits. The server then treats
+    the missing token as a failure, and the visitor sees the existing "not sent, write to
+    `loz33@hotmail.com`" message. (Decision 3 below: fail closed or open.)
+- **Rate limit**: 5 submissions per 10 minutes per client IP, counted in D1.
+  - The Workers Rate Limiting binding only counts over 10- or 60-second periods, so it does
+    not fit.
+  - The counter stores a salted hash of the IP, never the IP itself, and its rows are
+    deleted after a day.
+- A daily cap on emails sent (e.g. 100). Above it, submissions are stored as `skipped`
+  and go out in the daily digest (see "Record before send").
 
 ### Delivery
 
@@ -114,9 +125,13 @@ itself, at no cost.
   - It is a **public beta**, and one Cloudflare page calls it paid-only. So plan Task 1
     tests it on this account first.
   - Sending to visitors (for example a receipt copy) is **not** free and is out of scope.
-- Recipient: Arlen's Gmail at first, as today. Moving to the club inbox later is a
-  configuration change plus verifying that address with Cloudflare (whoever reads it must
-  click one confirmation link).
+- Recipient: Arlen's Gmail at first, as today.
+  - The address lives in a Worker **secret**, never in a tracked file, because the repo is
+    public.
+  - Moving to the club inbox later is a secret change, plus verifying that address with
+    Cloudflare (whoever reads it must click one confirmation link).
+  - Goal 3 covers the **served pages**. The address remains in the repo's git history from
+    the FormSubmit era; removing it would need a history rewrite, which is not proposed.
 - The email keeps today's subjects (`SAPA website: <subject> (from <name>)`,
   `SAPA RSVP: <meeting>, <date> — <name> (+N guests)`) and a plain-text table of the
   fields, so Arlen's existing filters keep working.
@@ -132,8 +147,13 @@ itself, at no cost.
   **email** result: `sent` only if the email was accepted; a stored-but-unsent submission
   answers failure, so the visitor uses the fallback address (nothing is silently lost, and
   nothing claims success it did not have).
-- **Retention:** rows older than 90 days are deleted by a daily Cron Trigger (free).
-  Nothing else reads this table except a future admin view.
+- **Arlen is told.** The daily Cron Trigger (free) retries `failed` and `skipped` rows
+  once, then emails Arlen one digest of anything still unsent. The operations doc gives the
+  one-line query that lists them.
+- **Retention:** the same cron deletes rows older than 90 days.
+- **Privacy notice:** one line under each form says what is kept and for how long, for
+  example "We keep your message for up to 90 days so it can't get lost, then delete it."
+  No page has privacy text today.
 
 ### Page changes
 
@@ -144,8 +164,12 @@ itself, at no cost.
   `connect-src` and `form-action` and adds Turnstile.
 - `meetings.html`: CSP the same way.
 - `scripts/check-site-build.js`: the FormSubmit assertions (relay URL format, CSP
-  `formsubmit.co`) are replaced by: no deployed file mentions `formsubmit.co` or the owner's
-  Gmail address, and both pages post to the same-origin endpoints.
+  `formsubmit.co`) are replaced by:
+  - no deployed file contains `formsubmit.co/`;
+  - both pages post to the same-origin endpoints;
+  - both carry the privacy line.
+
+  The check names no personal address itself, because the repo is public.
 - `tests/form-relay.test.mjs` updated for the new URL.
 
 ### Cutover
@@ -168,9 +192,11 @@ itself, at no cost.
 - Rate limit: the 6th post in the window is refused, with a fake limiter.
 - Record-before-send: a rejecting `send` leaves the row `failed` and the reply
   `success:"false"`; a resolving one leaves it `sent`.
-- The no-JS path: 303 to `#sent` / `#not-sent`.
+- The no-JS path behaves as the owner decided (decision 6).
+- A foreign `Origin` is refused, and a refused flood makes no Turnstile or D1-insert call.
 - Retention: the cron handler deletes only rows older than 90 days.
-- `check-site-build`: no `formsubmit.co` and no personal Gmail address in `_site/`.
+- `check-site-build`: no `formsubmit.co/` in `_site/`, and the privacy line is present.
+- The daily cron retries, sends the digest, and deletes only expired rows.
 
 ## Decisions for the owner
 
@@ -185,3 +211,12 @@ itself, at no cost.
    email provider (a third party again, but one the club controls), or stay on FormSubmit
    until Email Sending leaves beta.
 5. **Retention of 90 days** for stored submissions, or shorter.
+6. **Visitors without JavaScript.** Turnstile needs JavaScript, and spam bots mostly
+   don't run it, so the two cannot both be fully kept. Either:
+   - **(recommended)** the contact form shows a `<noscript>` line, "Please email the club at
+     `loz33@hotmail.com`", and a no-JS post is answered with the existing "not sent" notice
+     (a new `#not-sent` target on `contact.html`); or
+   - no-JS posts are accepted on the honeypot plus a stricter rate limit (2 per hour per
+     IP), which keeps today's no-JS path but lets more spam through.
+
+   The RSVP dialog already needs JavaScript, so this only concerns the contact form.

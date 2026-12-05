@@ -57,10 +57,15 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
 - Pages keep their `<meta>` CSP. Admin scripts load from `'self'`: no inline script and no
   CDN.
 - **Worker invocation is narrow.** Static assets are free and unlimited, but every request
-  that runs the Worker counts against the Free plan's 100,000/day cap. Past the cap the
-  Worker answers 429 and does not fall back to the static file. So `run_worker_first`
-  lists only the routes that need code (`/`, `/index.html`, `/api/*`,
-  `/announcements/*`), never `true`, and a test enforces it.
+  that runs the Worker counts against the Free plan's 100,000/day cap. Past the cap, a
+  route that runs the Worker answers 429 and does not fall back to the static file.
+  - A request that matches no static file (`/api/*`, `/announcements/*`, `/admin/`) reaches
+    the Worker anyway, so it needs no `run_worker_first` entry. Task 1 verifies this.
+  - **`run_worker_first` stays `[]`.** The homepage is never routed through the Worker
+    unless the owner chooses edge injection in Decision A (release 2), and even then only
+    in the go-live PR. That keeps the homepage a plain static file that no flood can take
+    down.
+  - A test enforces that it is never `true`.
 - **URLs stay exactly as on GitHub Pages:** `html_handling: "none"`. The default
   (`auto-trailing-slash`) 307-redirects `/meetings.html` to `/meetings`, which breaks every
   canonical link.
@@ -77,7 +82,7 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
    emoji, 2,000 pasted characters): rendered inert and exactly as typed, or rejected with a
    clear message. Tests are in Tasks 6 and 9.
 2. **The last day of a window and DST changes:** an announcement ending 2026-11-01 (the
-   CDT→CST day) still shows at 23:30 Chicago time and is gone at 00:00. Test in Task 5.
+   CDT→CST day) still shows at 23:30 Chicago time and is gone at 00:00. Test in Task 6.
 3. **A slow or broken D1:** the homepage returns byte-identical to the static file within
    the timeout. Test in Task 7.
 4. **Duplicate details-page addresses:** two announcements with the same headline get
@@ -121,28 +126,33 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
   http→https are **zone rules** (Task 4), not Worker code: for any path that is a static
   asset the Worker never runs, so a Worker redirect would miss nearly every request.
 
-- [ ] **Step 1:** Read the docs and write `docs/cloudflare/limits-2026-10.md`. **If any
+- [ ] **Step 1:** Read the docs and write `docs/cloudflare/limits.md`. **If any
   limit makes the design cost money, STOP and report to the owner.**
 - [ ] **Step 2: Write the failing test.** `tests/worker-config.test.mjs` parses
   `wrangler.jsonc` (strip comments) and asserts:
   - `assets.html_handling === "none"` and `assets.not_found_handling === "404-page"`;
-  - `assets.run_worker_first` is an array and is never `true`. Each entry is one of `/`,
-    `/index.html`, `/api/*` or `/announcements/*`;
+  - `assets.run_worker_first` is an array and is never `true`. It is empty unless
+    `vars.ANNOUNCEMENTS_ENABLED === "true"` and `vars.HOME_INJECTION === "true"`, and even
+    then it may contain only `/` and `/index.html`;
   - `vars.ANNOUNCEMENTS_ENABLED` and `vars.FORMS_ENABLED` exist and are `"false"` on
     `main` until their go-live tasks.
 - [ ] **Step 3:** Run `npm run test:unit` and expect FAIL (module not found).
 - [ ] **Step 4:** Implement `index.js`. In `wrangler.jsonc` set:
   - `"name": "sastamps-site"`
   - `"main": "worker/src/index.js"`
-  - `"assets": { "directory": "_site", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "404-page", "run_worker_first": ["/", "/index.html"] }`
-  - `"vars": { "ANNOUNCEMENTS_ENABLED": "false", "FORMS_ENABLED": "false" }`
+  - `"assets": { "directory": "_site", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "404-page", "run_worker_first": [] }`
+  - `"vars": { "ANNOUNCEMENTS_ENABLED": "false", "FORMS_ENABLED": "false", "HOME_INJECTION": "false", "SITE_ORIGIN": "https://www.sastamps.org" }`
   - `"compatibility_date"` set to the date of this task
 - [ ] **Step 5:** Run `npm run test:unit` and expect PASS. Then run
   `npm run build && npx wrangler dev --local` and check each of these against
   `https://www.sastamps.org` with `curl -sI`:
   - `/`, `/index.html` and `/meetings.html` return 200 with the same content type;
   - `/meetings` and `/meetings/` return what Pages returns;
-  - a missing path returns 404 with the site's `404.html` body.
+  - a missing path returns 404 with the site's `404.html` body;
+  - a request to an unmatched path (`/api/ping`) reaches the Worker. A temporary route
+    proves this and is then removed;
+  - `/admin/` with no asset match reaches the Worker. This is the basis for Task 12's
+    route.
 
   Under `html_handling: "none"`, if `/` does not serve `index.html` or an extensionless
   path differs from Pages, map it in the Worker (only `/` is routed to the Worker) and
@@ -178,7 +188,7 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
 - The CLI prints one line per path, exits 1 on any `same:false`, and prints the totals.
 
 - [ ] **Step 1: Write the failing test.** With a fake `fetchImpl`, identical responses
-  yield `same:true`. A status, content-type or body-length difference yields `same:false`
+  yield `same:true`. A status, content-type, `Location` or body-hash difference yields `same:false`
   for that path only. `defaultPaths()` on a built `_site` includes `/`,
   `/calendar/sapa-meetings.ics` and `/does-not-exist`.
 - [ ] **Step 2:** Run the test and expect FAIL.
@@ -198,7 +208,8 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
     Its steps:
     1. checkout (for `wrangler.jsonc` and `worker/`);
     2. setup-node 22;
-    3. `npm ci`, so the pinned wrangler is used and `npx` never fetches the latest;
+    3. `npm ci` with `PUPPETEER_SKIP_DOWNLOAD: 'true'` (as `pull-request.yml` does), so
+       the pinned wrangler is used and `npx` never fetches the latest;
     4. download `site` into `_site/`;
     5. `npx wrangler deploy`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from
        repository secrets.
@@ -212,6 +223,9 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
   succeeds.
 - [ ] **Step 3:** Run `npm run compare:hosts -- https://www.sastamps.org https://sastamps-site.<acct>.workers.dev`
   and expect 0 differences. Record the output in the PR.
+- Modify: `.github/dependabot.yml`. Add `exclude-patterns: ["wrangler"]` to the
+  `dependencies` group, so wrangler updates arrive as their own PR.
+
 - [ ] **Step 4: In-browser UAT on `workers.dev`** (`/browse`):
   - Check the homepage, meetings modal, search, newsletter PDF, calendar download,
     contact form page and 404.
@@ -253,6 +267,23 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
 - [ ] **Step 2:** Arlen executes it. Record the `dig` output, the `compare:hosts` totals
   and the UAT result in the runbook's log section.
 - [ ] **Step 3: Commit** the runbook with its log.
+
+### Task 4b: Spike the beta services on the live zone (after Task 4)
+
+Email Sending needs the zone on Cloudflare DNS, so it can be tried only after the
+nameserver switch. **Tasks 10 and 14–18 are gated on this task's recorded result.**
+
+- [ ] **Step 1:** Onboard `sastamps.org` to Email Sending (it adds `cf-bounce` records)
+  and verify Arlen's address as a destination.
+- [ ] **Step 2:** Deploy a throwaway Worker (`sastamps-spike`, never the site Worker)
+  that, on one request:
+  - sends one email to the verified address;
+  - calls a Rate Limiting binding.
+
+  Record in `docs/cloudflare/limits.md` whether each works on the Free plan, with the
+  date. Then delete the Worker.
+- [ ] **Step 3:** If email fails on Free, STOP release 3 and Task 10, and report to the
+  owner. The spec's fallbacks are his decision.
 
 ### Task 5 (release 1, part b, one week after Task 4): Retire GitHub Pages
 
@@ -303,6 +334,31 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
 serves: the static homepage, or the site's 404. Task 7 adds a test for the off state. Only
 Task 13 flips the switch.
 
+**Decision A (owner, before Task 7): how the banner reaches the homepage.**
+- **Client-side (recommended).** `index.html` stays a static file. A small script asks
+  `GET /api/announcements/current`, and the Worker answers with the banner HTML, rendered
+  and escaped by the same `renderBanner`. The script inserts it at the marker.
+  - If the API is down, slow, or over the daily cap, there is simply no banner. The
+    homepage can never fail because of announcements.
+  - Cost: the banner appears a moment after the page, needs JavaScript, and search engines
+    may not index it.
+- **Edge injection (as designed in October).** The Worker splices the banner into
+  `index.html` (Task 7's `serveHome`), with `HOME_INJECTION="true"` and
+  `run_worker_first: ["/", "/index.html"]` set in the go-live PR.
+  - There is no flash and no JavaScript.
+  - But every homepage view counts against the 100,000/day cap. A flood of requests (or
+    real traffic over the cap) makes the **homepage itself** answer 429 until 00:00 UTC.
+  - A zone rate-limiting rule can reduce that risk. Its availability on Free is
+    unverified; Task 1 records it.
+
+Task 7 below is written for edge injection. If the owner picks client-side, Task 7 changes
+as follows:
+- `serveHome` becomes `GET /api/announcements/current`, answering
+  `{html, ids}` with `cache-control: max-age=60`.
+- The fail-open tests become "API error → page unchanged, no console error".
+- `js/pages/home.js` inserts the HTML at a `<div id="announcements" hidden>` placeholder.
+- `connect-src 'self'` already allows the request.
+
 **Before Task 7 merges:**
 - Arlen creates the D1 database (`npx wrangler d1 create sastamps-announcements`) and
   applies the migrations (`npx wrangler d1 migrations apply sastamps-announcements --remote`),
@@ -348,6 +404,10 @@ Task 13 flips the switch.
   - `formatText("Hi **Jim** see https://x.org/a?b=1&c=2")` equals
     `<p>Hi <strong>Jim</strong> see <a href="https://x.org/a?b=1&amp;c=2" rel="noopener">https://x.org/a?b=1&amp;c=2</a></p>`.
   - Curly quotes and emoji pass through unchanged.
+  - `see https://x.org/a.` links `https://x.org/a`, and the trailing `.` stays outside the
+    link (the same for `,`, `)` and `!`).
+  - `**https://x.org**` gives a bold link, with no `*` in the href.
+  - `https://user@host.org/` is one URL link, not a URL plus a `mailto:`.
   - A double blank line produces 2 `<p>`.
 - [ ] **Step 2:** Run the tests and expect FAIL.
 - [ ] **Step 3:** Implement both modules. Escape before linkifying, and match links on the
@@ -385,8 +445,10 @@ Task 13 flips the switch.
   1. If `ANNOUNCEMENTS_ENABLED !== "true"`, return `env.ASSETS.fetch(request)` and stop.
   2. Fetch the asset with the conditional headers (`If-None-Match`, `If-Modified-Since`)
      **stripped**. Otherwise a returning visitor's 304 would hide a new banner forever.
-  3. Read the current announcements from a module-scope cache (60 s). On a miss,
-     `Promise.race` the D1 query against a **300 ms** timeout.
+  3. Read the current announcements from a module-scope cache (60 s). Every admin write
+     clears the cache, and the cache is bypassed when `env.ENVIRONMENT === "dev"`, so the
+     journey lane is not flaky. On a miss, `Promise.race` the D1 query against a
+     **300 ms** timeout.
   4. On any error or timeout, return the asset response untouched.
   5. Otherwise return the injected HTML with the original headers, except
      `content-length`, `ETag` and `Last-Modified`, plus `cache-control: no-store`.
@@ -465,10 +527,12 @@ Task 13 flips the switch.
 - Modify: `worker/src/index.js` to route `/api/admin/*`. In order:
   1. Check the release switch: off returns 404.
   2. CSRF: every non-GET needs `Content-Type: application/json` and an `Origin` equal to
-     `https://www.sastamps.org`, or it gets 403. Access authenticates by cookie, so this
+     `env.SITE_ORIGIN` (`https://www.sastamps.org` in production, the local origin in
+     dev), or it gets 403. Access authenticates by cookie, so this
      check is what stops another site from posting with Jim's session.
   3. `verifyAccess`: when it returns null, answer 403 JSON `{error:"forbidden"}`.
-- Modify: `wrangler.jsonc` `run_worker_first` to add `/api/*` and `/announcements/*`.
+- `wrangler.jsonc` `run_worker_first` is unchanged (`/api/*` matches no asset, so it
+  reaches the Worker anyway).
 - Test: `tests/announcements-api.test.mjs` (in-memory fake `DB` with the same `prepare().bind().all()/run()/first()` surface)
 
 **Interfaces:**
@@ -527,9 +591,11 @@ Task 13 flips the switch.
 **Files:**
 
 - Create: `worker/src/notify.js`
-- Modify: `wrangler.jsonc` to add `send_email` binding `NOTIFY`, restricted to the
-  verified destination. Modify `api.js` to call `notifyOwner` after each successful
-  write.
+- Modify: `wrangler.jsonc` to add the email binding `NOTIFY`, **unrestricted** in the
+  tracked file. The repo is public, so the recipient address goes in the Worker secret
+  `NOTIFY_TO` (`wrangler secret put`), never in a tracked file. Cloudflare still delivers
+  only to verified destinations on Free.
+- Modify: `api.js` to call `notifyOwner` after each successful write.
 - Test: `tests/worker-notify.test.mjs`
 
 **Interfaces:**
@@ -544,8 +610,11 @@ Task 13 flips the switch.
   requires Cloudflare DNS and adds `cf-bounce` records, not apex MX.
 - `notify.js` takes the message constructor and sender as parameters, so `node:test` never
   imports `cloudflare:email`. Release 3's form handler reuses this module.
-- Produces: `notifyOwner(env, notice) -> Promise<{ok, error?}>`. It never throws. On
-  failure it calls `setNoticeError`, and the publish still returns success.
+- Produces: `notifyOwner(env, notice, onError) -> Promise<{ok, error?}>`. It never
+  throws. On failure it calls the `onError(message)` sink the caller passes in: the
+  announcements API passes one that runs `setNoticeError`, and the form handler passes its
+  own. The publish still returns success. `notify.js` imports nothing from
+  `announcements/`.
 
 - [ ] **Step 1: Write the failing tests:**
   - The subject names the actor's email and the action.
@@ -609,9 +678,12 @@ Task 13 flips the switch.
   - Add `robots.txt` `Disallow: /admin/`.
 - Modify: `package.json` `test:html` and `scripts/check-inline-scripts.js`, so `admin/*.html`
   is validated like the root pages.
-- Modify: `wrangler.jsonc` `run_worker_first`, adding `/admin/*` only if the admin page
-  needs the switch check. Otherwise Access alone guards the static page, and the API is what
-  matters.
+- Modify: `worker/src/index.js`. Under `html_handling: "none"`, `/admin/` matches no asset
+  and reaches the Worker. Route it there:
+  - switch off returns 404;
+  - switch on returns `env.ASSETS.fetch` of `/admin/index.html`.
+
+  `run_worker_first` is unchanged. Test it, and check `/admin/` with `wrangler dev`.
 - Test: `tests/admin-page.test.mjs` (static checks), plus the UAT below.
 
 **Interfaces:**
@@ -680,7 +752,9 @@ Task 13 flips the switch.
   - **Secret:** set `ADMIN_EMAILS` via `wrangler secret put`.
   - **The owner's go-live checklist, verbatim from the spec:** tell the Board, confirm
     with Jim and send the how-to, and do a test post on the live site.
-- [ ] **Step 2:** Flip `ANNOUNCEMENTS_ENABLED` to `"true"` in a one-line PR. Arlen
+- [ ] **Step 2:** Flip `ANNOUNCEMENTS_ENABLED` to `"true"` in a one-line PR. If Decision
+  A chose edge injection, the same PR also sets `HOME_INJECTION="true"` and
+  `run_worker_first: ["/", "/index.html"]`. Arlen
   completes the checklist and the live test post. Verify:
   - `/admin/` without a session redirects to the Access login;
   - `curl -X POST /api/admin/announcements` without a token returns 403, on `www`, on the
@@ -695,96 +769,171 @@ Task 13 flips the switch.
 
 ## Release 3: the site handles the contact form and RSVPs
 
-Spec: `docs/superpowers/specs/2026-12-05-contact-rsvp-handler-design.md`. Release 3 depends
-on release 1 and on Task 10's `notify.js`. It does **not** depend on Access or on the rest of
-release 2, so the owner may order it before Tasks 6–13 (see the spec's decisions). If it
-goes first, build Task 10's `notify.js` as its first step. It ships dark behind
-`FORMS_ENABLED`.
+Spec: `docs/superpowers/specs/2026-12-05-contact-rsvp-handler-design.md`.
+
+**Gates. Start no task here until all of these are met:**
+1. Task 4b recorded that Email Sending works on the Free plan.
+2. The owner has answered the spec's decisions (order, recipient, Turnstile failure mode,
+   no-JS, fallback, retention).
+3. If release 3 goes before release 2:
+   - Arlen creates the D1 database and applies the migrations before any binding to it
+     merges (as in the release 2 preface);
+   - Task 10's `notify.js` (with its `onError` sink) is built first, as Task 14's step 0.
+
+It ships dark behind `FORMS_ENABLED`.
 
 ### Task 14: Form validation (pure module)
 
-**Files:** create `worker/src/forms/validate.js`; test `tests/forms-validate.test.mjs`.
+**Files:**
+- Create: `worker/src/forms/validate.js`
+- Test: `tests/forms-validate.test.mjs`
 
-- Produces `validateContact(fields)` and `validateRsvp(fields, meetings)`, each returning
-  `{ok, clean, errors}`.
-  - The rules are the spec's field allowlist and lengths, and unknown fields are dropped.
-  - CR and LF are rejected in name, subject and email.
+**Interfaces:**
+- Produces: `validateContact(fields)` and `validateRsvp(fields, meetings)`, each returning
+  `{ok, spam, clean, errors}`.
+  - Uses the spec's field allowlist and lengths. Unknown fields are dropped.
+  - An email is one bare addr-spec: one `@`, no whitespace, comma, semicolon, angle
+    brackets, quotes or display name, and at most 200 characters.
+  - CR and LF are rejected in every field that reaches a header (name, subject, email).
   - `meeting` must match a meeting in the deployed `data/meetings/meetings.json`.
-- Tests:
+
+- [ ] **Step 1: Write the failing tests:**
   - every rule;
   - `to`, `_cc`, `_replyto` and `bcc` in the input never reach `clean`;
+  - `a@b.org, c@d.org` and `"X" <a@b.org>` are rejected;
   - a filled `_honey` gives `{ok: true, spam: true}`.
+- [ ] **Step 2:** Run the tests and expect FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run the tests and expect PASS.
+- [ ] **Step 5: Commit.**
 
-### Task 15: Turnstile and rate limit
-
-**Files:** create `worker/src/forms/guard.js`; test `tests/forms-guard.test.mjs`.
-
-- Produces `verifyTurnstile(token, ip, secret, fetchImpl)`, which POSTs to
-  `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and
-  `checkRate(env, ip)`.
-  - `checkRate` uses the Rate Limiting binding if Task 1 found it works on Free.
-    Otherwise it keeps a D1 counter: 5 per 10 minutes per IP.
-- A daily email cap (100) is kept in D1.
-- Tests:
-  - a missing, an invalid and a valid token;
-  - siteverify timing out, which fails closed if the owner chose that;
-  - the 6th post in the window is refused;
-  - past the cap, a submission is stored but not emailed, and one notice goes out.
-
-### Task 16: Endpoints, record-before-send and retention
+### Task 15: Abuse guards
 
 **Files:**
+- Create: `worker/src/forms/guard.js`
+- Test: `tests/forms-guard.test.mjs`
 
-- Create: `worker/migrations/0002_submissions.sql` and `worker/src/forms/handler.js`.
-- Modify: `worker/src/index.js`, adding `POST /api/contact` and `POST /api/rsvp`, a
-  scheduled handler, and a daily Cron Trigger in `wrangler.jsonc`.
-- Test: `tests/forms-handler.test.mjs`.
+**Interfaces:**
+- Produces: `checkOrigin(request, env)`. It accepts only a same-origin post: an `Origin`
+  equal to `env.SITE_ORIGIN`, or, when `Origin` is absent, `Sec-Fetch-Site: same-origin`.
+  Anything else is refused. Having no CORS headers stops another site *reading* the reply,
+  not *posting*; this check stops the posting.
+- Produces: `checkRate(env, ip, now)`, a D1 counter of 5 per 10 minutes per IP.
+  - The Rate Limiting binding's period is 10 or 60 s, which does not fit, so it is not
+    used.
+  - The table `rate_hits(ip_hash, window_start, count)` stores a salted SHA-256 of the IP,
+    never the IP itself.
+  - Rows older than a day are deleted by the daily cron.
+- Produces: `verifyTurnstile(token, ip, secret, fetchImpl)`, which POSTs to
+  `https://challenges.cloudflare.com/turnstile/v0/siteverify`. With
+  `env.ENVIRONMENT === "dev"` and a localhost host, a `TURNSTILE_TEST=pass|fail` stub
+  replaces the call, so `bin/ci` stays offline. A test proves production ignores it.
+- Produces: `dailyCap(env, now)`, a cap of 100 emails per Chicago day.
 
-- Each POST goes through these steps in order:
-  1. the switch check (404 when off);
+- [ ] **Step 1: Write the failing tests:**
+  - a foreign `Origin` and a cross-site `Sec-Fetch-Site` are refused;
+  - the 6th post in the window is refused;
+  - a missing, an invalid and a valid token;
+  - a siteverify timeout, which follows the owner's fail mode;
+  - over the cap, the submission is stored as `skipped`;
+  - the dev stub is ignored in production.
+- [ ] **Step 2:** Run the tests and expect FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run the tests and expect PASS.
+- [ ] **Step 5: Commit.**
+
+### Task 16: Endpoints, record-before-send, retry and retention
+
+**Files:**
+- Create: `worker/migrations/0002_submissions.sql` and `worker/src/forms/handler.js`
+- Modify: `worker/src/index.js` (routes `POST /api/contact` and `POST /api/rsvp`, plus the
+  scheduled handler)
+- Modify: `wrangler.jsonc` (a daily Cron Trigger, and an `env.staging` block listing
+  everything it needs, since environments inherit nothing:
+  - name `sastamps-site-staging`;
+  - its own D1;
+  - the email binding;
+  - `FORMS_ENABLED="true"`;
+  - `workers_dev: true`;
+  - `SITE_ORIGIN` set to its `workers.dev` origin)
+- Modify: `tests/worker-config.test.mjs` to assert the staging block is complete
+- Test: `tests/forms-handler.test.mjs`
+
+**Interfaces:**
+- Each POST goes through these steps in order. The cheap checks come first, so a flood
+  spends no subrequests.
+  1. switch: off returns 404;
   2. method (405 if not POST) and body size (16 KB);
-  3. form-encoded parsing;
-  4. validation;
-  5. the honeypot;
-  6. Turnstile;
-  7. the rate limit;
-  8. insert the row as `pending`;
-  9. `notify` (Task 10's module);
-  10. update the row to `sent` or `failed`;
-  11. reply with the FormSubmit-shaped JSON, or 303 for `Accept: text/html`.
-- Tests:
-  - a rejecting send leaves the row `failed` and replies `success:"false"`;
-  - a resolving send leaves the row `sent`;
-  - a no-JS post gets 303 to `#sent` or `#not-sent`;
+  3. `checkOrigin`;
+  4. `checkRate`;
+  5. form-encoded parsing;
+  6. validation;
+  7. honeypot;
+  8. Turnstile;
+  9. insert the row as `pending`;
+  10. `notifyOwner` with an `onError` sink that marks the row `failed`;
+  11. mark the row `sent` or `failed`;
+  12. reply with the FormSubmit-shaped JSON, or the 303 described in the spec for a no-JS
+      post.
+- The daily cron:
+  - retries `failed` and `skipped` rows once;
+  - then emails one digest listing any still unsent (Goal 4: Arlen is told);
+  - deletes submissions older than the retention period and `rate_hits` older than a day.
+- Secrets per environment: `NOTIFY_TO`, `TURNSTILE_SECRET` and `IP_SALT`. The Turnstile
+  site key is public, so it goes in `vars`. Its allowed hostnames are `www.sastamps.org`
+  and the staging host.
+
+- [ ] **Step 1: Write the failing tests:**
+  - a rejecting send leaves the row `failed` and the reply `success:"false"`;
+  - a resolving send leaves it `sent`;
+  - a no-JS post gets the spec's 303;
   - no CORS headers;
-  - the cron deletes only rows older than 90 days.
+  - the cron retries, sends the digest, and deletes only expired rows;
+  - a flood blocked by `checkRate` makes no siteverify or D1 insert call.
+- [ ] **Step 2:** Run the tests and expect FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run the tests and expect PASS.
+- [ ] **Step 5:** Add to `docs/cloudflare/operations.md` the `wrangler d1 execute` query
+  that lists unsent submissions, and how to set each secret.
+- [ ] **Step 6: Commit.**
 
 ### Task 17: Switch the pages over
 
 **Files:** `js/config/form-relay.js`, `contact.html`, `meetings.html`, `js/pages/contact.js`,
 `js/modules/rsvp-dialog.js`, `scripts/check-site-build.js`, `tests/form-relay.test.mjs`.
 
-- Make the page changes listed in the spec ("Page changes"), including:
-  - the CSP edits: drop `formsubmit.co`, add Turnstile;
+- [ ] **Step 1: Write the failing build checks:**
+  - no deployed file contains `formsubmit.co/`;
+  - both forms post to the same-origin endpoints;
+  - both pages carry the one-line privacy notice from the spec.
+
+  The checks never contain the owner's address: the repo is public. The address stays in
+  git history from the FormSubmit era, and the spec says so.
+- [ ] **Step 2:** Make the page changes in the spec's "Page changes", including:
+  - the CSP edits (drop `formsubmit.co`, add Turnstile);
   - the Turnstile widget;
-  - replacing the FormSubmit build checks with "no deployed file mentions `formsubmit.co`
-    or the owner's Gmail address".
-- Extend the existing browser lane for the contact page and add one for the RSVP dialog.
-  Both run against `wrangler dev --local` with a fake notifier.
-- Land it in the same change that flips `FORMS_ENABLED` to `"true"`, after the live `curl`
-  checks in Task 18 step 1.
+  - the privacy notice;
+  - the no-JS behaviour the owner chose.
+- [ ] **Step 3:** Extend the contact browser lane and add one for the RSVP dialog. They run
+  against `wrangler dev --local`, with the fake notifier and `TURNSTILE_TEST=pass`, from
+  localhost (`SITE_ORIGIN` is the local origin).
+- [ ] **Step 4:** `bin/ci` is green. Land it in the same change that flips `FORMS_ENABLED`
+  to `"true"`, after Task 18 step 1.
+- [ ] **Step 5: Commit.**
 
 ### Task 18: Cutover (owner-gated)
 
-- [ ] **Step 1:** Arlen deploys a staging copy with `npx wrangler deploy --env staging`.
-  It is a separate Worker (`sastamps-site-staging`) on its own `workers.dev` address, with
-  `FORMS_ENABLED="true"` and its own D1 database, and Task 16 adds that `env.staging` block.
-  Against it, `curl` a `[SAPA UAT test]` contact message and an RSVP. Each arrives with the
-  right Reply-To. Then delete the staging Worker.
+- [ ] **Step 1:** Arlen deploys the staging copy (`npx wrangler deploy --env staging`) and
+  sets its secrets. Against it, `curl` a `[SAPA UAT test]` contact message and an RSVP.
+  Each must arrive with the right Reply-To. Then check:
+  - a post with a foreign `Origin`, which is refused;
+  - a burst, whose 6th post is refused.
 - [ ] **Step 2:** Merge Task 17. Then check on the live domain:
   - a real contact message and a real RSVP;
-  - the no-JS post;
-  - a honeypot post, which sends nothing;
-  - a burst, which gets rate-limited.
-- [ ] **Step 3:** Leave FormSubmit activated for 30 days, then retire it. Add a Google Task
+  - the no-JS post, with the result the owner chose;
+  - a honeypot post, which sends nothing.
+- [ ] **Step 3:** Delete the staging Worker and its D1.
+- [ ] **Step 4:** Leave FormSubmit activated for 30 days, then retire it. Add a Google Task
   for that date.
+- [ ] **Rollback:** revert the Task 17 PR. FormSubmit is still activated, and the endpoints
+  go dark with `FORMS_ENABLED="false"`.
