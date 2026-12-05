@@ -1920,6 +1920,13 @@ tr:hover {
     margin: var(--space-lg) 0;
 }
 
+/* The placeholder (and the no-JS note) inset like the calendar that replaces it. */
+.calendar-container > .loading,
+.calendar-container .fallback-message {
+    padding: var(--space-lg);
+    text-align: center;
+}
+
 
 /* Override Vanilla Calendar styles with SAPA theme */
 .vanilla-calendar {
@@ -4152,7 +4159,7 @@ tr:hover {
 
 .glossary-term.highlighted {
     border-color: var(--accent);
-    box-shadow: 0 0 10px rgb(241, 196, 15, 0.3);
+    box-shadow: var(--shadow-md);
 }
 
 .term-header {

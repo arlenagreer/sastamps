@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "scripts/membership-application/application.html"
+        ],
+        "createdAt": "2026-12-05T19:56:00.188Z",
+        "reason": "Claude triage 2026-12-05: print-only membership form; the flagged items are the decorative stamp vignette (SAPA/1896, a full-bleed stamp face inside its perforated frame) and short uppercase labels, intended, and the PDF was approved by the owner (PR #189)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "scripts/membership-application/application.html"
+        ],
+        "createdAt": "2026-12-05T19:56:00.217Z",
+        "reason": "Claude triage 2026-12-05: print-only membership form; the flagged items are the decorative stamp vignette (SAPA/1896, a full-bleed stamp face inside its perforated frame) and short uppercase labels, intended, and the PDF was approved by the owner (PR #189)"
+      }
+    ]
+  }
+}
