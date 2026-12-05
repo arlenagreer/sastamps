@@ -781,6 +781,14 @@ footer {
     border-radius: var(--radius-md);
 }
 
+/* A heading one level down inside a card, sized below the card's 1.5rem title.
+   Screen only, so print keeps its own h3 size. */
+@media screen {
+    .card-subtitle {
+        font-size: 1.25rem;
+    }
+}
+
 /* Fallback/error state utilities */
 .fallback-content {
     text-align: center;
@@ -1918,6 +1926,13 @@ tr:hover {
     box-shadow: var(--shadow-md);
     overflow: hidden;
     margin: var(--space-lg) 0;
+}
+
+/* The placeholder (and the no-JS note) inset like the calendar that replaces it. */
+.calendar-container > .loading,
+.calendar-container .fallback-message {
+    padding: var(--space-lg);
+    text-align: center;
 }
 
 
@@ -4151,8 +4166,10 @@ tr:hover {
 }
 
 .glossary-term.highlighted {
-    border-color: var(--accent);
-    box-shadow: 0 0 10px rgb(241, 196, 15, 0.3);
+    border-color: var(--primary);
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+    box-shadow: var(--shadow-md);
 }
 
 .term-header {
