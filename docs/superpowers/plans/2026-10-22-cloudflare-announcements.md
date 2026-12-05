@@ -61,10 +61,13 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
   route that runs the Worker answers 429 and does not fall back to the static file.
   - A request that matches no static file (`/api/*`, `/announcements/*`, `/admin/`) reaches
     the Worker anyway, so it needs no `run_worker_first` entry. Task 1 verifies this.
-  - **`run_worker_first` stays `[]`.** The homepage is never routed through the Worker
-    unless the owner chooses edge injection in Decision A (release 2), and even then only
-    in the go-live PR. That keeps the homepage a plain static file that no flood can take
-    down.
+  - **`run_worker_first` stays `[]`,** unless the owner chooses edge injection in
+    Decision A (release 2), and even then only in the go-live PR.
+  - **Goal: `https://www.sastamps.org/` is served without running the Worker**, so no
+    flood can make the homepage answer 429. Under `html_handling: "none"` that is **not
+    yet established**: Cloudflare documents exact-file matches only, and `/` may fall
+    through to the Worker. Task 1 Step 5 is the gate that settles it (see "The bare `/`
+    gate" there). Until it does, no doc may claim the homepage is Worker-free.
   - A test enforces that it is never `true`.
 - **URLs stay exactly as on GitHub Pages:** `html_handling: "none"`. The default
   (`auto-trailing-slash`) 307-redirects `/meetings.html` to `/meetings`, which breaks every
@@ -154,9 +157,27 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
   - `/admin/` with no asset match reaches the Worker. This is the basis for Task 12's
     route.
 
-  Under `html_handling: "none"`, if `/` does not serve `index.html` or an extensionless
-  path differs from Pages, map it in the Worker (only `/` is routed to the Worker) and
-  record the decision.
+  **The bare `/` gate (hard).** Use `wrangler dev` with a Worker that counts invocations
+  (a temporary header or log line), and record in `docs/cloudflare/limits.md` whether a
+  request to `/` is served from assets **without** invoking the Worker under
+  `html_handling: "none"`. Then:
+  1. **Served without the Worker:** done. The global constraint holds.
+  2. **Invokes the Worker:** the remedy is a free **zone URL-rewrite rule** that rewrites
+     `/` to `/index.html` before the Worker. It is recorded here and tested in Task 4b,
+     because zone rules do not apply on `workers.dev`. Until Task 4b proves it, the Worker
+     maps `/` to `env.ASSETS.fetch("/index.html")`. Such a view counts against the cap,
+     but SAPA's real traffic is a tiny fraction of 100,000/day; the exposure is a deliberate
+     flood.
+  3. **If Task 4b shows no Worker-free route exists:** STOP before Task 5 (Pages
+     retirement), while Pages is still the rollback. Put the exposure to the owner as
+     **Decision B**: accept that a flood can 429 the homepage until 00:00 UTC, or keep
+     `/` working some other way. Rewrite Decision A's premise to match.
+
+  **Extensionless paths** (`/meetings`, `/meetings/`): Pages answers them, but nothing on
+  the site links to them. Match Pages by mapping them in the Worker (`/x` and `/x/` to
+  `/x.html` when that file exists, otherwise the 404 page). This is recommended, and the
+  only exposure is that those rarely used forms 429 under a flood. The alternative is
+  accepting a 404. Record the choice.
 - [ ] **Step 6: Commit.**
 
 ### Task 2: Lint coverage and the host-comparison tool
@@ -275,6 +296,10 @@ nameserver switch. **Tasks 10 and 14–18 are gated on this task's recorded resu
 
 - [ ] **Step 1:** Onboard `sastamps.org` to Email Sending (it adds `cf-bounce` records)
   and verify Arlen's address as a destination.
+- [ ] **Step 1b:** If Task 1's bare-`/` gate needed the zone rewrite, add the rule
+  (`/` → `/index.html`) and prove that `https://www.sastamps.org/` returns `index.html` with
+  no Worker invocation (the counter from Task 1 shows none). Record the result. If it
+  fails, raise Decision B before Task 5.
 - [ ] **Step 2:** Deploy a throwaway Worker (`sastamps-spike`, never the site Worker)
   that, on one request:
   - sends one email to the verified address;
@@ -335,13 +360,17 @@ serves: the static homepage, or the site's 404. Task 7 adds a test for the off s
 Task 13 flips the switch.
 
 **Decision A (owner, before Task 7): how the banner reaches the homepage.**
+Its premise depends on Task 1's bare-`/` gate. If `/` itself runs the Worker (gate outcome
+3), both options put the homepage under the cap, and the choice reduces to flash versus
+no flash.
 - **Client-side (recommended).** `index.html` stays a static file. A small script asks
   `GET /api/announcements/current`, and the Worker answers with the banner HTML, rendered
   and escaped by the same `renderBanner`. The script inserts it at the marker.
   - If the API is down, slow, or over the daily cap, there is simply no banner. The
     homepage can never fail because of announcements.
   - Cost: the banner appears a moment after the page, needs JavaScript, and search engines
-    may not index it.
+    may not index it. It also adds one small Worker request per homepage view, which
+    counts against the cap: if the cap is hit, the banner fails, not the page.
 - **Edge injection (as designed in October).** The Worker splices the banner into
   `index.html` (Task 7's `serveHome`), with `HOME_INJECTION="true"` and
   `run_worker_first: ["/", "/index.html"]` set in the go-live PR.

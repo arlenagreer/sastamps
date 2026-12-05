@@ -57,8 +57,9 @@ itself, at no cost.
 ### Endpoints (same Worker as the parent design)
 
 - `POST /api/contact` and `POST /api/rsvp`, same-origin. No static file matches `/api/*`,
-  so these requests reach the Worker without any `run_worker_first` entry, and the
-  homepage and other pages stay plain static files.
+  so these requests reach the Worker without any `run_worker_first` entry, and the site's
+  `.html` pages stay plain static files. (Whether the bare `/` does too is settled by
+  plan Task 1's gate.)
 - **Ships dark** behind `FORMS_ENABLED`: the endpoints return 404 until the cutover PR
   turns them on.
 - Each submission is one Worker request, plus its Turnstile and D1 subrequests (well

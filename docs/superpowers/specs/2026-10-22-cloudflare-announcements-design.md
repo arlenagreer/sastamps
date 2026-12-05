@@ -244,6 +244,11 @@ plan carries the detail. None of them changes an owner decision above.
       so a flood could make the homepage itself answer 429.
     - A small client-side fetch keeps the homepage a static file: when the API is down,
       only the banner is missing.
+    - Both depend on `/` itself being served without the Worker under
+      `html_handling: "none"`. That is not documented, so plan Task 1 tests it, and a free
+      zone rewrite (`/` → `/index.html`) is the remedy if needed. If neither works, the
+      owner decides whether to accept the exposure (Decision B) before GitHub Pages is
+      retired.
     - I recommend the client-side fetch, because the anti-goal "the site breaks when the
       new parts break" outranks the no-flash preference, which was my call, not yours.
 - **Redirects.** Apex→`www` and http→https are zone rules (Single Redirect, Always Use
