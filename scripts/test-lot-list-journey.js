@@ -68,6 +68,7 @@ async function openPage(browser, base) {
 // Scroll the link into view, confirm it is what the pointer would hit, click
 // it with the mouse, and return the URL of the tab it opens.
 async function clickOpensTab(browser, page, selector, label) {
+  await page.bringToFront(); // an earlier click's tab may have the foreground
   const link = await page.$(selector);
   check(Boolean(link), `${label}: the link is on the page`);
   if (!link) {return null;}
@@ -95,6 +96,7 @@ async function journey(browser, base) {
   const page = await openPage(browser, base);
   await page.goto(`${base}index.html`, { waitUntil: 'load' });
   await clickOpensTab(browser, page, `#blue-chip-banner a[href="${PDF}"]`, 'homepage banner');
+  await clickOpensTab(browser, page, `#blue-chip-news a[href="${PDF}"]`, 'homepage Club News card');
 
   // The PDF itself: 200, and a real PDF.
   const pdf = await page.evaluate(async (u) => {
@@ -110,6 +112,7 @@ async function journey(browser, base) {
   if (!details) {return;}
   // The PDF opened in a new tab, which took the foreground; come back first.
   await page.bringToFront();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), details.click()]);
   check(page.url().endsWith('blue-chip-auction.html'), `the auction page opens (${page.url()})`);
   await clickOpensTab(browser, page, `.card a[href="${PDF}"]`, 'auction page preview card');

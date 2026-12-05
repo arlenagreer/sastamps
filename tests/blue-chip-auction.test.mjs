@@ -168,6 +168,12 @@ test('the announcement page links the lot list where members preview the lots', 
   const card = html.slice(at, html.indexOf('</div>', at));
   assert.ok(hrefs(card).includes(LOT_LIST), 'the preview card does not link the lot list');
   assert.match(card, /PDF/, 'the link does not say it opens a PDF');
+  // Every lot-list link opens a new tab, and says so to screen readers.
+  for (const rel of [PAGE, 'index.html']) {
+    for (const tag of read(rel).matchAll(new RegExp(`<a\\b[^>]*href="${LOT_LIST}"[^>]*>[\\s\\S]*?</a>`, 'g'))) {
+      assert.match(tag[0], /opens in a new tab/, `${rel}: ${tag[0].slice(0, 80)}`);
+    }
+  }
   // The list has been sent, so the page no longer promises it.
   assert.doesNotMatch(html, /will be emailed/);
 });
@@ -191,7 +197,7 @@ test('the meeting data and calendar files point to the posted list, not to submi
     ['data/calendar/2026-12-11-meeting.ics', read('data/calendar/2026-12-11-meeting.ics')],
     ['public/sapa-q4-2026-meetings.ics', read('public/sapa-q4-2026-meetings.ics')]]) {
     assert.match(text, /lot list is posted/i, rel);
-    assert.doesNotMatch(text, /will be emailed|may submit|will still be accepted|\bare accepted\b|closed (?:on|at) (?:the )?November 6/i, rel);
+    assert.doesNotMatch(text, /will be emailed|may submit|will still be accepted|\bare accepted\b|closed (?:on|at) (?:the )?November 6|Verified lots on display/i, rel);
   }
 });
 
