@@ -10,14 +10,17 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { SITE_PAGES } = require('../scripts/build-search-index');
+const { sitePages, deployableFiles } = require('../scripts/lib/site');
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-// Heading levels in document order; script bodies are not the outline.
-const levels = (html) => [...html.replace(/<script\b[\s\S]*?<\/script>/gi, '')
+// Heading levels in document order; scripts, templates and comments are not
+// part of the outline.
+const levels = (html) => [...html
+  .replace(/<!--[\s\S]*?-->/g, '')
+  .replace(/<(script|template)\b[\s\S]*?<\/\1>/gi, '')
   .matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
 
-for (const { file } of SITE_PAGES) {
+for (const file of sitePages(ROOT, deployableFiles(ROOT))) {
   test(`${file} never skips a heading level`, () => {
     const seen = levels(fs.readFileSync(path.join(ROOT, file), 'utf8'));
     assert.ok(seen.length > 0, 'no headings read');
