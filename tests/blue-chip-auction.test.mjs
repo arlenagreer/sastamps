@@ -208,9 +208,11 @@ test('the lot list carries no consignor names (Jim, 2026-12-05)', async () => {
 test('the lot list keeps no earlier revision or stray Consignor text', () => {
   const raw = fs.readFileSync(path.join(ROOT, LOT_LIST));
   const latin = raw.toString('latin1');
-  assert.equal(latin.match(/%%EOF/g).length, 1, 'more than one revision (incremental save)');
+  // An incremental save chains its trailer to the previous one with /Prev.
+  assert.doesNotMatch(latin, /\/Prev\s+\d+/, 'an earlier revision is kept (incremental save)');
+  assert.doesNotMatch(latin, /Consignor/, 'uncompressed Consignor text');
   let streams = 0;
-  for (const m of latin.matchAll(/stream\r?\n/g)) {
+  for (const m of latin.matchAll(/(?<!end)stream\r?\n/g)) {
     const start = m.index + m[0].length;
     const end = latin.indexOf('endstream', start);
     let body;
