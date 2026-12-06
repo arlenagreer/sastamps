@@ -1,7 +1,8 @@
 {
   // Cloudflare Worker with static assets: serves the built site (_site/).
-  // Free plan only. Page views are served from assets without invoking the
-  // Worker, so they do not count toward the 100,000 requests/day cap.
+  // Free plan only. Requests that match a file exactly are served
+  // without the Worker (not counted toward the 100,000/day cap); `/` and
+  // extensionless paths run it (see docs/cloudflare/limits.md).
   "name": "sastamps-site",
   "main": "worker/src/index.js",
   "compatibility_date": "2026-12-05",

@@ -174,8 +174,8 @@ jobs:
       uses: actions/deploy-pages@v5
 
   # Deploys the same tested _site/ to the Cloudflare Worker, in parallel with
-  # Pages. Until the CLOUDFLARE_API_TOKEN secret exists the job passes with a
-  # notice and deploys nothing, so main stays green.
+  # Pages. Until both the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets
+  # exist the job passes with a notice and deploys nothing, so main stays green.
   deploy-cloudflare:
     name: Deploy to Cloudflare
     runs-on: ubuntu-latest

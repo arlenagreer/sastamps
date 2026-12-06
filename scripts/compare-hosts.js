@@ -17,6 +17,12 @@ const path = require('path');
 const PAGES_FOR_ROUTE_FORMS = ['meetings', 'about', 'newsletter'];
 const PDF_COUNT = 3;
 
+// A redirect to the host's own origin is the same redirect on either host.
+function stripOrigin(location, origin) {
+  const own = new URL(origin).origin;
+  return location.startsWith(`${own}/`) || location === own ? location.slice(own.length) || '/' : location;
+}
+
 async function snapshot(origin, urlPath, fetchImpl) {
   const url = new URL(urlPath, origin).href;
   const response = await fetchImpl(url, { method: 'GET', redirect: 'manual' });
@@ -24,7 +30,7 @@ async function snapshot(origin, urlPath, fetchImpl) {
   return {
     status: response.status,
     type: response.headers.get('content-type') || '',
-    location: response.headers.get('location') || '',
+    location: stripOrigin(response.headers.get('location') || '', origin),
     sha256: crypto.createHash('sha256').update(body).digest('hex'),
     cacheControl: response.headers.get('cache-control') || ''
   };
@@ -63,7 +69,11 @@ function defaultPaths(siteDir = '_site') {
   for (const f of listFiles(path.join(siteDir, 'data', 'calendar'), '.ics')) {
     paths.push(`/data/calendar/${f}`);
   }
-  paths.push('/calendar/sapa-meetings.ics');
+  paths.push('/calendar/sapa-meetings.ics', '/robots.txt', '/sitemap.xml', '/sw.js');
+  for (const [dir, ext] of [['css', '.css'], ['dist/js', '.js']]) {
+    const first = listFiles(path.join(siteDir, dir), ext)[0];
+    if (first) {paths.push(`/${dir}/${first}`);}
+  }
   for (const f of listFiles(path.join(siteDir, 'public', 'newsletter_archive'), '.pdf').slice(0, PDF_COUNT)) {
     paths.push(`/public/newsletter_archive/${f}`);
   }

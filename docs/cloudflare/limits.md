@@ -5,33 +5,39 @@ money; every limit below blocks or errors at the cap instead of billing.
 
 | Limit | Value | Source |
 | --- | --- | --- |
-| Workers Free requests | 100,000/day, resets 00:00 UTC; over it returns Error 1027 | https://developers.cloudflare.com/workers/platform/limits/ |
+| Workers Free requests | 100,000/day, resets 00:00 UTC. Over the daily cap, requests that run the Worker fail with an error (Cloudflare documents Error 1027, or 429 on `run_worker_first` routes) until 00:00 UTC; exact behaviour is untested | <https://developers.cloudflare.com/workers/platform/limits/> |
 | Workers Free CPU | 10 ms per HTTP request | same |
 | Subrequests | 50 per invocation | same |
 | Static assets | 20,000 files per Worker version, 25 MiB per file | same |
-| Static asset requests | "free and unlimited"; only requests that invoke the Worker are billed | https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
-| `run_worker_first` routes over the cap | Free tier gets 429 instead of falling back to assets | same |
-| D1 Free | 500 MB per database, 5 GB per account, 10 databases, 5 M rows read/day, 100 k rows written/day, 50 queries per invocation. Over a limit it errors; it does not bill | https://developers.cloudflare.com/d1/platform/limits/ and https://developers.cloudflare.com/d1/platform/pricing/ |
-| Zero Trust Free | Teams under 50 users, $0. Onboarding asks for a payment method that is not charged on Free (official docs; one third-party article says no card, unverified) | https://developers.cloudflare.com/cloudflare-one/setup and https://www.cloudflare.com/plans/zero-trust-services/ |
-| Email Sending | On Workers Free, only to verified destination addresses in the account; any other recipient needs Workers Paid (3,000/month included, then $0.35 per 1,000). The pricing page does not say "beta". **Still to test on this account before relying on it.** | https://developers.cloudflare.com/email-service/platform/pricing/ |
-| Turnstile Free | $0, unlimited verifications, 20 widgets per account, 10 hostnames each | https://developers.cloudflare.com/turnstile/plans/ |
-| Rate Limiting binding | `period` must be 10 or 60 seconds; needs wrangler 4.36.0+. The page states neither GA status nor Free-plan availability. **Test it on this account.** | https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ |
+| Static asset requests | "free and unlimited"; only requests that invoke the Worker are billed | <https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/> |
+| `run_worker_first` routes over the cap | 429 instead of falling back to assets (see the row above) | same |
+| D1 Free | 500 MB per database, 5 GB per account, 10 databases, 5 M rows read/day, 100 k rows written/day, 50 queries per invocation. Over a limit it errors; it does not bill | <https://developers.cloudflare.com/d1/platform/limits/> and <https://developers.cloudflare.com/d1/platform/pricing/> |
+| Zero Trust Free | Teams under 50 users, $0. Onboarding asks for a payment method that is not charged on Free (official docs; one third-party article says no card, unverified) | <https://developers.cloudflare.com/cloudflare-one/setup> and <https://www.cloudflare.com/plans/zero-trust-services/> |
+| Email Sending | On Workers Free, only to verified destination addresses in the account; any other recipient needs Workers Paid (3,000/month included, then $0.35 per 1,000). The pricing page does not say "beta". **Still to test on this account before relying on it.** | <https://developers.cloudflare.com/email-service/platform/pricing/> |
+| Turnstile Free | $0, unlimited verifications, 20 widgets per account, 10 hostnames each | <https://developers.cloudflare.com/turnstile/plans/> |
+| Rate Limiting binding | `period` must be 10 or 60 seconds; needs wrangler 4.36.0+. The page states neither GA status nor Free-plan availability. **Test it on this account.** | <https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/> |
 
 Changes from the brief's starting values: none to the numbers. D1 rows/day came from the
 pricing page rather than the limits page. Still open (cannot be settled from docs, need the
 account): Email Sending on Free, Rate Limiting binding on Free.
 
-## API-token scopes for Tasks 3 and 9
+## API-token scopes (CI deploy token only)
 
-Names per https://developers.cloudflare.com/fundamentals/api/reference/permissions/ (the
-dashboard shows either "Edit" or "Write" naming; pick the one it offers):
+Cloudflare's docs name a dashboard template, **Edit Cloudflare Workers** (Account API
+tokens, Custom, Permission policies), and do not list its individual permissions
+(https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/). Prefer a
+custom token with the smallest set `wrangler deploy` needs, since
+`CLOUDFLARE_ACCOUNT_ID` is also set:
 
-- Account: Workers Scripts (Edit/Write), D1 (Edit/Write), Turnstile (Edit/Write),
-  Access: Apps and Policies (Edit/Write), Email Routing Addresses (Edit/Write).
-- Zone: Workers Routes (Edit/Write), DNS (Edit/Write), Single Redirect / Dynamic URL
-  Redirects (Edit/Write), Transform Rules (Edit/Write) for the `/` URL rewrite,
-  Email Routing Rules (Edit/Write).
-- The docs list no email-sending permission; confirm the scope when testing Email Sending.
+- Account: **Workers Scripts: Edit** (Edit/Write, whichever the dashboard offers).
+- Account: **Account Settings: Read**. Add further read-only scopes only if a deploy
+  fails and names one (verify on the first real deploy; the exact minimal set is not
+  documented).
+- Limited to this one account (no other accounts, no zones), with an **expiry date**.
+- Add **D1: Edit** only when a later task runs migrations from CI.
+
+Everything else (DNS, Single Redirect and Transform rules, Access, Turnstile, Email
+Routing and Sending) is done signed in to the dashboard, with **no stored token**.
 
 ## Worker invocation checks (wrangler 4.171.0, `wrangler dev --local`, 2026-12-05)
 

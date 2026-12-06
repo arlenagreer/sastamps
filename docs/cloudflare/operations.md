@@ -38,8 +38,13 @@ Fill in:
 - Token expires on:
 - Google Task for renewal, due two weeks before expiry (task name and date):
 
-To renew: create a new token with the same scopes (listed in [limits.md](limits.md)),
-update the GitHub secret, then re-run the latest `deploy-cloudflare` job.
+The CI token carries only the deploy scopes listed under "API-token scopes (CI deploy
+token only)" in [limits.md](limits.md). Everything else is done signed in to the
+dashboard; no other token is stored.
+
+To renew: create a new token with the same scopes, update the GitHub secret, then re-run
+all jobs of the latest `main` run, or push a commit. Re-running only the
+`deploy-cloudflare` job fails once the build artifact is gone (7-day retention).
 
 Until both secrets exist, `deploy-cloudflare` passes with a notice and deploys nothing.
 That is expected before setup. After setup, a notice saying credentials are missing means
@@ -65,20 +70,23 @@ Fill in:
 ## If the daily Worker cap is hit
 
 Free Workers allow **100,000 requests per day**, counted from 00:00 UTC (6 pm
-Central in winter, 7 pm in summer). Past the cap, requests that run the Worker answer
-**429** until 00:00 UTC. Cloudflare may show Error 1027 on some. Nothing is billed.
+Central in winter, 7 pm in summer). Over the daily cap, requests that run the Worker fail with an
+error until 00:00 UTC (Cloudflare documents Error 1027, or 429 on `run_worker_first`
+routes; exact behaviour is untested). Nothing is billed.
 
 Existing files are served as static assets and **keep working**, because they do not
-run the Worker. For example `/meetings.html`, `/newsletters.html`, images, PDFs, CSS and
+run the Worker. For example `/meetings.html`, `/newsletter.html`, images, PDFs, CSS and
 JavaScript.
 
-These paths run the Worker, so these are the ones that would 429:
+These paths run the Worker, so these are the ones that would fail:
 
-- `/` (the bare home page URL). This holds until the live test in Task 4b of the plan
-  shows a zone rule serves `/` without the Worker; then remove it from this list.
+- `/` (the bare home page URL). This holds until the live test in the
+  [cutover runbook](cutover-runbook.md) (step 9) shows a zone rule serves `/` without
+  the Worker; then remove it from this list.
 - Extensionless page paths such as `/meetings`, which the Worker maps to
   `/meetings.html`.
-- `/api/*`, `/admin/*` and `/announcements/*` (once releases 2 and 3 are live).
+- `/admin/` (the page), `/api/admin/*` (the API), `/api/*` and `/announcements/*`
+  (once releases 2 and 3 are live). All of these run the Worker.
 - Any path with no matching file, including 404s such as `/meetings/`.
 
 What to do:
@@ -106,10 +114,13 @@ Full steps are in the "Rollback in phase 3" part of the
   records (DNS only) in place of the placeholder. GitHub Pages serves again within the
   record TTL, if Pages is still deploying.
 - **Last resort:** set the Gandi nameservers back. This takes hours, not minutes.
-- **After Pages is retired** (Task 5: the Pages deploy job removed and the Pages setting
-  turned off): first turn Pages on again in the GitHub repo settings and revert the
-  Task 5 change to `.github/workflows/ci.yml` so a Pages artifact is built, then do
-  the DNS steps above.
+- **After Pages is retired** (the Pages deploy job removed and the Pages setting turned
+  off; see the retirement step in the plan under `.superpowers/sdd/`): first turn Pages
+  on again in the GitHub repo settings and revert that change to
+  `.github/workflows/ci.yml` so a Pages artifact is built, then do the DNS steps above.
+- **Certificate caveat.** The fast rollback holds only while GitHub's Pages certificate
+  is still valid. It currently expires 2027-02-11 and will not renew once DNS has left
+  Pages. A later rollback has an HTTPS gap (browser warnings) while GitHub reissues it.
 
 ### Release 2: announcements
 
@@ -123,9 +134,9 @@ Existing announcements stay in D1 and reappear when the switch is turned on agai
 
 Ships dark behind `FORMS_ENABLED`. To roll back, open a one-line PR setting it back to
 `"false"` in `wrangler.jsonc` and merge it, or revert the PR that turned it on. The
-endpoints go dark and the pages go back to the FormSubmit relay, which stays activated
-for 30 days after cutover. After FormSubmit is retired (a Google Task marks the date),
-a rollback also needs FormSubmit reactivated.
+endpoints go dark and the pages go back to the FormSubmit relay, which stays
+activated until the owner retires it. After FormSubmit is retired (a Google Task marks
+the date), a rollback also needs FormSubmit reactivated.
 
 ### If a deploy itself is bad
 
@@ -149,7 +160,8 @@ every 5 minutes or slower: monitor traffic to `/` counts against the 100,000/day
 Option B, **repo scheduled workflow.** A cron job in GitHub Actions that fetches
 both URLs and fails, which emails the owner through GitHub notifications. It needs no
 new account, but it uses Actions minutes (a zero-spend, limited budget), runs at most
-every 5 minutes with delays, and stops working if Actions is unavailable.
+every 5 minutes with delays, and stops working if Actions is unavailable. GitHub also
+disables scheduled workflows after 60 days without repository activity.
 
 Fill in:
 

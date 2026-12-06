@@ -13,7 +13,11 @@ export function assetPathFor(pathname) {
 }
 
 function assetRequest(request, path, unconditional = false) {
-  const out = new Request(new URL(path, request.url), request);
+  // Replace only the pathname: new URL('//evil.com/x', base) would change the host.
+  const url = new URL(request.url);
+  url.pathname = path;
+  url.search = '';
+  const out = new Request(url, request);
   if (unconditional) {for (const name of CONDITIONAL) {out.headers.delete(name);}}
   return out;
 }

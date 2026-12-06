@@ -98,3 +98,19 @@ test('the 404 page is fetched without conditional headers', async () => {
   assert.equal(page.inm, null);
   assert.equal(page.ims, null);
 });
+
+test('a //evil.com/x request stays on the request\'s own host', async () => {
+  const hosts = [];
+  const env = {
+    ASSETS: {
+      async fetch(request) {
+        hosts.push(new URL(request.url).host);
+        return new Response('platform 404', { status: 404 });
+      },
+    },
+  };
+  const res = await worker.fetch(new Request('https://www.sastamps.org//evil.com/x'), env);
+  assert.equal(res.status, 404);
+  assert.ok(hosts.length > 0);
+  assert.deepEqual([...new Set(hosts)], ['www.sastamps.org']);
+});

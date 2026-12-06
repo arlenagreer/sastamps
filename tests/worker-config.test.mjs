@@ -1,7 +1,8 @@
 /**
  * wrangler.jsonc: the settings the Cloudflare free-plan design depends on.
- * html_handling "none" + an empty run_worker_first keep page views off the
- * Worker, so they never count toward the 100,000 requests/day cap.
+ * html_handling "none" + an empty run_worker_first: requests that match a file
+ * exactly are served without the Worker; `/` and extensionless paths run it
+ * (see docs/cloudflare/limits.md).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

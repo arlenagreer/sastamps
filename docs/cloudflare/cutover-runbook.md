@@ -66,6 +66,13 @@ moved to the Worker.
      case lands on `https://www.sastamps.org/` in a single 301; Always Use HTTPS covers
      `http://www.sastamps.org/`.
    - The URL Rewrite rule from step 9 (phase 3), in draft only.
+
+   **Turn off every zone feature that rewrites HTML**, because the Worker serves bytes
+   that must match Pages. In the dashboard: Security, Settings, **Email Address
+   Obfuscation** off (Scrape Shield); Speed, Optimization, **Rocket Loader** off;
+   Web Analytics (Manage Site for this hostname) set to **Disable**, so automatic setup
+   injects no beacon. Then confirm nothing else under Speed or Scrape Shield modifies
+   HTML. Feature names checked on developers.cloudflare.com, 2026-12-05.
 4. **Switch the nameservers.** At Gandi, set the nameservers to the two Cloudflare names
    shown for the zone. Lowering record TTLs at Gandi does **not** speed this up: the
    registry's delegation TTL governs, so allow up to 24 h.
@@ -86,13 +93,25 @@ so nothing breaks while resolvers catch up (hours, not minutes).
 
 Pick an hour with little traffic, for example early morning Central.
 
-7. **Swap `www` to the Worker.** Delete the `www` CNAME to `arlenagreer.github.io`, then
+7. **Preconditions, then swap `www` to the Worker.** Before deleting anything, confirm
+   and log all four:
+   - the latest `main` run's `deploy-cloudflare` job actually deployed (not skipped
+     with the missing-credentials notice);
+   - `curl -sI https://sastamps-site.<subdomain>.workers.dev/` returns 200;
+   - `npm run compare:hosts -- https://www.sastamps.org https://sastamps-site.<subdomain>.workers.dev`
+     shows 0 differences that same day;
+   - the `workers.dev` browser UAT passed.
+
+   Then delete the `www` CNAME to `arlenagreer.github.io`, then
    at once add the Worker custom domain `www.sastamps.org` for `sastamps-site`
    (Workers, `sastamps-site`, Settings, Domains and Routes). Between the two actions there
    is a short window with no `www` record, so do them back to back. Confirm with
    `dig +short www.sastamps.org` (Cloudflare proxy addresses, not the Pages IPs) and
    `curl -sI https://www.sastamps.org/` (a 200 or the rewrite outcome, with a Cloudflare
-   `server` header).
+   `server` header). **If attaching the custom domain errors, recreate the `www` CNAME
+   to `arlenagreer.github.io` (grey cloud) immediately.** After the swap, trigger one CI
+   deploy (re-run all jobs of the latest `main` run, or add a commit) and confirm the
+   custom domain is still attached; log it.
 8. **Switch the apex to the redirect.** Change the four apex `A` records into one
    **proxied (orange cloud)** placeholder `A` record `192.0.2.1`. **It must be proxied:
    a grey-cloud placeholder sends visitors to an unroutable address and the redirect rule
@@ -113,7 +132,8 @@ Pick an hour with little traffic, for example early morning Central.
 10. **Compare hosts.** Run
     `npm run compare:hosts -- https://www.sastamps.org https://sastamps-site.<subdomain>.workers.dev`
     (the first argument is host A, the second host B; the `workers.dev` URL is in the
-    Workers dashboard). Expect 0 differences.
+    Workers dashboard). Expect 0 differences. A DIFF on an HTML page means a zone feature is rewriting it
+    (see the step 3 list): find it and disable it, then compare again.
 11. **Browser UAT on the live domain.** Repeat the earlier UAT on
     `https://www.sastamps.org`. Include:
     - the `webcal://` subscribe link to `calendar/sapa-meetings.ics` from the homepage;
@@ -153,6 +173,7 @@ Fill in during execution.
 - Step 9 rewrite rule (and Free-plan availability): kept / deleted, and Task 4b evidence:
 - Step 7 `www` swap window (seconds, dig and curl confirmation):
 - Step 8 apex redirect checked (http and https):
+- Step 7 preconditions (deploy ran, workers.dev 200, compare 0 differences, UAT) and post-swap CI deploy with domain still attached:
 - Step 10 `compare:hosts` totals (files compared / differences):
 
   ```text

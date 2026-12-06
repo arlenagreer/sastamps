@@ -100,7 +100,14 @@ test('defaultPaths covers sitemap, calendars, PDFs, route forms and a 404', () =
     for (const n of ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']) {
       fs.writeFileSync(path.join(dir, 'public', 'newsletter_archive', n), 'x');
     }
+    fs.mkdirSync(path.join(dir, 'css'));
+    fs.writeFileSync(path.join(dir, 'css', 'styles.min.css'), 'x');
+    fs.mkdirSync(path.join(dir, 'dist', 'js'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'dist', 'js', 'core.js'), 'x');
     const paths = defaultPaths(dir);
+    for (const p of ['/robots.txt', '/sitemap.xml', '/sw.js', '/css/styles.min.css', '/dist/js/core.js']) {
+      assert.ok(paths.includes(p), `missing ${p}`);
+    }
     for (const p of ['/', '/about.html', '/calendar/sapa-meetings.ics', '/data/calendar/2026-Q1.ics',
       '/public/newsletter_archive/a.pdf', '/meetings', '/meetings/', '/does-not-exist']) {
       assert.ok(paths.includes(p), `missing ${p}`);
@@ -110,4 +117,19 @@ test('defaultPaths covers sitemap, calendars, PDFs, route forms and a 404', () =
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('an absolute Location on the host\'s own origin compares equal to the other host\'s', async () => {
+  const a = host({ '/x': { status: 301, headers: { location: 'https://a.test/y?q=1' } } });
+  const b = host({ '/x': { status: 301, headers: { location: 'https://b.test/y?q=1' } } });
+  const [r] = await compareHosts('https://a.test', 'https://b.test', ['/x'], twoHosts(a, b));
+  assert.equal(r.a.location, '/y?q=1');
+  assert.equal(r.same, true);
+});
+
+test('a Location pointing to a different external host still differs', async () => {
+  const a = host({ '/x': { status: 301, headers: { location: 'https://a.test/y' } } });
+  const b = host({ '/x': { status: 301, headers: { location: 'https://other.test/y' } } });
+  const [r] = await compareHosts('https://a.test', 'https://b.test', ['/x'], twoHosts(a, b));
+  assert.equal(r.same, false);
 });
