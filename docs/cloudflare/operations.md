@@ -143,7 +143,7 @@ the date), a rollback also needs FormSubmit reactivated.
 In Workers, `sastamps-site`, Deployments, you can roll back to the previous version, or
 revert the bad commit on `main` and let CI redeploy.
 
-## Uptime check (Step 2, owner-gated, not set up)
+## Uptime check (set up 2026-12-06)
 
 The goal is a free check that fetches `https://www.sastamps.org/` and
 `https://www.sastamps.org/meetings.html` and emails the owner when either fails. Note
@@ -165,6 +165,10 @@ disables scheduled workflows after 60 days without repository activity.
 
 Fill in:
 
-- Chosen (A / B), and the service name:
-- Alert goes to (the owner's mailbox, recorded in the service, not here):
-- Date created and first test alert received:
+- Chosen (A / B), and the service name: A, UptimeRobot (free plan), owner's account.
+- Monitors: two HTTP(S) monitors, every 5 minutes, default locations:
+  `https://www.sastamps.org/` and `https://www.sastamps.org/meetings.html`.
+- Alert goes to (the owner's mailbox, recorded in the service, not here): e-mail alert,
+  no delay, no repeat.
+- Date created and first test alert received: 2026-12-06; both monitors reported Up
+  within two minutes. No test alert sent yet.
