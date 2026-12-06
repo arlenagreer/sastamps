@@ -48,6 +48,17 @@ test('assets serve _site/ exactly as Pages did (no html_handling, site 404 page)
   assert.equal(assets.not_found_handling, '404-page');
 });
 
+// Since compatibility date 2025-04-01, with not_found_handling set, a browser
+// navigation (Sec-Fetch-Mode: navigate) to a path with no exact file gets the
+// 404 page WITHOUT running the Worker, so `/` and `/meetings` 404 in a browser
+// while curl gets 200. Found on the first workers.dev deploy (2026-12-05).
+test('browser navigations still reach the Worker (assets_navigation_has_no_effect)', () => {
+  assert.ok(
+    (config.compatibility_flags ?? []).includes('assets_navigation_has_no_effect'),
+    'compatibility_flags must include assets_navigation_has_no_effect'
+  );
+});
+
 const runFirst = assets.run_worker_first;
 
 test('run_worker_first is never true', () => {
