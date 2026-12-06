@@ -6,6 +6,11 @@
   "name": "sastamps-site",
   "main": "worker/src/index.js",
   "compatibility_date": "2026-12-05",
+  // Without this flag (default since 2025-04-01), a browser navigation
+  // (Sec-Fetch-Mode: navigate) to a path with no exact file is answered by
+  // not_found_handling and never reaches the Worker: `/` and `/meetings`
+  // would show the 404 page in a browser while curl gets 200.
+  "compatibility_flags": ["assets_navigation_has_no_effect"],
   "assets": {
     "directory": "_site",
     "binding": "ASSETS",

@@ -54,6 +54,22 @@ Method: a temporary Worker logged `WORKER-INVOKED <path>` on every call and adde
 | `/nonexistent-xyz` | 404, body identical to `404.html` | yes |
 | `/api/ping`, `/admin/` (no asset) | reached the temporary Worker route | yes |
 
+### Browser navigations: `assets_navigation_has_no_effect` (found 2026-12-05)
+
+The table above was measured with plain `curl`, which sends no `Sec-Fetch-Mode` header.
+Browsers send `Sec-Fetch-Mode: navigate` when they open a page. Since compatibility date
+2025-04-01, with `not_found_handling` set, Cloudflare answers such a request for a path
+with no exact file from `not_found_handling` and **never runs the Worker**
+([routing docs](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)).
+So on the first `workers.dev` deploy, `/` and `/meetings` returned the 404 page in a
+browser while `curl` got 200, and the live smoke check failed on the homepage.
+
+`wrangler.jsonc` therefore sets `"compatibility_flags": ["assets_navigation_has_no_effect"]`.
+Measured with `wrangler dev --local` and `curl -H 'Sec-Fetch-Mode: navigate'`: without the
+flag `/` and `/meetings` return 404; with it they return 200, and `/meetings/` and
+unknown paths still return 404. `tests/worker-config.test.mjs` requires the flag. Any
+future invocation check must include a navigation request, or a browser run.
+
 ### The bare `/` gate: outcome 2
 
 Under `html_handling: "none"`, a request to `/` **invokes the Worker** locally (the
