@@ -2,7 +2,7 @@
 
 Moves `sastamps.org` and `www.sastamps.org` from GitHub Pages to the Cloudflare Worker
 `sastamps-site` (free plan only). Owner-run: Arlen holds the Gandi account (registrar and
-current DNS host). Nothing in this document has been executed yet.
+current DNS host). Phase 1 ran on 2026-12-06 (see the Log); phases 2 and 3 have not.
 
 Related: [limits.md](limits.md) for the free-plan limits and the bare `/` finding;
 `npm run compare:hosts -- <a> <b>` for the host comparison.
@@ -160,9 +160,25 @@ Pick an hour with little traffic, for example early morning Central.
 
 Fill in during execution.
 
-- Date and time (with time zone):
-- Executed by:
-- Step 0 recheck matched the table (yes / differences):
+- Date and time (with time zone): 2026-12-06, phase 1 from 14:55 to 15:30 UTC
+  (08:55 to 09:30 CST). Nameservers changed at Gandi at 15:30 UTC.
+- Executed by: Claude, in the owner's signed-in browser, with the owner's go-ahead.
+- Step 0 recheck matched the table (yes / differences): public lookups matched. The
+  Gandi zone itself held six more records that the table did not list, all copied to
+  Cloudflare as DNS only: `blog` CNAME `blogs.vip.gandi.net`, `imap` and `pop` CNAME
+  `access.mail.gandi.net`, `smtp` CNAME `relay.mail.gandi.net`, `webmail` CNAME
+  `webmail.gandi.net` (Gandi's default template), and an old Sectigo certificate
+  validation CNAME `_3d343b4d5a4a3397516880363f6dba71`, which Cloudflare's scan missed and
+  was added by hand. Cloudflare imported every record as **proxied**; all were switched
+  to DNS only before the switch, and `dale`/`rafe.ns.cloudflare.com` were queried
+  directly and answered the same as Gandi. No DS record. For rollback, the Gandi
+  LiveDNS zone (these 11 records, TTL 10800) stays in the Gandi account untouched.
+- Step 3: Always Use HTTPS on; Email Address Obfuscation turned off (it was on by
+  default); Rocket Loader, Cloudflare Fonts and Speed Brain were already off; no Web
+  Analytics site exists. Single Redirect "Apex to www (301, keep path and query)"
+  deployed (inert until the apex is proxied). URL Rewrite "Bare / to /index.html
+  (Task 4b test)" saved **disabled**. URL Rewrite Rules are offered on this Free zone.
+- Cloudflare nameservers assigned: `dale.ns.cloudflare.com`, `rafe.ns.cloudflare.com`.
 - Step 5 `dig +short NS sastamps.org`:
 
   ```text
