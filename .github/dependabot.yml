@@ -12,6 +12,9 @@ updates:
       dependencies:
         patterns:
           - "*"
+        # wrangler deploys production: its updates arrive as their own PR
+        exclude-patterns:
+          - "wrangler"
         update-types:
           - "minor"
           - "patch"
