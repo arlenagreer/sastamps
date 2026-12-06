@@ -21,12 +21,34 @@ test('deploy-cloudflare skips cleanly when the token is missing', () => {
   }
 });
 
-test('deploy-cloudflare deploys the pinned wrangler with secrets from the repo', () => {
-  assert.equal(job.env.CLOUDFLARE_API_TOKEN, '${{ secrets.CLOUDFLARE_API_TOKEN }}');
-  assert.equal(job.env.CLOUDFLARE_ACCOUNT_ID, '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}');
+test('the skip check requires both secrets and names the missing one', () => {
+  const check = job.steps[0];
+  for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) {
+    assert.equal(check.env[name], `\${{ secrets.${name} }}`);
+    assert.match(check.run, new RegExp(`-n "\\$${name}"`));
+  }
+  assert.match(check.run, /::notice::\$missing/);
+});
+
+test('no secret reaches the job-level env or the install step', () => {
+  assert.equal(job.env, undefined);
+  assert.doesNotMatch(JSON.stringify(job.env ?? {}), /secrets\./);
   const install = job.steps.find((s) => s.run === 'npm ci');
+  assert.doesNotMatch(JSON.stringify(install.env), /secrets\./);
   assert.equal(install.env.PUPPETEER_SKIP_DOWNLOAD, 'true');
-  assert.ok(job.steps.some((s) => s.run === 'npx wrangler deploy'));
+});
+
+test('only the wrangler deploy step receives the secrets', () => {
+  const deploy = job.steps.find((s) => s.run === 'npx wrangler deploy');
+  assert.equal(deploy.env.CLOUDFLARE_API_TOKEN, '${{ secrets.CLOUDFLARE_API_TOKEN }}');
+  assert.equal(deploy.env.CLOUDFLARE_ACCOUNT_ID, '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}');
+  const holders = job.steps.filter((s) => JSON.stringify(s.env ?? {}).includes('secrets.'));
+  assert.deepEqual(holders.map((s) => s.id ?? s.run), ['creds', 'npx wrangler deploy']);
+});
+
+test('wrangler is pinned to an exact version', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.match(pkg.devDependencies.wrangler, /^\d+\.\d+\.\d+$/);
 });
 
 test('the test job uploads _site as the plain "site" artifact', () => {
