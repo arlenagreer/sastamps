@@ -12,10 +12,17 @@ export function assetPathFor(pathname) {
   return pathname.split('/').pop().includes('.') ? null : `${pathname}.html`;
 }
 
-const assetRequest = (request, path) => new Request(new URL(path, request.url), request);
+function assetRequest(request, path, unconditional = false) {
+  const out = new Request(new URL(path, request.url), request);
+  if (unconditional) for (const name of CONDITIONAL) out.headers.delete(name);
+  return out;
+}
+
+const CONDITIONAL = ['if-none-match', 'if-modified-since', 'if-match', 'if-unmodified-since', 'if-range'];
 
 async function notFound(request, env) {
-  const page = await env.ASSETS.fetch(assetRequest(request, '/404.html'));
+  // Unconditional: a 304 here would leave the 404 response with an empty body.
+  const page = await env.ASSETS.fetch(assetRequest(request, '/404.html', true));
   return new Response(page.body, { status: 404, headers: page.headers });
 }
 
@@ -25,5 +32,6 @@ export async function serveSite(request, env) {
   const { pathname } = new URL(request.url);
   const mapped = assetPathFor(pathname);
   const res = await env.ASSETS.fetch(mapped ? assetRequest(request, mapped) : request);
-  return res.ok ? res : notFound(request, env);
+  // Only a 404 means "no such page"; 304 and other statuses pass through.
+  return res.status === 404 ? notFound(request, env) : res;
 }
