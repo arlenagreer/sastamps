@@ -7,14 +7,14 @@
  * /meetings/ -> 404, unknown -> 404 with the site's 404.html.
  */
 export function assetPathFor(pathname) {
-  if (pathname === '/') return '/index.html';
-  if (pathname.endsWith('/')) return null;
+  if (pathname === '/') {return '/index.html';}
+  if (pathname.endsWith('/')) {return null;}
   return pathname.split('/').pop().includes('.') ? null : `${pathname}.html`;
 }
 
 function assetRequest(request, path, unconditional = false) {
   const out = new Request(new URL(path, request.url), request);
-  if (unconditional) for (const name of CONDITIONAL) out.headers.delete(name);
+  if (unconditional) {for (const name of CONDITIONAL) {out.headers.delete(name);}}
   return out;
 }
 
@@ -27,7 +27,7 @@ async function notFound(request, env) {
 }
 
 export async function serveSite(request, env) {
-  if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
+  if (request.method !== 'GET' && request.method !== 'HEAD') {return env.ASSETS.fetch(request);}
 
   const { pathname } = new URL(request.url);
   const mapped = assetPathFor(pathname);
