@@ -1,6 +1,6 @@
 # Contact form and meeting RSVPs handled by the site itself
 
-Status: draft for owner approval · 2026-12-05 · owner: Arlen Greer
+Status: approved 2026-12-05 (see "Decisions") · owner: Arlen Greer
 
 Builds on: `docs/superpowers/specs/2026-10-22-cloudflare-announcements-design.md` (the
 Cloudflare Worker that serves the site). Nothing here starts before that design's release 1
@@ -106,7 +106,7 @@ itself, at no cost.
     two pages' CSP, deliberately.
   - If Turnstile's script fails to load, the page still submits. The server then treats
     the missing token as a failure, and the visitor sees the existing "not sent, write to
-    `loz33@hotmail.com`" message. (Decision 3 below: fail closed or open.)
+    `loz33@hotmail.com`" message. (Decision 3: fail closed.)
 - **Rate limit**: 5 submissions per 10 minutes per client IP, counted in D1.
   - The Workers Rate Limiting binding only counts over 10- or 60-second periods, so it does
     not fit.
@@ -137,8 +137,8 @@ itself, at no cost.
   `SAPA RSVP: <meeting>, <date> — <name> (+N guests)`) and a plain-text table of the
   fields, so Arlen's existing filters keep working.
 - **If the account test shows Email Sending is unavailable on Free**, the fallback is a
-  free transactional email provider behind the same `notify.js` interface. That would be an
-  owner decision (below), because it adds a third party back.
+  free transactional email provider behind the same `notify.js` interface. That is an
+  owner decision (Decision 4, made after the test), because it adds a third party back.
 
 ### Record before send
 
@@ -199,7 +199,20 @@ itself, at no cost.
 - `check-site-build`: no `formsubmit.co/` in `_site/`, and the privacy line is present.
 - The daily cron retries, sends the digest, and deletes only expired rows.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-05)
+
+The owner accepted every recommendation on 2026-12-05.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Order | **Release 3 ships before release 2** (announcements). It needs no sign-in, it is smaller, and it takes a public personal address off the site. |
+| 2 | Recipient | **Arlen's Gmail**, kept in the `NOTIFY_TO` secret. Moving to the club inbox later is a secret change, not a code change. |
+| 3 | Turnstile cannot load | **Fail closed.** A missing or failed token is refused, and the visitor is shown the "not sent, write to `loz33@hotmail.com`" message. |
+| 4 | Email Sending fails the account test | **Decided after Task 4b.** The owner then chooses between a free transactional provider behind `notify.js` and staying on FormSubmit until Email Sending leaves beta. Release 3 does not start until that choice is made. |
+| 5 | Retention | **90 days.** |
+| 6 | Visitors without JavaScript | **The `<noscript>` line** ("Please email the club at `loz33@hotmail.com`"), and a no-JS post is answered with the "not sent" notice at a new `#not-sent` target on `contact.html`. No-JS posts are not accepted. |
+
+For the record, the options that were weighed:
 
 1. **Order.** This round needs no sign-in, so it can ship **before** announcements (my
    recommendation: it removes a public personal address and a third-party dependency, and

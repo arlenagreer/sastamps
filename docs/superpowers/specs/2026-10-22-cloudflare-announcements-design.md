@@ -239,7 +239,8 @@ plan carries the detail. None of them changes an owner decision above.
   - Every request that runs the Worker counts against the Free plan's 100,000/day cap.
     Over the cap, Cloudflare answers 429; it never bills. Static files are free and
     unlimited.
-  - **New owner decision (Decision A in the plan): how the banner reaches the homepage.**
+  - **Owner decision (Decision A in the plan): how the banner reaches the homepage.**
+    **Decided 2026-12-05: the client-side fetch.**
     - Edge injection, as designed above, routes every homepage view through the Worker,
       so a flood could make the homepage itself answer 429.
     - A small client-side fetch keeps the homepage a static file: when the API is down,

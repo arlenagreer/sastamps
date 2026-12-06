@@ -360,6 +360,9 @@ serves: the static homepage, or the site's 404. Task 7 adds a test for the off s
 Task 13 flips the switch.
 
 **Decision A (owner, before Task 7): how the banner reaches the homepage.**
+**Decided 2026-12-05: client-side.** Build Task 7 with the client-side changes listed
+below; `HOME_INJECTION` stays `"false"` and `run_worker_first` stays `[]`. The options as
+they were weighed:
 Its premise depends on Task 1's bare-`/` gate. If `/` itself runs the Worker (gate outcome
 3), both options put the homepage under the cap, and the choice reduces to flash versus
 no flash.
@@ -380,7 +383,7 @@ no flash.
   - A zone rate-limiting rule can reduce that risk. Its availability on Free is
     unverified; Task 1 records it.
 
-Task 7 below is written for edge injection. If the owner picks client-side, Task 7 changes
+Task 7 below is written for edge injection. The owner picked client-side, so Task 7 changes
 as follows:
 - `serveHome` becomes `GET /api/announcements/current`, answering
   `{html, ids}` with `cache-control: max-age=60`.
@@ -803,7 +806,8 @@ Spec: `docs/superpowers/specs/2026-12-05-contact-rsvp-handler-design.md`.
 **Gates. Start no task here until all of these are met:**
 1. Task 4b recorded that Email Sending works on the Free plan.
 2. The owner has answered the spec's decisions (order, recipient, Turnstile failure mode,
-   no-JS, fallback, retention).
+   no-JS, fallback, retention). **Answered 2026-12-05**, except the fallback, which waits
+   on Task 4b's result. Order: **release 3 goes before release 2**, so item 3 below applies.
 3. If release 3 goes before release 2:
    - Arlen creates the D1 database and applies the migrations before any binding to it
      merges (as in the release 2 preface);
