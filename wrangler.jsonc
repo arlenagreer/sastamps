@@ -11,6 +11,12 @@
   // not_found_handling and never reaches the Worker: `/` and `/meetings`
   // would show the 404 page in a browser while curl gets 200.
   "compatibility_flags": ["assets_navigation_has_no_effect"],
+  // Since the 2026-12-06 cutover the site is reachable only through
+  // www.sastamps.org (a Worker custom domain set in the dashboard, not here).
+  // The workers.dev and preview URLs are switched off so the site and, later,
+  // its admin cannot be reached around the zone's rules and Access.
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "_site",
     "binding": "ASSETS",

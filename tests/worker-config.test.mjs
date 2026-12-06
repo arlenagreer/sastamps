@@ -85,3 +85,10 @@ test('feature flags exist and are off until their go-live tasks', () => {
   assert.equal(vars.HOME_INJECTION, 'false');
   assert.equal(vars.SITE_ORIGIN, 'https://www.sastamps.org');
 });
+
+// Cutover runbook step 12: after the move to www.sastamps.org, the Worker must
+// not also answer on workers.dev or on preview URLs.
+test('workers.dev and preview URLs are off (reachable only through the zone)', () => {
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, false);
+});
