@@ -1,0 +1,158 @@
+# Cloudflare operations guide
+
+For the volunteer webmaster of `www.sastamps.org`. The site runs on one Cloudflare
+Worker, `sastamps-site`, on the **free plan only**. Related: [limits.md](limits.md) for the
+free-plan limits, [cutover-runbook.md](cutover-runbook.md) for the DNS move.
+
+Nothing here has been set up yet. Every "Fill in" line is for the owner to complete
+once the item exists. Never write passwords, tokens or recovery codes in this file.
+
+## Who can sign in to Cloudflare
+
+One person holding the only login is a single point of failure. Pick one (owner's
+choice) and record it:
+
+- **Add a second account member** (Manage Account, Members) who can sign in if the
+  owner cannot, or
+- **Record where the recovery codes live** (for example, which password manager entry or
+  which safe). Write the location only, never the codes.
+
+Fill in:
+
+- Choice (second member / recovery codes location):
+- Second member's role and who they are (name only):
+- Recovery codes stored at (location only):
+- Date checked:
+
+## The API token and its expiry
+
+CI deploys with a Cloudflare API token held in the GitHub secret
+`CLOUDFLARE_API_TOKEN` (next to `CLOUDFLARE_ACCOUNT_ID`). Give the token an expiry date
+when you create it. When it expires, the `deploy-cloudflare` job in
+`.github/workflows/ci.yml` fails and the site stops updating (the live site keeps
+serving the last deploy).
+
+Fill in:
+
+- Token created on:
+- Token expires on:
+- Google Task for renewal, due two weeks before expiry (task name and date):
+
+To renew: create a new token with the same scopes (listed in [limits.md](limits.md)),
+update the GitHub secret, then re-run the latest `deploy-cloudflare` job.
+
+Until both secrets exist, `deploy-cloudflare` passes with a notice and deploys nothing.
+That is expected before setup. After setup, a notice saying credentials are missing means
+a secret was deleted or renamed.
+
+## Cost guard
+
+**No paid plan is ever enabled.** Every limit this design relies on blocks or errors
+at the cap; none of them bills (see [limits.md](limits.md)).
+
+The only payment method on file is the one Zero Trust requires for its free plan, which
+is not charged on Free. Do not add another card, and do not accept any upgrade prompt
+(Workers Paid, D1 paid, email sending paid).
+
+Check **Billing** in the dashboard once a quarter and confirm: plan is Free, no
+subscriptions, balance is zero.
+
+Fill in:
+
+- Google Task, repeating every 3 months (task name and first date):
+- Last Billing check (date and result):
+
+## If the daily Worker cap is hit
+
+Free Workers allow **100,000 requests per day**, counted from 00:00 UTC (6 pm
+Central in winter, 7 pm in summer). Past the cap, requests that run the Worker answer
+**429** until 00:00 UTC. Cloudflare may show Error 1027 on some. Nothing is billed.
+
+Existing files are served as static assets and **keep working**, because they do not
+run the Worker. For example `/meetings.html`, `/newsletters.html`, images, PDFs, CSS and
+JavaScript.
+
+These paths run the Worker, so these are the ones that would 429:
+
+- `/` (the bare home page URL). This holds until the live test in Task 4b of the plan
+  shows a zone rule serves `/` without the Worker; then remove it from this list.
+- Extensionless page paths such as `/meetings`, which the Worker maps to
+  `/meetings.html`.
+- `/api/*`, `/admin/*` and `/announcements/*` (once releases 2 and 3 are live).
+- Any path with no matching file, including 404s such as `/meetings/`.
+
+What to do:
+
+1. Do nothing urgent. The site is up; visitors to `/meetings.html` and other files see
+   no change. Visitors to `/` may see the error until 00:00 UTC.
+2. Look at Workers, `sastamps-site`, Metrics to see whether it is a traffic spike, a
+   bot, or a loop. Block abusive traffic with a free WAF rule if it is a bot.
+3. If it keeps happening, say so to the board; the fix is lowering what runs the
+   Worker, not paying. Do not upgrade the plan.
+4. Releases 2 and 3 (announcements, contact form and RSVPs) are the biggest users.
+   Switching one off (see below) takes its load off immediately.
+
+## How to roll back each release
+
+Each rollback is cheap. Prefer the first option listed.
+
+### Release 1: hosting move (Cloudflare serves the site)
+
+Full steps are in the "Rollback in phase 3" part of the
+[cutover runbook](cutover-runbook.md). In short:
+
+- **Fastest:** delete the Worker custom domain `www.sastamps.org` and recreate the `www`
+  CNAME to `arlenagreer.github.io` (DNS only, grey cloud), plus the four apex `A`
+  records (DNS only) in place of the placeholder. GitHub Pages serves again within the
+  record TTL, if Pages is still deploying.
+- **Last resort:** set the Gandi nameservers back. This takes hours, not minutes.
+- **After Pages is retired** (Task 5: the Pages deploy job removed and the Pages setting
+  turned off): first turn Pages on again in the GitHub repo settings and revert the
+  Task 5 change to `.github/workflows/ci.yml` so a Pages artifact is built, then do
+  the DNS steps above.
+
+### Release 2: announcements
+
+Ships dark behind `ANNOUNCEMENTS_ENABLED`. To roll back, open a one-line PR setting it
+back to `"false"` in `wrangler.jsonc` and merge it. The Worker then serves exactly what
+release 1 does and `/api/admin/*` returns 404. If edge injection was chosen, the
+same PR sets `HOME_INJECTION` back to `"false"` and removes `run_worker_first`.
+Existing announcements stay in D1 and reappear when the switch is turned on again.
+
+### Release 3: contact form and RSVPs
+
+Ships dark behind `FORMS_ENABLED`. To roll back, open a one-line PR setting it back to
+`"false"` in `wrangler.jsonc` and merge it, or revert the PR that turned it on. The
+endpoints go dark and the pages go back to the FormSubmit relay, which stays activated
+for 30 days after cutover. After FormSubmit is retired (a Google Task marks the date),
+a rollback also needs FormSubmit reactivated.
+
+### If a deploy itself is bad
+
+In Workers, `sastamps-site`, Deployments, you can roll back to the previous version, or
+revert the bad commit on `main` and let CI redeploy.
+
+## Uptime check (Step 2, owner-gated, not set up)
+
+The goal is a free check that fetches `https://www.sastamps.org/` and
+`https://www.sastamps.org/meetings.html` and emails the owner when either fails. Note
+that `/` runs the Worker and `/meetings.html` does not, so together they tell the two
+paths apart. This document does not create any account; the owner decides.
+
+Option A, **external free monitor** (recommended). A hosted service with a free tier
+(for example UptimeRobot or similar) checks both URLs every few minutes and emails the
+owner. It costs no Actions minutes and still works if GitHub or Cloudflare is down.
+It needs a new account at that service, created by the owner. Keep each check to once
+every 5 minutes or slower: monitor traffic to `/` counts against the 100,000/day cap
+(a 5-minute check is about 288 requests a day, a trivial share).
+
+Option B, **repo scheduled workflow.** A cron job in GitHub Actions that fetches
+both URLs and fails, which emails the owner through GitHub notifications. It needs no
+new account, but it uses Actions minutes (a zero-spend, limited budget), runs at most
+every 5 minutes with delays, and stops working if Actions is unavailable.
+
+Fill in:
+
+- Chosen (A / B), and the service name:
+- Alert goes to (the owner's mailbox, recorded in the service, not here):
+- Date created and first test alert received:
