@@ -2,7 +2,7 @@
 
 Moves `sastamps.org` and `www.sastamps.org` from GitHub Pages to the Cloudflare Worker
 `sastamps-site` (free plan only). Owner-run: Arlen holds the Gandi account (registrar and
-current DNS host). Phase 1 ran on 2026-12-06 (see the Log); phases 2 and 3 have not.
+current DNS host). Phases 1 to 3 ran on 2026-12-06 (see the Log), except step 9 (Task 4b).
 
 Related: [limits.md](limits.md) for the free-plan limits and the bare `/` finding;
 `npm run compare:hosts -- <a> <b>` for the host comparison.
@@ -182,20 +182,47 @@ Fill in during execution.
 - Step 5 `dig +short NS sastamps.org`:
 
   ```text
-
+  dale.ns.cloudflare.com.
+  rafe.ns.cloudflare.com.
   ```
 
-- Step 6 certificates Active (apex / www):
-- Step 9 rewrite rule (and Free-plan availability): kept / deleted, and Task 4b evidence:
-- Step 7 `www` swap window (seconds, dig and curl confirmation):
-- Step 8 apex redirect checked (http and https):
+  (1.1.1.1 and 8.8.8.8, 15:45 UTC; the .org servers had the new delegation by then.
+  The zone was Active in the dashboard.)
+
+- Step 6 certificates Active (apex / www): yes. Universal certificate for
+  `sastamps.org, *.sastamps.org`, Active by 15:50 UTC (it showed "Pending Validation"
+  for a few minutes first).
+- Step 9 rewrite rule (and Free-plan availability): available on Free; the rule exists
+  but is still disabled. Task 4b has not run yet.
+- Step 7 `www` swap window (seconds, dig and curl confirmation): about 5 s between
+  deleting the CNAME and adding the custom domain (15:54 UTC). The dashboard refuses
+  the custom domain while the CNAME exists ("already has externally managed DNS
+  records"), as expected. Afterwards `dig @dale.ns.cloudflare.com www.sastamps.org`
+  gave Cloudflare addresses and `curl -sI` gave 200 with `server: cloudflare`.
+- Step 8 apex redirect checked (http and https): three Pages `A` records deleted first,
+  then the fourth changed to `192.0.2.1` proxied, so the apex never lacked a record.
+  `http://` and `https://sastamps.org/x?y=1` both end at
+  `https://www.sastamps.org/x?y=1` in one 301 (query kept); `/meetings` likewise.
 - Step 7 preconditions (deploy ran, workers.dev 200, compare 0 differences, UAT) and post-swap CI deploy with domain still attached:
+  `deploy-cloudflare` deployed on c90dfa5; workers.dev 200; compare (Pages vs
+  workers.dev) 0 status or body differences, 22 header-only (content-type charset,
+  cache-control); workers.dev smoke 23 passed, 0 failed. Post-swap: CI run
+  47667746273 re-run: `Deploy to Cloudflare` succeeded and `www.sastamps.org` is still
+  listed under the Worker's Custom Domains.
 - Step 10 `compare:hosts` totals (files compared / differences):
 
   ```text
-
+  116 paths, 116 same, 0 different
   ```
 
-- Step 11 UAT result (pass / fail, and what failed):
-- Step 12 `wrangler.jsonc` change deployed (commit or PR):
+  Run with Node's DNS pinned to a Cloudflare edge address, because this Mac's resolver
+  still held the Gandi answer (TTL 10800).
+
+- Step 11 UAT result (pass / fail, and what failed): pass. `scripts/live-smoke.js
+  --base https://www.sastamps.org` with Chrome pinned to Cloudflare: 23 passed, 0
+  failed, 1 warning (next quarter's meetings not posted). The calendar feed answers 200
+  `text/calendar` and the homepage's `webcal://` link is unchanged; bare `/` 200;
+  `/nope` 404; `http://www.sastamps.org/` ends at `https://www.sastamps.org/`.
+- Step 12 `wrangler.jsonc` change deployed (commit or PR): `workers_dev` and
+  `preview_urls` set to false, with a config test (this PR).
 - Notes and surprises:
