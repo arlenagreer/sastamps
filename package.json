@@ -17,7 +17,8 @@
     "test": "npm run test:html && npm run test:inline-js && npm run test:site-build && npm run test:js && npm run test:css && npm run test:md",
     "test:html": "html-validate '*.html' '!test-*.html' --config .htmlvalidate.json",
     "report:links:external": "linkinator _site --skip '^(mailto|tel):' --retry --retry-errors",
-    "test:js": "eslint 'js/**/*.js'",
+    "test:js": "eslint 'js/**/*.js' 'worker/**/*.js'",
+    "compare:hosts": "node scripts/compare-hosts.js",
     "test:inline-js": "node scripts/check-inline-scripts.js",
     "test:inline-js:site": "node scripts/check-inline-scripts.js _site",
     "test:css": "stylelint 'css/**/*.css' --config .stylelintrc.json",
@@ -30,10 +31,12 @@
     "test:search-page": "node scripts/test-search-page.js",
     "smoke:live": "node scripts/live-smoke.js",
     "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-reporter=spec 'tests/*.test.*' tests/xss-security-test.js",
+    "deploy:cf": "wrangler deploy",
     "test:quick": "npm run test:html && npm run test:inline-js && npm run test:js && npm run test:css",
     "validate:data": "node scripts/validate-data.js",
     "pretest": "mkdir -p reports",
-    "test:site-build": "node scripts/check-site-build.js"
+    "test:site-build": "node scripts/check-site-build.js",
+    "build:membership-application": "node scripts/build-membership-application.mjs"
   },
   "repository": {
     "type": "git",
@@ -56,6 +59,8 @@
     "yargs": "^17.7.3"
   },
   "devDependencies": {
+    "@fontsource/merriweather": "5.3.0",
+    "@fontsource/open-sans": "5.3.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
@@ -67,9 +72,11 @@
     "linkinator": "^7.6.1",
     "markdownlint-cli": "^0.49.1",
     "pa11y": "^10.0.0",
+    "pdf-lib": "1.17.1",
     "puppeteer": "25.12.0",
     "stylelint": "^17.14.1",
-    "stylelint-config-standard": "^40.0.0"
+    "stylelint-config-standard": "^40.0.0",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "glob": "^11.1.0",

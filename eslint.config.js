@@ -68,5 +68,28 @@ export default [
     rules: {
       "no-console": "off"
     }
+  },
+  {
+    // Cloudflare Worker: Workers runtime globals, no DOM and no Node
+    files: ["worker/**/*.js"],
+    languageOptions: {
+      globals: {
+        ...globals.serviceworker,
+        HTMLRewriter: "readonly",
+        crypto: "readonly",
+        console: "readonly"
+      },
+      ecmaVersion: 2022,
+      sourceType: "module"
+    },
+    rules: {
+      "no-undef": "error",
+      "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+      "prefer-const": "error",
+      "no-var": "error",
+      "eqeqeq": ["error", "always"],
+      "curly": ["error", "all"],
+      "semi": ["error", "always"]
+    }
   }
 ];

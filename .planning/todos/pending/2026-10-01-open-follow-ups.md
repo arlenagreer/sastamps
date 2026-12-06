@@ -14,7 +14,7 @@ Everything known to be wrong or unfinished after PRs #164-#171, in one place, mo
 2. DECISION: "Set Reminder" (13 buttons) is browser-only (in-page notification if the visitor returns). Remove, or replace with a calendar-file download.
 3. Glossary has only 5 terms (data/glossary/glossary.json) although it is presented as a terminology database.
 4. Glossary search clear button may be covered by the suggestions dropdown (seen in headless Chrome; confirm in the UAT).
-5. Contact form posts through FormSubmit with arlenagreer@gmail.com visible in the page source (spam exposure); no alias was offered on activation. DECISION: proper server-side handler / club inbox (owner reminder 2026-10-08).
+5. Contact form posts through FormSubmit with `arlenagreer@gmail.com` visible in the page source (spam exposure); no alias was offered on activation. DECISION: proper server-side handler / club inbox (owner reminder 2026-10-08).
 
 ## Data
 
@@ -36,3 +36,50 @@ Everything known to be wrong or unfinished after PRs #164-#171, in one place, mo
 ## Solution
 
 Work the visitor-facing items first; the two DECISION items are for the owner.
+
+## Update (2026-10-02)
+
+The site-wide UAT (docs/uat/findings-2026-10-02.md) resolved or superseded several items:
+- **Item 4:** the glossary clear button was not covered; the definitions bug was fixed in #178.
+- **Item 9:** reworked in #177/#178/#180; home.js dormant sections remain.
+- **Item 13:** search.html escaping fixed in #180.
+- **Item 14:** the calendar colours were aligned in #170/#177.
+
+New open items and decisions are listed under "Still open" in that file. Owner decisions:
+- RSVP and Set Reminder: remove, or make them real;
+- showcase visibility;
+- contact recipient and a server-side handler (Google Task, Oct 8);
+- error monitoring endpoint.
+
+## Update (2026-10-02, end of session)
+
+Owner decisions, now resolved:
+
+- **RSVP and Set Reminder:** made real at no cost (#186). RSVPs email the
+  club through the FormSubmit relay; "Set Reminder" is replaced by
+  calendar alarms in every deployed `.ics` and a subscribe feed at
+  `/calendar/sapa-meetings.ics`. Verified live with one real RSVP.
+- **Showcase:** removed (#183).
+- **Live-site monitoring (PR #182):** deferred by the owner until
+  2026-11-01. A Google Task is set; the PR stays open and unreviewed until
+  then.
+- **About page:** the fabricated past-president quote was removed (#187).
+- **Archive page:** now states the club was founded in 1896 (#185).
+
+Waiting on the club:
+
+- **Jim Durham** will bring the membership application corrections (dues,
+  treasurer, Dora Roberts' contact details, APS chapter #53 vs #388,
+  schedule) to the BOG meeting on 2026-10-02. He will also confirm the
+  Secretary's name and email and which address the site should use as the
+  club contact (the site labels `loz33@hotmail.com` as Secretary, but the
+  Q4 2026 issue lists Rick Cross).
+- **Lea Senghaas** was asked for the missing archive issues (2024 Q1,
+  2025 Q1, 2008 Jan/Feb).
+- **Bourse no-fee policy:** confirmation is due at the same meeting
+  (separate todo).
+
+The owner has a Google Task due 2026-10-08 for a server-side contact
+handler. Contact and RSVP mail currently go to the owner's Gmail.
+
+SEO work is tracked in `2026-10-02-search-engine-optimization.md`.

@@ -21,6 +21,7 @@
 # checkouts on this machine use bin/ci (the gate's first probe path), and this
 # repo's own reason is sharper: an entry point inside package.json would be a
 # casualty of the exact failure (a broken npm install) it has to explain.
+# ci-tier: full-only — light, no Docker; the full run is already cheap
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -185,6 +186,9 @@ run_section "test:inline-js (inline <script> blocks parse, in _site/)" npm run -
 # from dist/data/, and searches. The index is no longer inlined into the
 # page, so this is the only proof that search works in the built site.
 run_section --exit2-not-verified "test:search-page (search.html loads its index and finds results)" node scripts/test-search-page.js
+# The Blue-Chip lot list journey: homepage banner -> PDF, and banner ->
+# auction page -> PDF, with real clicks. Remove with the auction (Dec 12).
+run_section --exit2-not-verified "test:lot-list-journey (homepage to the Blue-Chip lot list, real clicks)" node scripts/test-lot-list-journey.js
 
 # ── Declared exclusions -- outside this local gate, each with its own reason ──
 #
