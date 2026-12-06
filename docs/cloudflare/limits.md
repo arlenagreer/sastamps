@@ -25,7 +25,7 @@ account): Email Sending on Free, Rate Limiting binding on Free.
 
 Cloudflare's docs name a dashboard template, **Edit Cloudflare Workers** (Account API
 tokens, Custom, Permission policies), and do not list its individual permissions
-(https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/). Prefer a
+(<https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/>). Prefer a
 custom token with the smallest set `wrangler deploy` needs, since
 `CLOUDFLARE_ACCOUNT_ID` is also set:
 
