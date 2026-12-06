@@ -15,9 +15,9 @@ no MX, TXT or CAA records. Confirmed: all three are empty, and so are apex AAAA 
 | Name | Type | Today (Gandi) | On Cloudflare |
 | --- | --- | --- | --- |
 | `sastamps.org` | NS | `ns-81-b.gandi.net.`, `ns-181-c.gandi.net.`, `ns-78-a.gandi.net.` | the two Cloudflare names assigned when the zone is added |
-| `sastamps.org` | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (GitHub Pages) | phase 1: the same four Pages IPs, DNS-only (grey cloud). Phase 3: one proxied (orange cloud) placeholder `192.0.2.1`, so the redirect rule can run; visitors never reach that address |
+| `sastamps.org` | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (GitHub Pages) | phase 1: the same four Pages IPs, **grey cloud (DNS only)**. Phase 3: one proxied (orange cloud) placeholder `192.0.2.1`, so the redirect rule can run; visitors never reach that address |
 | `sastamps.org` | AAAA | none | none (the `www` CNAME alone carries the Pages IPv6 addresses) |
-| `www.sastamps.org` | CNAME | `arlenagreer.github.io.` (resolves to the four Pages IPv4 and four Pages IPv6 addresses) | phase 1: CNAME to `arlenagreer.github.io`, DNS-only (grey cloud). Phase 3: deleted and replaced by a Worker custom domain for `sastamps-site` (Cloudflare creates the record) |
+| `www.sastamps.org` | CNAME | `arlenagreer.github.io.` (resolves to the four Pages IPv4 and four Pages IPv6 addresses) | phase 1: CNAME to `arlenagreer.github.io`, **grey cloud (DNS only)**. Phase 3: deleted and replaced by a Worker custom domain for `sastamps-site` (Cloudflare creates the record) |
 | `sastamps.org` | MX | none | none (the domain receives no mail) |
 | `sastamps.org` | TXT | none | none |
 | `sastamps.org` | CAA | none | none |
@@ -40,13 +40,18 @@ moved to the Worker.
    at the registry, STOP and ask Arlen**: switching nameservers with a DS record that
    Cloudflare does not know breaks resolution.
 1. **Add the zone.** In Cloudflare, add `sastamps.org` on the free plan. It stays
-   "pending" until step 4. **Do not enable Cloudflare DNSSEC until Task 5 is done**,
+   "pending" until step 5. **Do not enable Cloudflare DNSSEC until Task 5 is done**,
    because it would make rollback to Gandi unsafe.
 2. **Recreate the records exactly, all DNS-only (grey cloud).** Cloudflare may offer to
    import by scanning; check the result against the table.
    - Apex `A` records: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
      `185.199.111.153`.
    - `www` `CNAME`: `arlenagreer.github.io`.
+
+   **Check before step 4:** Cloudflare's import or scan can bring A and CNAME records in
+   as **proxied** (orange cloud) by default. Open every imported record and confirm each
+   shows a **grey cloud (DNS only)**; switch any orange one to grey. Do not switch
+   nameservers while any record is orange.
 
    Grey cloud matters: GitHub Pages must keep answering directly with its own
    certificate. If either record were proxied now, Cloudflare would present a certificate
@@ -60,7 +65,7 @@ moved to the Worker.
      string. Because it matches `http://` and `https://` alike, the `http://sastamps.org/`
      case lands on `https://www.sastamps.org/` in a single 301; Always Use HTTPS covers
      `http://www.sastamps.org/`.
-   - The URL Rewrite rule from step 9, in draft only.
+   - The URL Rewrite rule from step 9 (phase 3), in draft only.
 4. **Switch the nameservers.** At Gandi, set the nameservers to the two Cloudflare names
    shown for the zone. Lowering record TTLs at Gandi does **not** speed this up: the
    registry's delegation TTL governs, so allow up to 24 h.
@@ -92,8 +97,10 @@ Pick an hour with little traffic, for example early morning Central.
    **proxied (orange cloud)** placeholder `A` record `192.0.2.1`. **It must be proxied:
    a grey-cloud placeholder sends visitors to an unroutable address and the redirect rule
    never runs.** Confirm the Single Redirect rule from step 3 is enabled, then check
-   `curl -sI http://sastamps.org/x?y=1` and `curl -sI https://sastamps.org/x?y=1` both
-   answer 301 to `https://www.sastamps.org/x?y=1`.
+   `curl -sIL http://sastamps.org/x?y=1` and `curl -sIL https://sastamps.org/x?y=1`.
+   Following redirects must end at `https://www.sastamps.org/x?y=1` with the query kept,
+   in at most two hops (Always Use HTTPS may fire first and give 301 to
+   `https://sastamps.org/x?y=1`, then 301 to the `www` URL).
 9. **URL Rewrite rule `/` to `/index.html`.** First confirm URL Rewrite Rules are still
    available on the Free plan (Rules, Overview shows the quota; the docs pages read on
    2026-12-06 did not state plan availability, so check the dashboard). Then add the rule
