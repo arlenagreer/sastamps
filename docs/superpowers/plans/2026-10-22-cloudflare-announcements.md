@@ -260,31 +260,31 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
 - Create: `docs/cloudflare/cutover-runbook.md`, with numbered steps and the exact record
   table below.
 
-- [ ] **Step 1:** Write the runbook:
-  1. Add the `sastamps.org` zone to Cloudflare (free plan). Confirm there is still no DS
-     record at the registry (`dig +short DS sastamps.org` is empty; it was on 2026-12-05).
-     **Do not enable Cloudflare DNSSEC until Task 5 is done**, because it would make
-     rollback to Gandi unsafe.
-  2. Create the records:
-     - `www` as a Worker custom domain for `sastamps-site`;
-     - the apex as a proxied record.
-  3. Turn on **Always Use HTTPS**. Add a **Single Redirect rule**: host `sastamps.org`
-     → `https://www.sastamps.org${path}`, 301, preserving the query string.
-  4. Before switching, confirm that Cloudflare's edge certificates are **Active** for
-     both `sastamps.org` and `www.sastamps.org`.
-  5. At Gandi, set the nameservers to the two Cloudflare names. Lowering record TTLs at
-     Gandi does **not** speed this up: the registry's delegation TTL governs, so allow up to
-     24 h.
-  6. Watch `dig +short NS sastamps.org` until it shows the Cloudflare names.
-  7. Run `compare:hosts` between the live domain and `workers.dev` (expect 0 differences).
-  8. Run the browser UAT again on the live domain. Include the `webcal://` subscribe link
-     to `calendar/sapa-meetings.ics` from the homepage, and the apex and `http://`
-     redirects.
-  9. Set `workers_dev: false` and `preview_urls: false` in `wrangler.jsonc`, so the site
-     and, later, its admin are reachable only through the zone (and behind Access).
-  10. **Rollback:** restore the Gandi nameservers. This takes hours, not minutes. What
-      keeps the site up meanwhile is GitHub Pages still deploying, with the Gandi records
-      untouched, until Task 5.
+- [ ] **Step 1:** Write the runbook, in three phases (Universal SSL and Worker custom
+  domains need an **active** zone, so they cannot precede the nameserver switch):
+  1. **Before the switch (site unchanged).** Recheck DNS and export the Gandi zone; if a DS
+     record exists, STOP and ask Arlen. Add the `sastamps.org` zone (free plan). Recreate
+     the records exactly, **DNS-only (grey cloud)**: apex A to the four GitHub Pages IPs,
+     `www` CNAME to `arlenagreer.github.io`. Prepare Always Use HTTPS and the Single
+     Redirect (they act only on proxied traffic). **Do not enable Cloudflare DNSSEC until
+     Task 5 is done.** At Gandi, set the two Cloudflare nameservers (allow up to 24 h;
+     lowering TTLs does not help) and watch `dig +short NS sastamps.org` until the zone is
+     active. Rollback: restore the Gandi nameservers.
+  2. **After activation.** Confirm Universal SSL certificates are **Active** for both
+     names.
+  3. **At a quiet time, move to the Worker.** Delete the `www` CNAME and at once create the
+     Worker custom domain `www.sastamps.org` for `sastamps-site` (short window with no
+     `www` record; confirm with dig and curl). Switch the apex to one **proxied**
+     placeholder `A` `192.0.2.1` (it must be proxied or the redirect never fires) with the
+     Single Redirect 301 to `https://www.sastamps.org${path}`, query preserved, matching
+     both schemes. Confirm URL Rewrite Rules are on the Free plan, then the `/` to
+     `/index.html` rule (kept only if Task 4b proves it). Run `compare:hosts`
+     (`npm run compare:hosts -- https://www.sastamps.org <workers.dev URL>`, expect 0
+     differences) and the browser UAT (include the `webcal://` link and the apex and
+     `http://` redirects). Then set `workers_dev: false` and `preview_urls: false`.
+  4. **Rollback.** Before the `www` swap: restore the Gandi nameservers (records are
+     identical). After it: recreate the `www` CNAME to GitHub Pages first (instant); revert
+     nameservers only if needed (hours). Pages keeps deploying until Task 5.
 - [ ] **Step 2:** Arlen executes it. Record the `dig` output, the `compare:hosts` totals
   and the UAT result in the runbook's log section.
 - [ ] **Step 3: Commit** the runbook with its log.

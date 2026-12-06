@@ -17,7 +17,8 @@
     "test": "npm run test:html && npm run test:inline-js && npm run test:site-build && npm run test:js && npm run test:css && npm run test:md",
     "test:html": "html-validate '*.html' '!test-*.html' --config .htmlvalidate.json",
     "report:links:external": "linkinator _site --skip '^(mailto|tel):' --retry --retry-errors",
-    "test:js": "eslint 'js/**/*.js'",
+    "test:js": "eslint 'js/**/*.js' 'worker/**/*.js'",
+    "compare:hosts": "node scripts/compare-hosts.js",
     "test:inline-js": "node scripts/check-inline-scripts.js",
     "test:inline-js:site": "node scripts/check-inline-scripts.js _site",
     "test:css": "stylelint 'css/**/*.css' --config .stylelintrc.json",
@@ -29,6 +30,7 @@
     "test:font-loading": "node scripts/test-font-loading.js",
     "test:search-page": "node scripts/test-search-page.js",
     "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-reporter=spec 'tests/*.test.*' tests/xss-security-test.js",
+    "deploy:cf": "wrangler deploy",
     "test:quick": "npm run test:html && npm run test:inline-js && npm run test:js && npm run test:css",
     "validate:data": "node scripts/validate-data.js",
     "pretest": "mkdir -p reports",
@@ -72,7 +74,8 @@
     "pdf-lib": "1.17.1",
     "puppeteer": "25.12.0",
     "stylelint": "^17.14.1",
-    "stylelint-config-standard": "^40.0.0"
+    "stylelint-config-standard": "^40.0.0",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "glob": "^11.1.0",
