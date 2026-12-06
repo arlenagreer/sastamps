@@ -58,3 +58,6 @@ graphify-out/
 # deployable site in _site/ (what GitHub Pages serves). Never committed.
 _site/
 css/*.min.css
+
+# Wrangler local state
+.wrangler/

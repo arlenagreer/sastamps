@@ -29,6 +29,7 @@
     "test:font-loading": "node scripts/test-font-loading.js",
     "test:search-page": "node scripts/test-search-page.js",
     "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-reporter=spec 'tests/*.test.*' tests/xss-security-test.js",
+    "deploy:cf": "wrangler deploy",
     "test:quick": "npm run test:html && npm run test:inline-js && npm run test:js && npm run test:css",
     "validate:data": "node scripts/validate-data.js",
     "pretest": "mkdir -p reports",
@@ -72,7 +73,8 @@
     "pdf-lib": "1.17.1",
     "puppeteer": "25.12.0",
     "stylelint": "^17.14.1",
-    "stylelint-config-standard": "^40.0.0"
+    "stylelint-config-standard": "^40.0.0",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "glob": "^11.1.0",

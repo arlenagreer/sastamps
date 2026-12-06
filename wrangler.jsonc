@@ -1,0 +1,25 @@
+{
+  // Cloudflare Worker with static assets: serves the built site (_site/).
+  // Free plan only. Page views are served from assets without invoking the
+  // Worker, so they do not count toward the 100,000 requests/day cap.
+  "name": "sastamps-site",
+  "main": "worker/src/index.js",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "_site",
+    "binding": "ASSETS",
+    // "none": a path is served only when a file matches it exactly (as Pages did).
+    "html_handling": "none",
+    "not_found_handling": "404-page"
+    // run_worker_first is deliberately absent (default false). wrangler 4.171.0
+    // rejects an empty [] ("must provide at least 1 rule") and a negative-only
+    // list. Later releases may add only "/" and "/index.html" here, and only
+    // when ANNOUNCEMENTS_ENABLED and HOME_INJECTION are both "true".
+  },
+  "vars": {
+    "ANNOUNCEMENTS_ENABLED": "false",
+    "FORMS_ENABLED": "false",
+    "HOME_INJECTION": "false",
+    "SITE_ORIGIN": "https://www.sastamps.org"
+  }
+}

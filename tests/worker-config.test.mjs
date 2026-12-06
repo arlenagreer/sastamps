@@ -1,0 +1,75 @@
+/**
+ * wrangler.jsonc: the settings the Cloudflare free-plan design depends on.
+ * html_handling "none" + an empty run_worker_first keep page views off the
+ * Worker, so they never count toward the 100,000 requests/day cap.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// Strip // and /* */ comments outside strings, then parse.
+function parseJsonc(text) {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (inString) {
+      out += c;
+      if (c === '\\') out += text[++i];
+      else if (c === '"') inString = false;
+    } else if (c === '"') {
+      inString = true;
+      out += c;
+    } else if (c === '/' && next === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && next === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
+      i++;
+    } else {
+      out += c;
+    }
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'));
+}
+
+const config = parseJsonc(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+const { assets, vars } = config;
+
+test('assets serve _site/ exactly as Pages did (no html_handling, site 404 page)', () => {
+  assert.equal(config.name, 'sastamps-site');
+  assert.equal(config.main, 'worker/src/index.js');
+  assert.equal(assets.directory, '_site');
+  assert.equal(assets.binding, 'ASSETS');
+  assert.equal(assets.html_handling, 'none');
+  assert.equal(assets.not_found_handling, '404-page');
+});
+
+const runFirst = assets.run_worker_first;
+
+test('run_worker_first is never true', () => {
+  assert.notEqual(runFirst, true);
+  // wrangler rejects an empty array, so "no routes" means the key is absent.
+  assert.ok(runFirst === undefined || Array.isArray(runFirst));
+});
+
+test('run_worker_first lists no route unless announcements and home injection are both on', () => {
+  const both = vars.ANNOUNCEMENTS_ENABLED === 'true' && vars.HOME_INJECTION === 'true';
+  const routes = runFirst ?? [];
+  if (!both) {
+    assert.deepEqual(routes, []);
+  } else {
+    for (const route of routes) {
+      assert.ok(['/', '/index.html'].includes(route), `unexpected run_worker_first route ${route}`);
+    }
+  }
+});
+
+test('feature flags exist and are off until their go-live tasks', () => {
+  assert.equal(vars.ANNOUNCEMENTS_ENABLED, 'false');
+  assert.equal(vars.FORMS_ENABLED, 'false');
+  assert.equal(vars.HOME_INJECTION, 'false');
+  assert.equal(vars.SITE_ORIGIN, 'https://www.sastamps.org');
+});
