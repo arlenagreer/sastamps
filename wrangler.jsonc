@@ -32,10 +32,70 @@
   // public, so the recipient lives in the NOTIFY_TO secret, never here. On the
   // Free plan Cloudflare still delivers only to verified destination addresses.
   "send_email": [{ "name": "NOTIFY" }],
+  // D1 (release 3 forms; release 2 announcements later). The ids are not
+  // secret. Migrations are applied by hand, never from CI:
+  //   npx wrangler d1 migrations apply sastamps-announcements --remote
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sastamps-announcements",
+      "database_id": "bba4021d-f3b9-48ed-92c6-56be7bcd5392",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  // The forms' daily cron (worker/src/forms/handler.js runDaily): retry unsent
+  // submissions once, email the owner a digest, delete expired rows. 09:17 UTC
+  // is 3:17 am Chicago (4:17 in summer): nobody is filling in forms, it is
+  // well after the 00:00 UTC reset of the daily request cap, and an odd minute
+  // avoids the top-of-hour crowd. Free plan: 5 cron triggers per account.
+  "triggers": { "crons": ["17 9 * * *"] },
+  // Secrets (wrangler secret put, per environment; never in this public file):
+  // NOTIFY_TO (the owner's verified address), TURNSTILE_SECRET, IP_SALT.
   "vars": {
     "ANNOUNCEMENTS_ENABLED": "false",
+    "ENVIRONMENT": "production",
     "FORMS_ENABLED": "false",
     "HOME_INJECTION": "false",
-    "SITE_ORIGIN": "https://www.sastamps.org"
+    "SITE_ORIGIN": "https://www.sastamps.org",
+    // Public by design (it is sent to every browser). The widget's allowed
+    // hostnames are www.sastamps.org and the staging workers.dev host.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGjcbfaDc1PBfmi-"
+  },
+  "env": {
+    // A full copy for testing the forms with curl before the pages switch over
+    // (spec, "Cutover" step 1). Environments inherit almost nothing, so every
+    // binding and var is listed again. It has its own D1 database and answers
+    // only on workers.dev (no routes), never on www.sastamps.org.
+    //   npx wrangler deploy --env staging
+    //   npx wrangler d1 migrations apply sastamps-staging --env staging --remote
+    "staging": {
+      "name": "sastamps-site-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": {
+        "directory": "_site",
+        "binding": "ASSETS",
+        "html_handling": "none",
+        "not_found_handling": "404-page"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sastamps-staging",
+          "database_id": "674b6d62-65da-4868-b66b-68b6849343dd",
+          "migrations_dir": "worker/migrations"
+        }
+      ],
+      "send_email": [{ "name": "NOTIFY" }],
+      "triggers": { "crons": ["17 9 * * *"] },
+      "vars": {
+        "ANNOUNCEMENTS_ENABLED": "false",
+        "ENVIRONMENT": "staging",
+        "FORMS_ENABLED": "true",
+        "HOME_INJECTION": "false",
+        "SITE_ORIGIN": "https://sastamps-site-staging.san-antonio-philatelic-association.workers.dev",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGjcbfaDc1PBfmi-"
+      }
+    }
   }
 }

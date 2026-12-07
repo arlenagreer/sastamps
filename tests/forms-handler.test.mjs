@@ -1,0 +1,397 @@
+/**
+ * worker/src/forms/handler.js: POST /api/contact and /api/rsvp, record before
+ * send, and the daily cron (retry, digest, retention). D1 is real SQLite
+ * (tests/lib/fake-d1.mjs); email, siteverify and assets are fakes. Offline.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeD1 } from './lib/fake-d1.mjs';
+import { handleForm, runDaily, buildFormNotice, MAX_BODY, RETENTION_DAYS } from '../worker/src/forms/handler.js';
+import worker from '../worker/src/index.js';
+
+const SITE = 'https://www.sastamps.org';
+const NOW = Date.UTC(2026, 11, 6, 18, 0, 0);
+const MEETINGS = {
+  meetings: [
+    { id: '2027-01-08', date: '2027-01-08', title: 'Regular Meeting' },
+    { id: '2026-12-25', date: '2026-12-25', title: 'No Meeting - Christmas', cancelled: true }
+  ]
+};
+
+class FakeEmailMessage {
+  constructor(from, to, raw) {
+    Object.assign(this, { from, to, raw });
+  }
+}
+
+function setup({ env: over = {}, sendFails = () => false, siteverify = true, now = NOW } = {}) {
+  const sent = [];
+  const siteverifyCalls = [];
+  const env = {
+    FORMS_ENABLED: 'true',
+    SITE_ORIGIN: SITE,
+    ENVIRONMENT: 'production',
+    IP_SALT: 'salt',
+    TURNSTILE_SECRET: 'ts-secret',
+    NOTIFY_TO: 'owner@example.com',
+    DB: fakeD1(),
+    NOTIFY: {
+      async send(message) {
+        if (sendFails(message)) {throw new Error('send rejected');}
+        sent.push(message);
+      }
+    },
+    ASSETS: {
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        return path === '/data/meetings/meetings.json'
+          ? new Response(JSON.stringify(MEETINGS), { headers: { 'content-type': 'application/json' } })
+          : new Response('not found', { status: 404 });
+      }
+    },
+    ...over
+  };
+  const deps = {
+    EmailMessage: FakeEmailMessage,
+    now: () => now,
+    async fetch(url, init) {
+      siteverifyCalls.push(String(url));
+      const token = new URLSearchParams(await new Response(init.body).text()).get('response');
+      return new Response(JSON.stringify({ success: siteverify && token === 'good-token' }));
+    }
+  };
+  return { env, deps, sent, siteverifyCalls };
+}
+
+const CONTACT = {
+  name: 'Ann Collector',
+  email: 'ann@example.org',
+  phone: '',
+  subject: 'General Inquiry',
+  message: 'When is the next meeting?',
+  _honey: '',
+  'cf-turnstile-response': 'good-token'
+};
+
+const RSVP = {
+  name: 'Bob',
+  email: 'bob@example.org',
+  guests: '2',
+  meeting: 'Regular Meeting, Friday, January 8, 2027',
+  note: '',
+  _honey: '',
+  'cf-turnstile-response': 'good-token'
+};
+
+function request(path, fields, { headers = {}, method = 'POST', body } = {}) {
+  return new Request(`${SITE}${path}`, {
+    method,
+    headers: {
+      Origin: SITE,
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'CF-Connecting-IP': '203.0.113.7',
+      ...headers
+    },
+    body: method === 'GET' ? undefined : (body ?? new URLSearchParams(fields).toString())
+  });
+}
+
+const contact = (t, fields = CONTACT, opts) => handleForm('contact', request('/api/contact', fields, opts), t.env, t.deps);
+const rsvp = (t, fields = RSVP, opts) => handleForm('rsvp', request('/api/rsvp', fields, opts), t.env, t.deps);
+const inserts = (t) => t.env.DB.calls.filter((sql) => /^INSERT INTO submissions/i.test(sql)).length;
+const rawOf = (m) => m.raw;
+const header = (raw, name) => (raw.match(new RegExp(`^${name}: (.*)$`, 'mi')) || [])[1];
+
+// ── switch, method, size, origin ────────────────────────────────────────────
+
+test('switch off: 404 and nothing touched', async () => {
+  const t = setup({ env: { FORMS_ENABLED: 'false' } });
+  const res = await contact(t);
+  assert.equal(res.status, 404);
+  assert.equal(t.env.DB.calls.length, 0);
+  assert.equal(t.siteverifyCalls.length, 0);
+});
+
+test('index.js: with FORMS_ENABLED "false" both endpoints are 404 and never reach assets', async () => {
+  const t = setup({ env: { FORMS_ENABLED: 'false' } });
+  let assetCalls = 0;
+  const env = { ...t.env, ASSETS: { fetch: async () => { assetCalls++; return new Response('x'); } } };
+  for (const path of ['/api/contact', '/api/rsvp']) {
+    const res = await worker.fetch(request(path, CONTACT), env);
+    assert.equal(res.status, 404, path);
+  }
+  assert.equal(assetCalls, 0);
+});
+
+test('only POST is routed: anything else is 405', async () => {
+  const t = setup();
+  const res = await handleForm('contact', request('/api/contact', null, { method: 'GET' }), t.env, t.deps);
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('Allow'), 'POST');
+});
+
+test('a body over 16 KB is refused before parsing', async () => {
+  assert.equal(MAX_BODY, 16 * 1024);
+  const t = setup();
+  const big = await contact(t, { ...CONTACT, message: 'x'.repeat(MAX_BODY) });
+  assert.equal(big.status, 413);
+  const declared = await contact(t, CONTACT, { headers: { 'Content-Length': String(MAX_BODY + 1) } });
+  assert.equal(declared.status, 413);
+  assert.equal(inserts(t), 0);
+});
+
+test('a foreign Origin is refused, with no D1 or siteverify call', async () => {
+  const t = setup();
+  const res = await contact(t, CONTACT, { headers: { Origin: 'https://evil.example' } });
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).success, 'false');
+  assert.equal(t.env.DB.calls.length, 0);
+  assert.equal(t.siteverifyCalls.length, 0);
+});
+
+test('a flood blocked by checkRate makes no siteverify or D1 insert call', async () => {
+  const t = setup();
+  for (let i = 0; i < 5; i++) {assert.equal((await contact(t)).status, 200, `post ${i + 1}`);}
+  const before = { sv: t.siteverifyCalls.length, ins: inserts(t), sent: t.sent.length };
+  for (let i = 0; i < 20; i++) {
+    const res = await contact(t);
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).success, 'false');
+  }
+  assert.equal(t.siteverifyCalls.length, before.sv);
+  assert.equal(inserts(t), before.ins);
+  assert.equal(t.sent.length, before.sent);
+});
+
+test('a JSON body is not accepted (415), nothing stored', async () => {
+  const t = setup();
+  const res = await contact(t, null, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(CONTACT) });
+  assert.equal(res.status, 415);
+  assert.equal(inserts(t), 0);
+});
+
+// ── validation, honeypot, Turnstile ─────────────────────────────────────────
+
+test('invalid fields: 400 success "false", nothing stored or sent', async () => {
+  const t = setup();
+  const res = await contact(t, { ...CONTACT, email: '"X" <a@example.org>' });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.success, 'false');
+  assert.ok(body.message);
+  assert.equal(inserts(t), 0);
+  assert.equal(t.sent.length, 0);
+});
+
+test('honeypot: a success reply, no Turnstile call, no insert, no send', async () => {
+  const t = setup();
+  const res = await contact(t, { ...CONTACT, _honey: 'http://spam.example' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { success: 'true' });
+  assert.equal(t.siteverifyCalls.length, 0);
+  assert.equal(inserts(t), 0);
+  assert.equal(t.sent.length, 0);
+});
+
+test('Turnstile: a missing or invalid token is refused; nothing stored', async () => {
+  const t = setup();
+  const { 'cf-turnstile-response': _drop, ...noToken } = CONTACT;
+  const missing = await contact(t, noToken);
+  assert.equal(missing.status, 403);
+  const invalid = await contact(t, { ...CONTACT, 'cf-turnstile-response': 'bad-token' });
+  assert.equal(invalid.status, 403);
+  assert.equal((await invalid.json()).success, 'false');
+  assert.equal(inserts(t), 0);
+  assert.equal(t.sent.length, 0);
+});
+
+// ── record before send ──────────────────────────────────────────────────────
+
+test('a resolving send leaves the row "sent" and replies success "true"', async () => {
+  const t = setup();
+  const res = await contact(t, { ...CONTACT, to: 'x@example.net', _replyto: 'y@example.net', _cc: 'z@example.net', _subject: 'Injected' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { success: 'true' });
+  const [row] = t.env.DB.rows('submissions');
+  assert.equal(row.kind, 'contact');
+  assert.equal(row.email_status, 'sent');
+  assert.equal(row.turnstile, 'pass');
+  assert.equal(row.received_at, new Date(NOW).toISOString());
+  assert.deepEqual(Object.keys(JSON.parse(row.fields)).sort(), ['email', 'message', 'name', 'phone', 'subject']);
+  assert.equal(t.sent.length, 1);
+  const raw = rawOf(t.sent[0]);
+  assert.equal(t.sent[0].to, 'owner@example.com');
+  assert.equal(t.sent[0].from, 'noreply@sastamps.org');
+  assert.equal(header(raw, 'Subject'), 'SAPA website: General Inquiry (from Ann Collector)');
+  assert.equal(header(raw, 'Reply-To'), 'ann@example.org');
+  assert.equal(header(raw, 'To'), 'owner@example.com');
+  assert.ok(!/example\.net|Injected/.test(raw), 'request-supplied recipients and subject have no effect');
+  assert.match(raw, /When is the next meeting\?/);
+});
+
+test('a rejecting send leaves the row "failed" and replies success "false"', async () => {
+  const t = setup({ sendFails: () => true });
+  const res = await contact(t);
+  assert.equal(res.status, 502);
+  assert.equal((await res.json()).success, 'false');
+  const [row] = t.env.DB.rows('submissions');
+  assert.equal(row.email_status, 'failed');
+  assert.match(row.email_error, /send rejected/);
+});
+
+test('RSVP: subject as today\'s page builds it; the meeting must be on the schedule', async () => {
+  const t = setup();
+  const res = await rsvp(t);
+  assert.equal(res.status, 200);
+  const notice = buildFormNotice('rsvp', { name: 'Bob', email: 'b@example.org', guests: 1, note: '', meeting: 'Regular Meeting, Friday, January 8, 2027', meeting_id: '2027-01-08', meeting_title: 'Regular Meeting', meeting_date: '2027-01-08' }, { id: 1, receivedAt: 'x', env: {} });
+  assert.equal(notice.subject, 'SAPA RSVP: Regular Meeting, Friday, January 8, 2027 — Bob (+1 guest)');
+  assert.equal(notice.replyTo, 'b@example.org');
+  const [row] = t.env.DB.rows('submissions');
+  assert.equal(row.kind, 'rsvp');
+  assert.equal(row.email_status, 'sent');
+  const cancelled = await rsvp(t, { ...RSVP, meeting: '2026-12-25' });
+  assert.equal(cancelled.status, 400);
+});
+
+test('the RSVP email decodes to the spec\'s subject (RFC 2047 for the em dash)', async () => {
+  const t = setup();
+  await rsvp(t, { ...RSVP, guests: '0' });
+  const raw = rawOf(t.sent[0]);
+  const subjectLines = raw.split('\r\n\r\n')[0].match(/^Subject: (.*(?:\r\n .*)*)/m)[1].split('\r\n ');
+  const decoded = subjectLines.map((w) => Buffer.from(w.replace(/^=\?UTF-8\?B\?|\?=$/g, ''), 'base64').toString('utf8')).join('');
+  assert.equal(decoded, 'SAPA RSVP: Regular Meeting, Friday, January 8, 2027 — Bob (+0 guests)');
+  assert.equal(header(raw, 'Reply-To'), 'bob@example.org');
+});
+
+test('over the daily cap the submission is stored as "skipped", not sent, and the reply is failure', async () => {
+  const t = setup();
+  t.env.DB.db.prepare('INSERT INTO email_days (day, n) VALUES (?, ?)').run('2026-12-06', 100);
+  const res = await contact(t);
+  assert.equal((await res.json()).success, 'false');
+  const last = t.env.DB.rows('submissions').at(-1);
+  assert.equal(last.email_status, 'skipped');
+  assert.equal(t.sent.length, 0);
+});
+
+test('staging subjects carry [SAPA UAT test]', async () => {
+  const t = setup({ env: { ENVIRONMENT: 'staging' } });
+  await contact(t);
+  assert.equal(header(rawOf(t.sent[0]), 'Subject'), '[SAPA UAT test] SAPA website: General Inquiry (from Ann Collector)');
+});
+
+// ── no-JS post and response shape ───────────────────────────────────────────
+
+test('a no-JS post (Accept: text/html) gets the spec\'s 303', async () => {
+  const html = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+  const { 'cf-turnstile-response': _drop, ...noToken } = CONTACT;
+  const t = setup();
+  const refused = await contact(t, noToken, { headers: html });
+  assert.equal(refused.status, 303);
+  assert.equal(refused.headers.get('Location'), `${SITE}/contact.html#not-sent`);
+  const ok = await contact(t, CONTACT, { headers: html });
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.get('Location'), `${SITE}/contact.html#sent`);
+  const failing = setup({ sendFails: () => true });
+  const failed = await contact(failing, CONTACT, { headers: html });
+  assert.equal(failed.headers.get('Location'), `${SITE}/contact.html#not-sent`);
+});
+
+test('no CORS headers on any reply', async () => {
+  const t = setup();
+  const replies = [
+    await contact(t),
+    await contact(t, CONTACT, { headers: { Origin: 'https://evil.example' } }),
+    await contact(t, { ...CONTACT, email: 'bad' }),
+    await rsvp(t)
+  ];
+  for (const res of replies) {
+    for (const name of res.headers.keys()) {
+      assert.ok(!name.startsWith('access-control-'), `${name} on ${res.status}`);
+    }
+    if (res.headers.get('content-type')) {assert.match(res.headers.get('content-type'), /application\/json/);}
+  }
+});
+
+// ── the daily cron ──────────────────────────────────────────────────────────
+
+const DAY = 24 * 60 * 60 * 1000;
+const iso = (ms) => new Date(ms).toISOString();
+
+function seed(t, rows) {
+  const ids = {};
+  for (const [key, r] of Object.entries(rows)) {
+    const fields = JSON.stringify({ name: key, email: `${key}@example.org`, phone: '', subject: 'Other', message: `message ${key}` });
+    const info = t.env.DB.db.prepare('INSERT INTO submissions (kind, received_at, fields, turnstile, email_status, email_error, retried) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run('contact', r.at, fields, 'pass', r.status, r.error ?? null, r.retried ?? 0);
+    ids[key] = Number(info.lastInsertRowid);
+  }
+  return ids;
+}
+
+const byId = (t) => Object.fromEntries(t.env.DB.rows('submissions').map((r) => [r.id, r]));
+
+test('the cron retries once, sends the digest, and deletes only expired rows', async () => {
+  // "stillfails" keeps failing; everything else sends.
+  const t = setup({ sendFails: (m) => /^Subject: .*from stillfails/m.test(m.raw.split('\r\n\r\n')[0]) });
+  const ids = seed(t, {
+    expired: { at: iso(NOW - (RETENTION_DAYS + 1) * DAY), status: 'sent' },
+    keepold: { at: iso(NOW - (RETENTION_DAYS - 1) * DAY), status: 'sent' },
+    recovers: { at: iso(NOW - DAY), status: 'failed', error: 'x' },
+    skipped: { at: iso(NOW - DAY), status: 'skipped' },
+    stillfails: { at: iso(NOW - DAY), status: 'failed', error: 'x' },
+    stuck: { at: iso(NOW - 2 * 60 * 60 * 1000), status: 'pending' },
+    fresh: { at: iso(NOW - 60 * 1000), status: 'pending' },
+    reported: { at: iso(NOW - 2 * DAY), status: 'failed', retried: 1 }
+  });
+  t.env.DB.db.prepare('INSERT INTO rate_hits (ip_hash, window_start, count) VALUES (?, ?, ?)').run('old', NOW - DAY - 1, 3);
+  t.env.DB.db.prepare('INSERT INTO rate_hits (ip_hash, window_start, count) VALUES (?, ?, ?)').run('new', NOW - 60 * 1000, 1);
+  for (const day of ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']) {
+    t.env.DB.db.prepare('INSERT INTO email_days (day, n) VALUES (?, 1)').run(day);
+  }
+
+  const summary = await runDaily(t.env, t.deps);
+  const rows = byId(t);
+
+  // retention
+  assert.equal(rows[ids.expired], undefined, 'expired row deleted');
+  assert.ok(rows[ids.keepold], '89-day-old row kept');
+  assert.deepEqual(t.env.DB.rows('rate_hits').map((r) => r.ip_hash), ['new']);
+  assert.deepEqual(t.env.DB.rows('email_days').map((r) => r.day), ['2026-12-04', '2026-12-05', '2026-12-06']);
+
+  // retries
+  assert.equal(rows[ids.recovers].email_status, 'sent');
+  assert.equal(rows[ids.skipped].email_status, 'sent');
+  assert.equal(rows[ids.stuck].email_status, 'sent');
+  assert.equal(rows[ids.stillfails].email_status, 'failed');
+  for (const k of ['recovers', 'skipped', 'stuck', 'stillfails']) {assert.equal(rows[ids[k]].retried, 1, k);}
+  assert.equal(rows[ids.fresh].email_status, 'pending', 'a fresh pending row is left alone');
+  assert.equal(rows[ids.fresh].retried, 0);
+  assert.equal(rows[ids.reported].retried, 1, 'an already-retried row is not retried again');
+
+  // one digest, listing only what is still unsent from this run
+  const digests = t.sent.filter((m) => /not emailed/.test(header(m.raw, 'Subject') || ''));
+  assert.equal(digests.length, 1);
+  assert.match(digests[0].raw, new RegExp(`#${ids.stillfails}\\b`));
+  assert.doesNotMatch(digests[0].raw, new RegExp(`#${ids.recovers}\\b`));
+  assert.match(digests[0].raw, /message stillfails/);
+  assert.equal(summary.retried, 4);
+  assert.equal(summary.unsent, 1);
+  assert.equal(summary.digest, true);
+});
+
+test('the cron with nothing unsent sends no digest', async () => {
+  const t = setup();
+  seed(t, { ok: { at: iso(NOW - DAY), status: 'sent' } });
+  const summary = await runDaily(t.env, t.deps);
+  assert.equal(t.sent.length, 0);
+  assert.equal(summary.digest, false);
+});
+
+test('if the digest itself fails, the rows are left to retry and report tomorrow', async () => {
+  const t = setup({ sendFails: () => true });
+  const ids = seed(t, { a: { at: iso(NOW - DAY), status: 'failed', error: 'x' } });
+  const summary = await runDaily(t.env, t.deps);
+  assert.equal(summary.digest, false);
+  assert.equal(byId(t)[ids.a].retried, 0);
+});
