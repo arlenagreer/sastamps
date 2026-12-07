@@ -2654,6 +2654,16 @@ tr:hover {
     color: #8e2b20;
 }
 
+.rsvp-turnstile:not(:empty) {
+    margin-top: var(--space-sm);
+}
+
+.rsvp-privacy {
+    margin: var(--space-sm) 0 0;
+    font-size: 0.85rem;
+    color: #555;
+}
+
 /* ===== CALENDAR SUBSCRIBE (meetings.html, index.html) ===== */
 .calendar-subscribe {
     margin-top: var(--space-md);

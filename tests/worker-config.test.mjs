@@ -81,7 +81,8 @@ test('run_worker_first lists no route unless announcements and home injection ar
 
 test('feature flags exist and are off until their go-live tasks', () => {
   assert.equal(vars.ANNOUNCEMENTS_ENABLED, 'false');
-  assert.equal(vars.FORMS_ENABLED, 'false');
+  // On since release 3's cutover (plan Task 17): the pages post to /api/*.
+  assert.equal(vars.FORMS_ENABLED, 'true');
   assert.equal(vars.HOME_INJECTION, 'false');
   assert.equal(vars.SITE_ORIGIN, 'https://www.sastamps.org');
 });

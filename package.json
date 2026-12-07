@@ -29,6 +29,7 @@
     "audit:security": "npm audit",
     "test:font-loading": "node scripts/test-font-loading.js",
     "test:search-page": "node scripts/test-search-page.js",
+    "test:forms-journey": "node scripts/test-forms-journey.js",
     "smoke:live": "node scripts/live-smoke.js",
     "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-reporter=spec 'tests/*.test.*' tests/xss-security-test.js",
     "deploy:cf": "wrangler deploy",

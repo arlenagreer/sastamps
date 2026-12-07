@@ -13,7 +13,8 @@
  *
  * It sends NO contact message unless --send-contact is given (the manual
  * workflow_dispatch input in .github/workflows/live-smoke.yml). Without it,
- * the form is checked in place and the relay is probed with a HEAD request.
+ * the form is checked in place and the site's form handler is probed with a
+ * GET, which it answers 405 when the forms are switched on (404 when dark).
  *
  * Usage:
  *   node scripts/live-smoke.js                         # https://www.sastamps.org
@@ -35,7 +36,6 @@ const { serve, chromeArgs } = require('./lib/serve');
 const DEFAULT_BASE = 'https://www.sastamps.org/';
 const CLUB_TIME_ZONE = 'America/Chicago';
 const FRESHNESS_DAYS = 21;
-const RELAY_ORIGIN = 'https://formsubmit.co';
 const SEARCH_QUERIES = ['auction', '2009'];
 const NAV_TIMEOUT = 30000;
 const VIEWPORTS = {
@@ -284,8 +284,8 @@ async function checkPhoneMenu(browser) {
   }
 }
 
-// J2: the contact form posts to the relay, and the relay answers. Sends
-// nothing unless --send-contact.
+// J2: the contact form posts to the site's own handler (/api/contact, the
+// Worker), and the handler is switched on. Sends nothing unless --send-contact.
 async function checkContact(browser, { sendContact }) {
   const { page } = await openPage(browser, VIEWPORTS.desktop);
   try {
@@ -306,20 +306,19 @@ async function checkContact(browser, { sendContact }) {
       fail('contact-form', 'contact.html has no #contact-form');
       return;
     }
-    let host = '';
-    try {
-      ({ host } = new URL(form.action));
-    } catch { /* reported below */ }
-    check(host === 'formsubmit.co' && form.method === 'POST' && form.fields.length === 4 && form.submit,
+    check(form.action === '/api/contact' && form.method === 'POST' && form.fields.length === 4 && form.submit,
       'contact-form', `POST to ${form.action}`,
       `action="${form.action}" method=${form.method}, fields [${form.fields.join(', ')}], submit button ${form.submit ? 'present' : 'missing'}`);
 
-    // The relay without sending: a HEAD of its home page.
+    // The handler without sending: it answers a GET 405 (POST only) when the
+    // forms are on, and 404 when FORMS_ENABLED is off.
+    const endpoint = new URL('api/contact', BASE).href;
     try {
-      const relay = await fetchUrl(`${RELAY_ORIGIN}/`, { method: 'HEAD', redirect: 'manual' });
-      check(relay.status >= 200 && relay.status < 400, 'contact-relay', `${RELAY_ORIGIN} answers HTTP ${relay.status}`);
+      const handler = await fetchUrl(endpoint, { redirect: 'manual' });
+      check(handler.status === 405, 'contact-handler', `${endpoint} is on (GET answers 405, POST only)`,
+        `${endpoint} answers GET with HTTP ${handler.status}, not 405${handler.status === 404 ? ' (the forms are switched off)' : ''}`);
     } catch (err) {
-      fail('contact-relay', `${RELAY_ORIGIN} unreachable (${firstLine(err)})`);
+      fail('contact-handler', `${endpoint} unreachable (${firstLine(err)})`);
     }
 
     if (!sendContact) {

@@ -8,7 +8,8 @@ import { safeQuerySelector } from '../utils/safe-dom.js';
 import { addEventListenerWithCleanup } from '../utils/event-cleanup.js';
 import { validateEmail, isPlausiblePhone } from '../utils/helpers.js';
 import { createLogger } from '../utils/logger.js';
-import { sendToRelay, CLUB_EMAIL } from '../config/form-relay.js';
+import { sendToRelay, CLUB_EMAIL, FORM_ENDPOINTS } from '../config/form-relay.js';
+import { mountTurnstile } from '../modules/turnstile.js';
 import {
   ERROR_MESSAGES,
   SUCCESS_MESSAGES,
@@ -21,6 +22,9 @@ const PHONE_INVALID = 'Please enter a phone number using digits, spaces, dashes 
 
 const RELAY_UNCONFIRMED = `We couldn't confirm your message was sent (the connection timed out). It may still arrive, so please wait a few minutes before sending it again, or email us at ${CLUB_EMAIL}.`;
 
+// The Turnstile widget for the contact form (null until the form is set up).
+let turnstile = null;
+
 // Contact-specific functionality
 function initializeContactPage() {
   // Contact form
@@ -32,17 +36,19 @@ function initializeContactPage() {
   // Contact information
   initializeContactInfo();
 
-  // Back from the relay's redirect (#sent): the static notice is showing;
-  // drop the fragment so a reload or a shared link doesn't claim a send.
-  // (The class keeps it shown whether or not the browser re-evaluates :target.)
-  const sentNotice = document.getElementById('sent');
-  if (sentNotice && window.location.hash === '#sent' && window.history.replaceState) {
-    sentNotice.classList.add('is-shown');
+  // Back from the handler's no-JavaScript redirect (#sent or #not-sent): the
+  // static notice is showing; drop the fragment so a reload or a shared link
+  // doesn't repeat it. (The class keeps it shown whether or not the browser
+  // re-evaluates :target.)
+  const id = window.location.hash.slice(1);
+  const notice = (id === 'sent' || id === 'not-sent') ? document.getElementById(id) : null;
+  if (notice && window.history.replaceState) {
+    notice.classList.add('is-shown');
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     // Dropping the fragment cancels the browser's own scroll to it, so
     // scroll here (html's scroll-padding-top keeps it below the header).
-    if (typeof sentNotice.scrollIntoView === 'function') {
-      sentNotice.scrollIntoView({ block: 'start' });
+    if (typeof notice.scrollIntoView === 'function') {
+      notice.scrollIntoView({ block: 'start' });
     }
   }
 }
@@ -61,6 +67,13 @@ function initializeContactForm(form) {
 
   // Handle form submission
   addEventListenerWithCleanup(form, 'submit', handleFormSubmission);
+
+  // Turnstile, so the handler accepts the post. If it cannot load, the form
+  // still sends and the handler's refusal shows the "email the club" message.
+  const slot = form.querySelector('#contact-turnstile');
+  if (slot) {
+    turnstile = mountTurnstile(slot, { action: 'contact' });
+  }
 
   // Initialize character counters
   const messageField = form.querySelector('#message');
@@ -218,12 +231,13 @@ async function handleFormSubmission(event) {
     }
   });
 
-  // A fresh attempt replaces any earlier "sent" notice (inline style so it
-  // also wins over a :target the browser may still be matching).
-  const sentNotice = document.getElementById('sent');
-  if (sentNotice) {
-    sentNotice.classList.remove('is-shown');
-    sentNotice.style.display = 'none';
+  // A fresh attempt replaces any earlier no-JavaScript notice (inline style
+  // so it also wins over a :target the browser may still be matching).
+  for (const notice of [document.getElementById('sent'), document.getElementById('not-sent')]) {
+    if (notice) {
+      notice.classList.remove('is-shown');
+      notice.style.display = 'none';
+    }
   }
 
   if (!allValid) {
@@ -245,16 +259,15 @@ async function handleFormSubmission(event) {
   submitButton.textContent = 'Sending...';
 
   try {
-    // Collect form data (includes the relay's hidden _subject/_template/_honey
-    // fields; _next only matters for the no-JavaScript submit).
+    // Collect form data (the visible fields and the _honey spam trap), plus
+    // the Turnstile token ('' if Turnstile could not load: the handler then
+    // refuses, which shows the "email the club" message below).
     const data = {};
     new FormData(form).forEach((value, key) => { data[key] = value; });
-    delete data._next;
-    data._subject = `SAPA website: ${data.subject || 'Contact form'} (from ${data.name})`;
+    data['cf-turnstile-response'] = turnstile ? await turnstile.getToken() : '';
 
-    // Deliver through the email relay (js/config/form-relay.js), to the
-    // recipient named in the form's own action.
-    const { outcome, message, error } = await sendToRelay(data, { relayUrl: form.action });
+    // Send to the site's own handler (js/config/form-relay.js).
+    const { outcome, message, error } = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.contact });
 
     if (outcome === 'sent') {
       showFormMessage(SUCCESS_MESSAGES.FORM_SUBMITTED, CSS_CLASSES.SUCCESS);
@@ -274,6 +287,8 @@ async function handleFormSubmission(event) {
     showFormMessage(ERROR_MESSAGES.SUBMISSION_FAILED, CSS_CLASSES.ERROR);
 
   } finally {
+    // A token is good once: get a fresh one for the next send.
+    if (turnstile) {turnstile.reset();}
     // Restore button state
     submitButton.disabled = false;
     submitButton.innerHTML = originalButtonHTML;

@@ -49,9 +49,9 @@ This is an inventory only: nothing here was fixed, and no form was submitted.
 - **M-15** (finding): Instruction text "Click the calendar-plus icons above for individual meetings"
 - **M-16** (verify): Google Maps iframe (maps.google.com ... output=embed)
 - **MB-01** (suspect): "Download Membership Application" (downloads/SAPA_membership_application.pdf, 2.2 MB)
-- **C-01** (verify): Contact form, JS path (fetch POST to the FormSubmit AJAX endpoint for the form action address)
-- **C-02** (verify): Contact form, no-JS path (native POST, _next -&gt; contact.html#sent)
-- **C-03** (verify): Relay refusal path (FormSubmit success:"false", e.g. activation pending)
+- **C-01** (verify): Contact form, JS path (fetch POST to the site's own /api/contact, with a Turnstile token)
+- **C-02** (verify): Contact form, no-JS path (native POST to /api/contact, refused without Turnstile -&gt; contact.html#not-sent)
+- **C-03** (verify): Handler refusal path (success:"false", e.g. Turnstile could not load) shows the club address
 - **S-01** (verify): Search box (#searchInput) + Enter + search button (inline performSearch; lunr 2.3.9 from unpkg with SRI; dist/data/search-index.json 298 KB + search-documents.json, 94 docs)
 - **S-03** (finding): Result links (doc.url: /newsletter.html#2026-Q4, /meetings.html#2026-10-09, /resources.html#&lt;id&gt;, /glossary.html#&lt;id&gt;)
 

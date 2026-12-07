@@ -1,21 +1,26 @@
 /**
- * Meeting RSVP: a small form in a modal <dialog> that emails the RSVP to the
- * club through the same free FormSubmit relay as the contact form.
+ * Meeting RSVP: a small form in a modal <dialog> that posts the RSVP to the
+ * site's own form handler (/api/rsvp, worker/src/forms/handler.js), which
+ * keeps it for up to 90 days and emails it to the club.
  *
- * Nothing is stored: an RSVP counts as sent only when the relay confirms it,
- * and the "RSVP sent" state lasts for this page view only.
+ * The page keeps nothing: an RSVP counts as sent only when the handler
+ * confirms it, and the "RSVP sent" state lasts for this page view only.
  *
  * Sending is the contact form's routine, sendToRelay (js/config/form-relay.js):
- * a CORS simple request with no preflight, and three outcomes. Only a relay
+ * a CORS simple request with no preflight, and three outcomes. Only a handler
  * "success" counts as sent; a timeout after sending is "unconfirmed"; anything
- * else (relay said no, offline, refused) is a definite failure.
+ * else (handler said no, offline, refused) is a definite failure. Each post
+ * carries a Cloudflare Turnstile token (js/modules/turnstile.js); if Turnstile
+ * cannot load, the post goes without one and the handler's refusal shows the
+ * "email the club" message (fail closed).
  */
 
 import { escapeHTML } from '../utils/safe-dom.js';
 import { validateEmail } from '../utils/helpers.js';
 import { formatLongDate } from '../utils/meeting-calendar.js';
 import { createLogger } from '../utils/logger.js';
-import { sendToRelay, CLUB_EMAIL } from '../config/form-relay.js';
+import { sendToRelay, CLUB_EMAIL, FORM_ENDPOINTS } from '../config/form-relay.js';
+import { mountTurnstile } from './turnstile.js';
 
 const logger = createLogger('RSVP');
 
@@ -36,20 +41,12 @@ export function isRsvpSent(meetingId) {
   return sentThisView.has(meetingId);
 }
 
+export const RSVP_PRIVACY = 'We keep your reply for up to 90 days so it can\'t get lost, then delete it.';
+
 let dialog = null;
 let current = null; // { meeting, opener, onSent }
 let sending = false;
-
-/**
- * The relay's _subject line.
- * @param {Object} meeting
- * @param {string} name
- * @param {number} guests
- * @returns {string}
- */
-export function rsvpSubject(meeting, name, guests) {
-  return `SAPA RSVP: ${meeting.title}, ${formatLongDate(meeting.date)} — ${name} (+${guests} ${guests === 1 ? 'guest' : 'guests'})`;
-}
+let turnstile = null; // mounted with the dialog, so the script loads only when someone RSVPs
 
 function buildDialog() {
   const el = document.createElement('dialog');
@@ -87,13 +84,16 @@ function buildDialog() {
         <label for="rsvp-note">Note (optional)</label>
         <textarea id="rsvp-note" name="note" rows="3" maxlength="${NOTE_MAX}"></textarea>
       </div>
+      <div class="rsvp-turnstile"></div>
       <div class="rsvp-actions">
         <button type="submit" class="btn btn-primary rsvp-submit">Send RSVP</button>
         <button type="button" class="btn btn-secondary rsvp-cancel">Cancel</button>
       </div>
       <p class="rsvp-result" role="alert" hidden></p>
+      <p class="rsvp-privacy">${RSVP_PRIVACY}</p>
     </form>`;
   document.body.appendChild(el);
+  turnstile = mountTurnstile(el.querySelector('.rsvp-turnstile'), { action: 'rsvp' });
 
   const form = el.querySelector('form');
   form.addEventListener('submit', handleSubmit);
@@ -289,15 +289,13 @@ async function handleSubmit(event) {
   const note = form.querySelector('#rsvp-note').value.trim().slice(0, NOTE_MAX);
   const longDate = formatLongDate(meeting.date);
 
+  // The handler checks `meeting` against the deployed meetings.json by id.
   const data = {
-    _subject: rsvpSubject(meeting, name, guests),
-    _template: 'table',
-    _captcha: 'false',
     _honey: form.querySelector('[name="_honey"]').value,
     name,
     email,
     guests: String(guests),
-    meeting: `${meeting.title}, ${longDate}`,
+    meeting: meeting.id,
     note
   };
 
@@ -312,7 +310,9 @@ async function handleSubmit(event) {
   setResult('', '');
 
   try {
-    const { outcome, message, error } = await sendToRelay(data);
+    // '' if Turnstile could not load: the handler then refuses (fail closed).
+    data['cf-turnstile-response'] = turnstile ? await turnstile.getToken() : '';
+    const { outcome, message, error } = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.rsvp });
     if (outcome === 'sent') {
       sentThisView.add(meeting.id);
       form.reset();
@@ -332,6 +332,10 @@ async function handleSubmit(event) {
     logger.error('RSVP send failed:', error);
     setResult(RSVP_MESSAGES.failed, 'error');
   } finally {
+    // A token is good once: get a fresh one for the next RSVP.
+    if (turnstile) {
+      turnstile.reset();
+    }
     sending = false;
     submit.disabled = false;
     cancel.disabled = false;
