@@ -294,21 +294,26 @@ first; it records every owner decision this plan relies on. Release 3 has its ow
 Email Sending needs the zone on Cloudflare DNS, so it can be tried only after the
 nameserver switch. **Tasks 10 and 14–18 are gated on this task's recorded result.**
 
-- [ ] **Step 1:** Onboard `sastamps.org` to Email Sending (it adds `cf-bounce` records)
+- [x] **Step 1:** Onboard `sastamps.org` to Email Sending (it adds `cf-bounce` records)
   and verify Arlen's address as a destination.
 - [ ] **Step 1b:** If Task 1's bare-`/` gate needed the zone rewrite, add the rule
   (`/` → `/index.html`) and prove that `https://www.sastamps.org/` returns `index.html` with
   no Worker invocation (the counter from Task 1 shows none). Record the result. If it
   fails, raise Decision B before Task 5.
-- [ ] **Step 2:** Deploy a throwaway Worker (`sastamps-spike`, never the site Worker)
+- [x] **Step 2:** Deploy a throwaway Worker (`sastamps-spike`, never the site Worker)
   that, on one request:
   - sends one email to the verified address;
   - calls a Rate Limiting binding.
 
   Record in `docs/cloudflare/limits.md` whether each works on the Free plan, with the
   date. Then delete the Worker.
-- [ ] **Step 3:** If email fails on Free, STOP release 3 and Task 10, and report to the
+- [x] **Step 3:** If email fails on Free, STOP release 3 and Task 10, and report to the
   owner. The spec's fallbacks are his decision.
+- **Result (2026-12-06):** steps 1 to 3 done. Email Sending works on the Free plan: a
+  raw MIME message from `noreply@sastamps.org` reached the verified Gmail inbox with DKIM
+  and SPF pass and its `Reply-To` intact (details in `docs/cloudflare/limits.md`, "Task
+  4b"). The Rate Limiting binding was not tested, since nothing uses it. Step 1b is still
+  open.
 
 ### Task 5 (release 1, part b, one week after Task 4): Retire GitHub Pages
 

@@ -13,13 +13,14 @@ money; every limit below blocks or errors at the cap instead of billing.
 | `run_worker_first` routes over the cap | 429 instead of falling back to assets (see the row above) | same |
 | D1 Free | 500 MB per database, 5 GB per account, 10 databases, 5 M rows read/day, 100 k rows written/day, 50 queries per invocation. Over a limit it errors; it does not bill | <https://developers.cloudflare.com/d1/platform/limits/> and <https://developers.cloudflare.com/d1/platform/pricing/> |
 | Zero Trust Free | Teams under 50 users, $0. Onboarding asks for a payment method that is not charged on Free (official docs; one third-party article says no card, unverified) | <https://developers.cloudflare.com/cloudflare-one/setup> and <https://www.cloudflare.com/plans/zero-trust-services/> |
-| Email Sending | On Workers Free, only to verified destination addresses in the account; any other recipient needs Workers Paid (3,000/month included, then $0.35 per 1,000). The pricing page does not say "beta". **Still to test on this account before relying on it.** | <https://developers.cloudflare.com/email-service/platform/pricing/> |
+| Email Sending | On Workers Free, only to verified destination addresses in the account; any other recipient needs Workers Paid (3,000/month included, then $0.35 per 1,000). The pricing page does not say "beta". **Works on this account: tested 2026-12-06, see "Task 4b" below.** | <https://developers.cloudflare.com/email-service/platform/pricing/> |
 | Turnstile Free | $0, unlimited verifications, 20 widgets per account, 10 hostnames each | <https://developers.cloudflare.com/turnstile/plans/> |
-| Rate Limiting binding | `period` must be 10 or 60 seconds; needs wrangler 4.36.0+. The page states neither GA status nor Free-plan availability. **Test it on this account.** | <https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/> |
+| Rate Limiting binding | `period` must be 10 or 60 seconds; needs wrangler 4.36.0+. The page states neither GA status nor Free-plan availability. **Not tested and not used**: the form handler counts in D1 instead (see "Task 4b" below). | <https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/> |
 
 Changes from the brief's starting values: none to the numbers. D1 rows/day came from the
-pricing page rather than the limits page. Still open (cannot be settled from docs, need the
-account): Email Sending on Free, Rate Limiting binding on Free.
+pricing page rather than the limits page. Email Sending on Free was settled on the account
+on 2026-12-06 (works). The Rate Limiting binding on Free stays untested, because nothing
+uses it.
 
 ## API-token scopes (CI deploy token only)
 
@@ -93,3 +94,25 @@ unknown paths return the 404 page with status 404. (The brief suggested also map
 wrangler 4.171.0 rejects `"run_worker_first": []` ("must provide at least 1 rule") and a
 negative-only list (`["!/*"]`). So `wrangler.jsonc` omits the key (default: assets first,
 Worker only for unmatched paths). `tests/worker-config.test.mjs` treats absent as empty.
+
+## Task 4b: Email Sending on this account (2026-12-06)
+
+Tested on the live zone after the nameserver switch, on the **Workers Free** plan.
+
+- **Email Routing is enabled on `sastamps.org`.** DNS now holds MX `route1`, `route2` and
+  `route3.mx.cloudflare.net`, SPF `include:_spf.mx.cloudflare.net`, and the DKIM key
+  `cf2024-1`. The owner's address is a verified destination.
+- **A throwaway Worker sent mail.** It had an unrestricted `send_email` binding and sent
+  one raw MIME message (built by hand, as `worker/src/notify.js` does) with
+  `From: noreply@sastamps.org` and `Reply-To` set to a visitor-style address, to the
+  verified destination.
+- **It arrived in the Gmail inbox**, not spam, with DKIM pass (`d=sastamps.org`,
+  `s=cf2024-1`) and SPF pass. The `Reply-To` header arrived unchanged, so replying goes to
+  the visitor.
+- **The spike Worker was deleted** afterwards. The site Worker was never touched.
+- **Rate Limiting binding: not tested.** The plan does not use it: its 10- or 60-second
+  period cannot express "5 per 10 minutes", so the form handler counts in D1
+  (`rate_hits`).
+
+Result: release 3 may proceed. The spec's Decision 4 (a fallback provider if Email
+Sending failed) is moot.
