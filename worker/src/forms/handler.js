@@ -6,10 +6,10 @@
  * Each post goes through these steps in order; the cheap checks come first so
  * a flood spends no Turnstile call and no D1 insert:
  *  1. switch (FORMS_ENABLED) off: 404
- *  2. method (405 unless POST) and declared body size (16 KB)
+ *  2. method (405 unless POST) and declared body size (16 KB, Content-Length)
  *  3. checkOrigin
  *  4. checkRate
- *  5. form-encoded parsing (JSON is not accepted)
+ *  5. form-encoded parsing (JSON is not accepted), reading at most 16 KB
  *  6. validation
  *  7. honeypot: a normal success reply, nothing stored or sent
  *  8. Turnstile
@@ -57,6 +57,40 @@ function firstValues(params) {
   const out = {};
   for (const [key, value] of params) {
     if (!Object.prototype.hasOwnProperty.call(out, key)) {out[key] = value;}
+  }
+  return out;
+}
+
+/**
+ * Read a request body, but never more than `max` bytes: the moment the running
+ * count passes it, the stream is cancelled and null returned. This covers a
+ * chunked body or a lying Content-Length, which request.arrayBuffer() would
+ * buffer up to the platform limit. A missing Content-Length is not a reason to
+ * refuse; this cap is what bounds such a body.
+ * @param {Request} request
+ * @param {number} max
+ * @returns {Promise<Uint8Array|null>} the body, or null if it is over max
+ */
+export async function readBodyBounded(request, max) {
+  if (!request.body) {return new Uint8Array(0);}
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {break;}
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
   }
   return out;
 }
@@ -159,9 +193,9 @@ export async function handleForm(kind, request, env, deps = {}) {
     // 5. parse: form-encoded only, 16 KB as read
     const type = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     if (type !== 'application/x-www-form-urlencoded') {return reply(false, 415, 'Unsupported form encoding.');}
-    const buffer = await request.arrayBuffer();
-    if (buffer.byteLength > MAX_BODY) {return reply(false, 413, 'The form is too large.');}
-    const fields = firstValues(new URLSearchParams(new TextDecoder().decode(buffer)));
+    const bytes = await readBodyBounded(request, MAX_BODY);
+    if (!bytes) {return reply(false, 413, 'The form is too large.');}
+    const fields = firstValues(new URLSearchParams(new TextDecoder().decode(bytes)));
 
     // 6. validation (7. the honeypot short-circuits inside it)
     const result = kind === 'rsvp'

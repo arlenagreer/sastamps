@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './lib/fake-d1.mjs';
-import { handleForm, runDaily, buildFormNotice, MAX_BODY, RETENTION_DAYS } from '../worker/src/forms/handler.js';
+import { handleForm, runDaily, buildFormNotice, readBodyBounded, MAX_BODY, RETENTION_DAYS } from '../worker/src/forms/handler.js';
 import worker from '../worker/src/index.js';
 
 const SITE = 'https://www.sastamps.org';
@@ -139,6 +139,68 @@ test('a body over 16 KB is refused before parsing', async () => {
   const declared = await contact(t, CONTACT, { headers: { 'Content-Length': String(MAX_BODY + 1) } });
   assert.equal(declared.status, 413);
   assert.equal(inserts(t), 0);
+});
+
+// A body that would yield `chunks` chunks of `size` bytes, counting pulls.
+function countingStream(chunks, size, fill = 0x61) {
+  const state = { pulled: 0, cancelled: false };
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (state.pulled >= chunks) {
+        controller.close();
+        return;
+      }
+      state.pulled++;
+      controller.enqueue(new Uint8Array(size).fill(fill));
+    },
+    cancel() {
+      state.cancelled = true;
+    }
+  }, { highWaterMark: 0 });
+  return { stream, state };
+}
+
+const streamed = (stream) => new Request(`${SITE}/api/contact`, {
+  method: 'POST',
+  duplex: 'half',
+  headers: { Origin: SITE, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'CF-Connecting-IP': '203.0.113.7' },
+  body: stream
+});
+
+test('readBodyBounded: stops and cancels as soon as the body passes MAX_BODY', async () => {
+  const { stream, state } = countingStream(1000, 1024); // would be ~1 MB
+  const req = streamed(stream);
+  assert.equal(req.headers.get('Content-Length'), null);
+  assert.equal(await readBodyBounded(req, MAX_BODY), null);
+  assert.ok(state.cancelled, 'reader cancelled');
+  assert.ok(state.pulled <= 20, `pulled ${state.pulled} of 1000 chunks`);
+});
+
+test('readBodyBounded: exactly MAX_BODY bytes is read whole', async () => {
+  const { stream } = countingStream(16, 1024);
+  const bytes = await readBodyBounded(streamed(stream), MAX_BODY);
+  assert.equal(bytes.byteLength, MAX_BODY);
+});
+
+test('a streamed body of MAX_BODY + 1 bytes with no Content-Length gets 413, read no further', async () => {
+  const t = setup();
+  const { stream, state } = countingStream(1000, MAX_BODY + 1);
+  const res = await handleForm('contact', streamed(stream), t.env, t.deps);
+  assert.equal(res.status, 413);
+  assert.ok(state.cancelled, 'reader cancelled');
+  assert.equal(state.pulled, 1, 'only the first chunk was pulled');
+  assert.equal(inserts(t), 0);
+});
+
+test('a streamed body of exactly MAX_BODY with no Content-Length is not refused for size', async () => {
+  const t = setup();
+  const base = new URLSearchParams(CONTACT).toString();
+  const body = new TextEncoder().encode(`${base}&pad=${'x'.repeat(MAX_BODY - base.length - 5)}`);
+  assert.equal(body.byteLength, MAX_BODY);
+  const stream = new ReadableStream({ start(c) { c.enqueue(body); c.close(); } });
+  const res = await handleForm('contact', streamed(stream), t.env, t.deps);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { success: 'true' });
 });
 
 test('a foreign Origin is refused, with no D1 or siteverify call', async () => {
