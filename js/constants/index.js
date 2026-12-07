@@ -109,7 +109,7 @@ export const ERROR_MESSAGES = {
   NETWORK: 'Network error. Please check your connection.',
   VALIDATION_FAILED: 'Please correct the errors above before submitting.',
   LOAD_FAILED: 'Failed to load content. Please try again.',
-  SUBMISSION_FAILED: 'Sorry, there was an error sending your message. Please try again, or email us at loz33@hotmail.com.',
+  SUBMISSION_FAILED: 'Sorry, there was an error sending your message. Please try again, or email us at info@sastamps.org.',
   CALENDAR_UNAVAILABLE: 'Calendar temporarily unavailable. Please try refreshing the page.',
   MEETING_LOAD_FAILED: 'Unable to load meetings. Please try again later.',
   REMINDER_PERMISSION_DENIED: 'Notification permission was denied.',
