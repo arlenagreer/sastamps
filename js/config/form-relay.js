@@ -10,7 +10,7 @@
 export const FORM_RELAY_URL = 'https://formsubmit.co/arlenagreer@gmail.com';
 
 // Where visitors are told to write when a send fails.
-export const CLUB_EMAIL = 'loz33@hotmail.com';
+export const CLUB_EMAIL = 'info@sastamps.org';
 
 // Milliseconds to wait for the relay (answer and body) before giving up.
 export const RELAY_TIMEOUT_MS = 30000;

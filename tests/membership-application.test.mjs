@@ -47,9 +47,9 @@ test('every page footer names APS chapter 53-0388, and no page says #388', () =>
 
 test('meetings.json: the club email is not labelled as the Secretary', () => {
   const { meetings } = JSON.parse(read('data/meetings/meetings.json'));
-  const named = meetings.filter(m => m.contact?.email === 'loz33@hotmail.com').map(m => m.contact.name);
+  const named = meetings.filter(m => m.contact?.email === 'info@sastamps.org').map(m => m.contact.name);
   assert.ok(named.length > 70, `${named.length} meetings carry the club email`);
-  assert.equal(named.filter(n => /secretary/i.test(n)).length, 0, 'no "SAPA Secretary" on loz33');
+  assert.equal(named.filter(n => /secretary/i.test(n)).length, 0, 'no "SAPA Secretary" on the club address');
   assert.ok(named.filter(n => n === 'Al Lozano, Vice President').length > 70);
   const notes = meetings.flatMap(m => m.specialNotes || []);
   assert.equal(notes.filter(n => /contact secretary/i.test(n)).length, 0, 'no "Contact secretary" note');
@@ -84,7 +84,7 @@ test('membership.html: dues, how to pay by check, and the application link', () 
 test('the application template carries the ruled facts and none of the retired ones', () => {
   const html = read(TEMPLATE);
   for (const s of ['53-0388', '$25.00', '$12.50', 'Al Lozano', 'Vice President', CLUB_ADDRESS, 'Helotes, TX 78023',
-    'regularly', 'as shown in the schedule', 'S.A.P.A.', 'loz33@hotmail.com', 'Doors open at 6:30 PM']) {
+    'regularly', 'as shown in the schedule', 'S.A.P.A.', 'info@sastamps.org', 'Doors open at 6:30 PM']) {
     assert.ok(html.includes(s), `template has ${s}`);
   }
   for (const s of [...RETIRED_PII, 'Dora', 'Boursette', 'bimonthly', '#388', '#53', 'Fred (our Treasurer)', '2007']) {

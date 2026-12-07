@@ -165,7 +165,7 @@ Each glossary entry includes:
 5. We typically respond within 48 hours
 
 ### Contact Information
-- **Email**: <loz33@hotmail.com>
+- **Email**: <info@sastamps.org>
 - **Meeting Location**: MacArthur Park Lutheran Church
 - **Meeting Time**: Fridays, doors open 6:30 PM
 

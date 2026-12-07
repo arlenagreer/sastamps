@@ -87,7 +87,7 @@ const accepted = [
   'https://example.org/a.pdf',
   'http://example.org/',
   'HTTPS://EXAMPLE.ORG/',
-  'mailto:loz33@hotmail.com',
+  'mailto:info@sastamps.org',
   'tel:+12105551234',
   'sms:+12105551234',
   'webcal://example.org/sapa.ics',

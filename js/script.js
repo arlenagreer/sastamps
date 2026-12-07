@@ -1089,7 +1089,7 @@ function setupDynamicContentBoundaries() {
                                 <h3><i class="fas fa-calendar-times"></i> Calendar Unavailable</h3>
                                 <p>Unable to load the calendar. Please try refreshing the page or contact us for meeting dates.</p>
                                 <p style="font-size: 0.875rem; margin-top: 0.5rem;">
-                                    Email: <a href="mailto:loz33@hotmail.com">loz33@hotmail.com</a>
+                                    Email: <a href="mailto:info@sastamps.org">info@sastamps.org</a>
                                 </p>
                             </div>
                         `
@@ -1214,7 +1214,7 @@ function setupDynamicContentBoundaries() {
                     ">
                         <h4><i class="fas fa-exclamation-triangle"></i> Contact Form Error</h4>
                         <p>The contact form is experiencing issues. Please email us directly:</p>
-                        <p><strong><a href="mailto:loz33@hotmail.com">loz33@hotmail.com</a></strong></p>
+                        <p><strong><a href="mailto:info@sastamps.org">info@sastamps.org</a></strong></p>
                     </div>
                 `,
         maxRetries: 2

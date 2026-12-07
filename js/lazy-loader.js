@@ -386,7 +386,7 @@ class CalendarLazyLoader extends LazyLoader {
                     Unable to load the meeting calendar. Please try refreshing the page.
                 </p>
                 <p style="font-size: 0.875rem; margin: 0; opacity: 0.7;">
-                    For meeting information, email: <a href="mailto:loz33@hotmail.com">loz33@hotmail.com</a>
+                    For meeting information, email: <a href="mailto:info@sastamps.org">info@sastamps.org</a>
                 </p>
             </div>
         `;
