@@ -109,50 +109,39 @@ export async function verifyTurnstile(token, ip, secret, fetchImpl = fetch, { en
 
 const CHICAGO = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Chicago',
-  hourCycle: 'h23',
   year: 'numeric',
   month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit'
+  day: '2-digit'
 });
 
 function chicagoParts(t) {
   return Object.fromEntries(CHICAGO.formatToParts(new Date(t)).map(({ type, value }) => [type, Number(value)]));
 }
 
-// Chicago's offset from UTC at instant t, in ms (negative: -6 h or -5 h).
-function chicagoOffset(t) {
-  const p = chicagoParts(t);
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-  return asUtc - Math.floor(t / 1000) * 1000;
-}
-
 /**
- * Midnight of the current Chicago day, as an ISO UTC string. Correct on DST
- * change days (the offset is re-read at the candidate midnight).
+ * The America/Chicago calendar day of an instant, "YYYY-MM-DD".
  * @param {number} now - epoch ms
  * @returns {string}
  */
-export function chicagoDayStart(now = Date.now()) {
+export function chicagoDate(now = Date.now()) {
   const p = chicagoParts(now);
-  const localMidnight = Date.UTC(p.year, p.month - 1, p.day);
-  let guess = localMidnight - chicagoOffset(now);
-  guess = localMidnight - chicagoOffset(guess);
-  return new Date(guess).toISOString();
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
 
 /**
- * At most DAILY_EMAIL_CAP emails per Chicago day. Counts today's submissions
- * that were (or are being) emailed: every status but 'skipped'.
+ * Reserve one of today's DAILY_EMAIL_CAP emails (per Chicago day). Atomic:
+ * the per-day counter in email_days is incremented first and the decision
+ * uses the value the increment RETURNS, so concurrent requests at cap - 1
+ * cannot both get through (no check-then-act). A refused call still counts,
+ * which only makes the cap stricter.
  * @param {{DB: any}} env
  * @param {number} now - epoch ms
  * @returns {Promise<{ok: boolean, count: number}>}
  */
 export async function dailyCap(env, now = Date.now()) {
   const count = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM submissions WHERE received_at >= ? AND email_status <> 'skipped'"
-  ).bind(chicagoDayStart(now)).first('n');
-  return { ok: count < DAILY_EMAIL_CAP, count };
+    'INSERT INTO email_days (day, n) VALUES (?, 1) ' +
+    'ON CONFLICT (day) DO UPDATE SET n = n + 1 RETURNING n'
+  ).bind(chicagoDate(now)).first('n');
+  return { ok: count <= DAILY_EMAIL_CAP, count };
 }

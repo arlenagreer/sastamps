@@ -35,3 +35,12 @@ CREATE TABLE rate_hits (
   count INTEGER NOT NULL,
   PRIMARY KEY (ip_hash, window_start)
 );
+
+-- Daily email cap: emails reserved per America/Chicago day ("YYYY-MM-DD").
+-- Incremented atomically (INSERT ... ON CONFLICT ... RETURNING n), so
+-- concurrent posts cannot overshoot the cap. Old days are deleted by the
+-- daily cron.
+CREATE TABLE email_days (
+  day TEXT PRIMARY KEY,
+  n INTEGER NOT NULL
+);

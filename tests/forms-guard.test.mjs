@@ -11,7 +11,7 @@ import {
   hashIp,
   verifyTurnstile,
   dailyCap,
-  chicagoDayStart,
+  chicagoDate,
   RATE_LIMIT,
   DAILY_EMAIL_CAP,
   SITEVERIFY_URL
@@ -162,31 +162,38 @@ test('verifyTurnstile: the dev stub is ignored in production and staging, and of
 
 // ── dailyCap ────────────────────────────────────────────────────────────────
 
-test('chicagoDayStart: midnight in Chicago, in UTC, across both offsets', () => {
-  // CST (UTC-6)
-  assert.equal(chicagoDayStart(Date.UTC(2026, 11, 6, 18, 0)), '2026-12-06T06:00:00.000Z');
-  // 23:30 Chicago on Dec 6 is 05:30 UTC on Dec 7: still Dec 6 in Chicago
-  assert.equal(chicagoDayStart(Date.UTC(2026, 11, 7, 5, 30)), '2026-12-06T06:00:00.000Z');
-  // CDT (UTC-5)
-  assert.equal(chicagoDayStart(Date.UTC(2027, 6, 4, 12, 0)), '2027-07-04T05:00:00.000Z');
-  // DST start day (2027-03-14): midnight was still CST
-  assert.equal(chicagoDayStart(Date.UTC(2027, 2, 14, 20, 0)), '2027-03-14T06:00:00.000Z');
-  // DST end day (2026-11-01): midnight was still CDT
-  assert.equal(chicagoDayStart(Date.UTC(2026, 10, 1, 20, 0)), '2026-11-01T05:00:00.000Z');
+test('chicagoDate: the Chicago calendar day, across both offsets and DST change days', () => {
+  assert.equal(chicagoDate(Date.UTC(2026, 11, 6, 18, 0)), '2026-12-06'); // CST
+  assert.equal(chicagoDate(Date.UTC(2026, 11, 7, 5, 30)), '2026-12-06'); // 23:30 CST
+  assert.equal(chicagoDate(Date.UTC(2026, 11, 7, 6, 0)), '2026-12-07'); // 00:00 CST
+  assert.equal(chicagoDate(Date.UTC(2027, 6, 5, 4, 59)), '2027-07-04'); // 23:59 CDT
+  assert.equal(chicagoDate(Date.UTC(2027, 6, 5, 5, 0)), '2027-07-05'); // 00:00 CDT
+  assert.equal(chicagoDate(Date.UTC(2027, 2, 14, 20, 0)), '2027-03-14'); // DST starts
+  assert.equal(chicagoDate(Date.UTC(2026, 10, 1, 20, 0)), '2026-11-01'); // DST ends
 });
 
-function insert(e, receivedAt, status) {
-  e.DB.db.prepare("INSERT INTO submissions (kind, received_at, fields, turnstile, email_status) VALUES ('contact', ?, '{}', 'pass', ?)").run(receivedAt, status);
-}
-
-test('dailyCap: 100 emails per Chicago day; skipped rows and yesterday do not count', async () => {
+test('dailyCap: 100 emails per Chicago day, counted atomically in email_days', async () => {
   assert.equal(DAILY_EMAIL_CAP, 100);
   const e = env();
   const now = Date.UTC(2026, 11, 6, 18, 0);
-  insert(e, '2026-12-06T05:59:59.000Z', 'sent'); // yesterday in Chicago
-  for (let i = 0; i < 99; i++) {insert(e, '2026-12-06T07:00:00.000Z', i % 2 ? 'sent' : 'failed');}
-  insert(e, '2026-12-06T07:00:00.000Z', 'skipped');
-  assert.deepEqual(await dailyCap(e, now), { ok: true, count: 99 });
-  insert(e, '2026-12-06T08:00:00.000Z', 'pending');
-  assert.deepEqual(await dailyCap(e, now), { ok: false, count: 100 });
+  for (let i = 1; i <= 100; i++) {
+    assert.deepEqual(await dailyCap(e, now), { ok: true, count: i }, `email ${i}`);
+  }
+  assert.deepEqual(await dailyCap(e, now), { ok: false, count: 101 });
+  assert.deepEqual(e.DB.rows('email_days'), [{ day: '2026-12-06', n: 101 }]);
+  // the next Chicago day starts at zero (06:00 UTC in December)
+  assert.deepEqual(await dailyCap(e, Date.UTC(2026, 11, 7, 6, 0)), { ok: true, count: 1 });
+});
+
+test('dailyCap: two concurrent calls at cap - 1 let exactly one through', async () => {
+  const e = env();
+  const now = Date.UTC(2026, 11, 6, 18, 0);
+  e.DB.db.prepare('INSERT INTO email_days (day, n) VALUES (?, ?)').run('2026-12-06', DAILY_EMAIL_CAP - 1);
+  const results = await Promise.all([dailyCap(e, now), dailyCap(e, now)]);
+  assert.deepEqual(results.map((r) => r.ok).sort(), [false, true]);
+  // the decision comes from the increment's RETURNING value, never a prior SELECT
+  const sql = e.DB.calls.filter((q) => /email_days/.test(q));
+  assert.equal(sql.length, 2);
+  for (const q of sql) {assert.match(q, /^INSERT INTO email_days[\s\S]*ON CONFLICT[\s\S]*RETURNING n$/);}
+  assert.ok(!e.DB.calls.some((q) => /^SELECT/i.test(q)), 'no check-then-act SELECT');
 });
