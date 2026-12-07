@@ -143,6 +143,71 @@ the date), a rollback also needs FormSubmit reactivated.
 In Workers, `sastamps-site`, Deployments, you can roll back to the previous version, or
 revert the bad commit on `main` and let CI redeploy.
 
+## Contact form and RSVPs (release 3)
+
+`POST /api/contact` and `POST /api/rsvp` are handled by the Worker
+(`worker/src/forms/`). Each accepted submission is stored in D1 (`submissions`) **before**
+its email is sent, so a failed email is never lost. Spec:
+`docs/superpowers/specs/2026-12-05-contact-rsvp-handler-design.md`.
+
+### Secrets (per environment, never in a tracked file)
+
+Set each one once per environment. `wrangler` prompts for the value, so it never lands in
+shell history. Add `--env staging` for the staging copy.
+
+```sh
+npx wrangler secret put NOTIFY_TO         # the owner's address, verified in Email Routing
+npx wrangler secret put TURNSTILE_SECRET  # Turnstile widget's secret key
+npx wrangler secret put IP_SALT           # any long random string, e.g. openssl rand -hex 32
+```
+
+- **NOTIFY_TO** must be a *verified destination address* (Email, Email Routing,
+  Destination addresses). Changing the recipient, for example to the club inbox, is a new
+  secret value plus that address clicking Cloudflare's confirmation link. No code change.
+- **IP_SALT**: changing it only resets the rate-limit counters.
+- Without `TURNSTILE_SECRET` every post is refused (fail closed). Without `IP_SALT` every
+  post fails. Without `NOTIFY_TO` posts are stored but not emailed, and the visitor is told
+  to email the club instead.
+
+### Database
+
+Production uses `sastamps-announcements`, staging `sastamps-staging` (ids in
+`wrangler.jsonc`). Apply new migrations by hand before merging code that needs them.
+
+**The daily cron runs even while the forms are switched off** (`FORMS_ENABLED: "false"`),
+so every migration in `worker/migrations/` must be applied to production before the code
+that uses it is deployed. Otherwise the cron fails every night. (0001 was applied to both
+databases on 2026-12-06; 0002 adds `digested_at`.)
+
+```sh
+npx wrangler d1 migrations apply sastamps-announcements --remote
+npx wrangler d1 migrations apply sastamps-staging --env staging --remote
+```
+
+### What was not emailed
+
+The daily cron (09:17 UTC) retries each unsent submission **once** (up to 10 a night,
+oldest first), then emails the owner one digest of anything still unsent, with the full
+text. Each submission is listed in a digest **once** (`digested_at`). The digest also says how
+many more are waiting for a later night, so a backlog is never silent. If the digest
+itself fails, it is attempted again the next night. To list unsent submissions yourself:
+
+```sh
+npx wrangler d1 execute sastamps-announcements --remote --command "SELECT id, kind, received_at, email_status, email_error, fields FROM submissions WHERE email_status <> 'sent' ORDER BY id DESC LIMIT 50"
+```
+
+Statuses: `pending` (being sent, or cut off mid-send; the cron picks these up after an
+hour), `sent`, `failed` (the email was refused; `email_error` says why), `skipped` (over
+the 100-emails-per-Chicago-day cap; it goes out with the next cron run).
+
+### Retention
+
+The same cron deletes **every** submission after **90 days**, as the privacy line under
+each form promises. One that was never sent and never reported is first listed in that
+night's digest, marked "EXPIRING, being deleted now". If that digest fails, it is deleted
+anyway and the Worker log records how many. Rate-limit counters go after a day,
+and daily-cap counters after two days. Nothing else stores visitors' details.
+
 ## Uptime check (set up 2026-12-06)
 
 The goal is a free check that fetches `https://www.sastamps.org/` and

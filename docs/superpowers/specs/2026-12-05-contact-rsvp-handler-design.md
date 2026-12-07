@@ -208,7 +208,7 @@ The owner accepted every recommendation on 2026-12-05.
 | 1 | Order | **Release 3 ships before release 2** (announcements). It needs no sign-in, it is smaller, and it takes a public personal address off the site. |
 | 2 | Recipient | **Arlen's Gmail**, kept in the `NOTIFY_TO` secret. Moving to the club inbox later is a secret change, not a code change. |
 | 3 | Turnstile cannot load | **Fail closed.** A missing or failed token is refused, and the visitor is shown the "not sent, write to `loz33@hotmail.com`" message. |
-| 4 | Email Sending fails the account test | **Decided after Task 4b.** The owner then chooses between a free transactional provider behind `notify.js` and staying on FormSubmit until Email Sending leaves beta. Release 3 does not start until that choice is made. |
+| 4 | Email Sending fails the account test | **Decided after Task 4b.** The owner then chooses between a free transactional provider behind `notify.js` and staying on FormSubmit until Email Sending leaves beta. Release 3 does not start until that choice is made. **Moot (2026-12-06):** Task 4b showed Email Sending works on this Free account (inbox delivery, DKIM and SPF pass, Reply-To kept), so no fallback is needed. |
 | 5 | Retention | **90 days.** |
 | 6 | Visitors without JavaScript | **The `<noscript>` line** ("Please email the club at `loz33@hotmail.com`"), and a no-JS post is answered with the "not sent" notice at a new `#not-sent` target on `contact.html`. No-JS posts are not accepted. |
 

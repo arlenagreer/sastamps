@@ -92,3 +92,61 @@ test('workers.dev and preview URLs are off (reachable only through the zone)', (
   assert.equal(config.workers_dev, false);
   assert.equal(config.preview_urls, false);
 });
+
+// Task 10: owner notices go through the send_email binding NOTIFY. It is
+// unrestricted here because the recipient is the NOTIFY_TO secret: the repo is
+// public, so no address may appear in this file.
+test('the NOTIFY email binding is unrestricted and names no address', () => {
+  const bindings = config.send_email ?? [];
+  const notify = bindings.find((b) => b.name === 'NOTIFY');
+  assert.ok(notify, 'send_email binding NOTIFY');
+  assert.equal(notify.destination_address, undefined);
+  assert.equal(notify.allowed_destination_addresses, undefined);
+  const text = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  for (const m of text.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) {
+    assert.match(m[0], /@(sastamps\.org|example\.(com|org|net))$/, `address in wrangler.jsonc: ${m[0]}`);
+  }
+});
+
+// ── Release 3: D1, cron, Turnstile, and the staging environment ─────────────
+
+const PROD_DB = { binding: 'DB', database_name: 'sastamps-announcements', database_id: 'bba4021d-f3b9-48ed-92c6-56be7bcd5392', migrations_dir: 'worker/migrations' };
+const STAGING_DB = { binding: 'DB', database_name: 'sastamps-staging', database_id: '674b6d62-65da-4868-b66b-68b6849343dd', migrations_dir: 'worker/migrations' };
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGjcbfaDc1PBfmi-';
+
+test('production: D1 binding DB, the daily cron, ENVIRONMENT and the Turnstile site key', () => {
+  assert.deepEqual(config.d1_databases, [PROD_DB]);
+  assert.equal(config.triggers.crons.length, 1);
+  assert.match(config.triggers.crons[0], /^\d{1,2} \d{1,2} \* \* \*$/, 'once a day');
+  assert.equal(vars.ENVIRONMENT, 'production');
+  assert.equal(vars.TURNSTILE_SITE_KEY, TURNSTILE_SITE_KEY);
+});
+
+test('no secret is a plain var (they are set with wrangler secret put)', () => {
+  for (const scope of [vars, config.env.staging.vars]) {
+    for (const name of ['NOTIFY_TO', 'TURNSTILE_SECRET', 'IP_SALT']) {
+      assert.equal(scope[name], undefined, name);
+    }
+  }
+});
+
+// Environments inherit nothing that matters here, so staging lists it all.
+test('the staging environment is complete', () => {
+  const staging = config.env.staging;
+  assert.equal(staging.name, 'sastamps-site-staging');
+  assert.equal(staging.workers_dev, true);
+  assert.equal(staging.preview_urls, false);
+  assert.deepEqual(staging.d1_databases, [STAGING_DB]);
+  assert.notEqual(staging.d1_databases[0].database_id, PROD_DB.database_id, 'its own database');
+  assert.deepEqual(staging.send_email, [{ name: 'NOTIFY' }]);
+  assert.deepEqual(staging.assets, assets);
+  assert.deepEqual(staging.triggers, config.triggers);
+  assert.equal(staging.vars.FORMS_ENABLED, 'true');
+  assert.equal(staging.vars.ANNOUNCEMENTS_ENABLED, 'false');
+  assert.equal(staging.vars.HOME_INJECTION, 'false');
+  assert.equal(staging.vars.ENVIRONMENT, 'staging');
+  assert.equal(staging.vars.SITE_ORIGIN, 'https://sastamps-site-staging.san-antonio-philatelic-association.workers.dev');
+  assert.equal(staging.vars.TURNSTILE_SITE_KEY, TURNSTILE_SITE_KEY);
+  // staging must never serve the production hostname
+  assert.equal(staging.routes, undefined);
+});
