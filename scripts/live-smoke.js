@@ -11,9 +11,9 @@
  * calendar file downloads with the right date, search results land on their
  * item, the newest newsletter PDF downloads, and so on.
  *
- * It sends NO contact message unless --send-contact is given (the manual
- * workflow_dispatch input in .github/workflows/live-smoke.yml). Without it,
- * the form is checked in place and the relay is probed with a HEAD request.
+ * It sends NO contact message unless --send-contact is given. Without it,
+ * the form is checked in place and the site's form handler is probed with a
+ * GET, which it answers 405 when the forms are switched on (404 when dark).
  *
  * Usage:
  *   node scripts/live-smoke.js                         # https://www.sastamps.org
@@ -21,6 +21,14 @@
  *   node scripts/live-smoke.js --base http://host:port/
  *   node scripts/live-smoke.js --json reports/live-smoke.json
  *   node scripts/live-smoke.js --send-contact          # submits ONE "[SAPA live-smoke]" message
+ *
+ * --send-contact is MANUAL ONLY: a person runs it from their own machine.
+ * The contact form needs a Cloudflare Turnstile token, and Turnstile is
+ * likely to challenge an automated browser, so this opens a VISIBLE Chrome
+ * window (the other journeys stay headless) and waits up to 3 minutes for
+ * you to complete the check if one appears. It refuses to run under CI
+ * (CI or GITHUB_ACTIONS set), and no workflow passes it: the scheduled and
+ * post-deploy runs only check the form in place and probe the handler.
  *
  * Exit: 0 every check passed (warnings never fail); 1 at least one FAIL;
  * 2 the harness itself could not run (puppeteer missing, Chrome would not
@@ -35,7 +43,6 @@ const { serve, chromeArgs } = require('./lib/serve');
 const DEFAULT_BASE = 'https://www.sastamps.org/';
 const CLUB_TIME_ZONE = 'America/Chicago';
 const FRESHNESS_DAYS = 21;
-const RELAY_ORIGIN = 'https://formsubmit.co';
 const SEARCH_QUERIES = ['auction', '2009'];
 const NAV_TIMEOUT = 30000;
 const VIEWPORTS = {
@@ -284,8 +291,8 @@ async function checkPhoneMenu(browser) {
   }
 }
 
-// J2: the contact form posts to the relay, and the relay answers. Sends
-// nothing unless --send-contact.
+// J2: the contact form posts to the site's own handler (/api/contact, the
+// Worker), and the handler is switched on. Sends nothing unless --send-contact.
 async function checkContact(browser, { sendContact }) {
   const { page } = await openPage(browser, VIEWPORTS.desktop);
   try {
@@ -306,39 +313,52 @@ async function checkContact(browser, { sendContact }) {
       fail('contact-form', 'contact.html has no #contact-form');
       return;
     }
-    let host = '';
-    try {
-      ({ host } = new URL(form.action));
-    } catch { /* reported below */ }
-    check(host === 'formsubmit.co' && form.method === 'POST' && form.fields.length === 4 && form.submit,
+    check(form.action === '/api/contact' && form.method === 'POST' && form.fields.length === 4 && form.submit,
       'contact-form', `POST to ${form.action}`,
       `action="${form.action}" method=${form.method}, fields [${form.fields.join(', ')}], submit button ${form.submit ? 'present' : 'missing'}`);
 
-    // The relay without sending: a HEAD of its home page.
+    // The handler without sending: it answers a GET 405 (POST only) when the
+    // forms are on, and 404 when FORMS_ENABLED is off.
+    const endpoint = new URL('api/contact', BASE).href;
     try {
-      const relay = await fetchUrl(`${RELAY_ORIGIN}/`, { method: 'HEAD', redirect: 'manual' });
-      check(relay.status >= 200 && relay.status < 400, 'contact-relay', `${RELAY_ORIGIN} answers HTTP ${relay.status}`);
+      const handler = await fetchUrl(endpoint, { redirect: 'manual' });
+      check(handler.status === 405, 'contact-handler', `${endpoint} is on (GET answers 405, POST only)`,
+        `${endpoint} answers GET with HTTP ${handler.status}, not 405${handler.status === 404 ? ' (the forms are switched off)' : ''}`);
     } catch (err) {
-      fail('contact-relay', `${RELAY_ORIGIN} unreachable (${firstLine(err)})`);
+      fail('contact-handler', `${endpoint} unreachable (${firstLine(err)})`);
     }
 
     if (!sendContact) {
       return;
     }
-    // Opt-in only: one real, clearly labelled message through the page's JS path.
-    const runUrl = process.env.GITHUB_RUN_URL || 'a manual run';
-    await page.type('#name', '[SAPA live-smoke] Automated check');
-    await page.type('#email', process.env.SMOKE_CONTACT_EMAIL || 'live-smoke@example.com');
-    await page.select('#subject', 'Website Feedback');
-    await page.type('#message', `[SAPA live-smoke] End-to-end test of the website contact form, sent by ${runUrl} at ${new Date().toISOString()}. No reply needed.`);
-    await page.click('#submit-btn');
-    const outcome = await page.waitForSelector('.form-message.success, .form-message.error', { timeout: 45000 })
-      .then((el) => el.evaluate((e) => ({ ok: e.classList.contains('success'), text: e.textContent.trim() })))
-      .catch(() => ({ ok: false, text: 'no success or error message within 45 s' }));
-    check(outcome.ok, 'contact-send', `sent; page says "${outcome.text}"`, `not confirmed: "${outcome.text}"`);
+    // Opt-in, manual only: one real, clearly labelled message through the
+    // page's JS path, in a visible window so a person can do a Turnstile check.
+    const runUrl = 'a manual run';
+    const visible = await require('puppeteer').launch({ headless: false, args: chromeArgs() });
+    try {
+      const { page: manual } = await openPage(visible, VIEWPORTS.desktop);
+      await goto(manual, 'contact.html');
+      await sendOneContact(manual, runUrl);
+    } finally {
+      await visible.close().catch(() => {});
+    }
   } finally {
     await page.close();
   }
+}
+
+// The one real message of --send-contact (manual runs only).
+async function sendOneContact(page, runUrl) {
+  await page.type('#name', '[SAPA live-smoke] Automated check');
+  await page.type('#email', process.env.SMOKE_CONTACT_EMAIL || 'live-smoke@example.com');
+  await page.select('#subject', 'Website Feedback');
+  await page.type('#message', `[SAPA live-smoke] End-to-end test of the website contact form, sent by ${runUrl} at ${new Date().toISOString()}. No reply needed.`);
+  await page.click('#submit-btn');
+  console.log('live-smoke: sending; if a Cloudflare check appears in the Chrome window, complete it (3 minutes).');
+  const outcome = await page.waitForSelector('.form-message.success, .form-message.error', { timeout: 180000 })
+    .then((el) => el.evaluate((e) => ({ ok: e.classList.contains('success'), text: e.textContent.trim() })))
+    .catch(() => ({ ok: false, text: 'no success or error message within 3 minutes' }));
+  check(outcome.ok, 'contact-send', `sent; page says "${outcome.text}"`, `not confirmed: "${outcome.text}"`);
 }
 
 // J1/J3: the next meeting is shown with a working calendar file, and its day
@@ -663,6 +683,10 @@ async function main() {
   if (opts.help) {
     console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]);
     return 0;
+  }
+  if (opts.sendContact && (process.env.CI || process.env.GITHUB_ACTIONS)) {
+    console.error('live-smoke: --send-contact is manual only (Turnstile challenges automated browsers); it does not run under CI.');
+    return 2;
   }
 
   let server = null;

@@ -368,7 +368,7 @@
     {
       "id": "H-11",
       "page": "index.html",
-      "element": "Newsletter editor mailto:jsdurham4@gmail.com",
+      "element": "Newsletter editor mailto link (the editor's address as shown on the page)",
       "goal": "Contact the newsletter editor.",
       "outcome_check": "Opens a draft to the editor; a test message gets a reply (mailbox is live; Jim Durham is still editor).",
       "personas": [
@@ -758,7 +758,7 @@
     {
       "id": "N-05",
       "page": "newsletter.html",
-      "element": "Contributing: mailto editor jsdurham4@gmail.com",
+      "element": "Contributing: mailto link to the newsletter editor",
       "goal": "Submit an article.",
       "outcome_check": "Same as H-11.",
       "personas": [
@@ -1239,9 +1239,9 @@
     {
       "id": "C-01",
       "page": "contact.html",
-      "element": "Contact form, JS path (fetch POST to the FormSubmit AJAX endpoint for the form action address)",
+      "element": "Contact form, JS path (fetch POST to the site's own /api/contact, with a Turnstile token)",
       "goal": "Send the club a question and get an answer.",
-      "outcome_check": "A real submission produces an email in the recipient's inbox within minutes with name, email (as reply-to), phone, topic and message, subject \"SAPA website: <topic> (from <name>)\"; a reply reaches the sender. The recipient is arlenagreer@gmail.com (webmaster), not the club: confirm the club actually learns of each message.",
+      "outcome_check": "A real submission produces an email in the recipient's inbox within minutes with name, email (as reply-to), phone, topic and message, subject \"SAPA website: <topic> (from <name>)\"; a reply reaches the sender. The recipient is the Worker's NOTIFY_TO secret, named in no page: confirm the club actually learns of each message.",
       "personas": [
         "CC",
         "PM",
@@ -1254,22 +1254,22 @@
     {
       "id": "C-02",
       "page": "contact.html",
-      "element": "Contact form, no-JS path (native POST, _next -> contact.html#sent)",
+      "element": "Contact form, no-JS path (native POST to /api/contact; refused without Turnstile -> contact.html#not-sent)",
       "goal": "Same, with JavaScript off.",
-      "outcome_check": "Email arrives as in C-01; visitor returns to the \"Thank you\" notice; a later reload does not show it again.",
+      "outcome_check": "The <noscript> line asks the visitor to email the club; a post lands on the \"not sent\" notice naming the club address, nothing is emailed, and a later reload does not show the notice again.",
       "personas": [
         "CC"
       ],
       "risk": "high",
       "status": "verify",
-      "evidence": "contact.html hidden fields"
+      "evidence": "contact.html noscript and #not-sent"
     },
     {
       "id": "C-03",
       "page": "contact.html",
-      "element": "Relay refusal path (FormSubmit success:\"false\", e.g. activation pending)",
+      "element": "Handler refusal path (success:\"false\": Turnstile could not load or failed, a rejected field, the rate limit)",
       "goal": "Know when my message did NOT go.",
-      "outcome_check": "An error message, never the success message, is shown whenever the relay does not confirm.",
+      "outcome_check": "An error message, never the success message, is shown whenever the handler does not confirm; a fixable refusal (400, 413, 429) shows the handler's reason with the club address.",
       "personas": [
         "CC"
       ],
@@ -1345,9 +1345,9 @@
     {
       "id": "C-09",
       "page": "contact.html",
-      "element": "\"#sent\" notice and history.replaceState",
+      "element": "\"#sent\" / \"#not-sent\" notices and history.replaceState",
       "goal": "See that my no-JS message went.",
-      "outcome_check": "Shown after relay redirect; a shared/reloaded URL does not claim a send.",
+      "outcome_check": "Shown after the handler's no-JS redirect; a shared/reloaded URL does not repeat it.",
       "personas": [
         "CC"
       ],
@@ -1385,14 +1385,14 @@
     {
       "id": "C-12",
       "page": "contact.html",
-      "element": "Relay address visible in page source",
+      "element": "No relay or recipient in page source",
       "goal": "n/a",
-      "outcome_check": "KNOWN: FormSubmit relay address is visible in the source.",
+      "outcome_check": "The form posts to the same-origin /api/contact; no page names the recipient (scripts/check-site-build.js).",
       "personas": [
         "CC"
       ],
       "risk": "low",
-      "status": "known",
+      "status": "verify",
       "evidence": "contact.html action"
     },
     {
@@ -1673,12 +1673,12 @@
       "rows": "GL-01"
     },
     {
-      "call": "fetch POST https://formsubmit.co/ajax/...",
+      "call": "fetch POST /api/contact (same-origin Worker)",
       "where": "contact.js handleFormSubmission",
       "rows": "C-01, C-03, C-07"
     },
     {
-      "call": "form POST https://formsubmit.co/... (no JS)",
+      "call": "form POST /api/contact (no JS)",
       "where": "contact.html",
       "rows": "C-02"
     },
@@ -1791,7 +1791,7 @@
       "rows": "M-10 (that colour lives in calendar-adapter.js, used only by calendar-component.js, which no page loads; confirm where it shows)"
     },
     {
-      "issue": "FormSubmit relay address visible in page source",
+      "issue": "Relay address in page source: resolved by the move to /api/contact",
       "rows": "C-12"
     }
   ],

@@ -376,29 +376,66 @@ for (const p of sourceSitePages) {
 }
 
 
-// The contact form (contact.html's action) and the JavaScript-only forms
-// (js/config/form-relay.js, used by the meeting RSVP) must mail the same
-// recipient through the same relay.
-console.log('▸ contact.html and js/config/form-relay.js name the same relay recipient');
+// The contact form and the meeting RSVP post to the site's own Worker
+// (worker/src/forms/handler.js), not to a third-party relay. This block
+// names no email address: the repo is public, and the FormSubmit-era
+// recipient stays only in git history.
+console.log('▸ the forms post to the site\'s own endpoints, with Turnstile and the privacy line');
 {
-  const contact = fs.readFileSync(path.join(REPO, 'contact.html'), 'utf8');
-  const action = (contact.match(/<form\b[^>]*\bid=["']contact-form["'][^>]*>/i) || [''])[0].match(/\baction=["']([^"']+)["']/i);
-  const relaySrc = fs.readFileSync(path.join(REPO, 'js/config/form-relay.js'), 'utf8');
-  const relay = relaySrc.match(/export const FORM_RELAY_URL = '([^']+)'/);
-  check(Boolean(action), 'contact.html: #contact-form has no action');
-  check(Boolean(relay), 'js/config/form-relay.js: FORM_RELAY_URL not found');
-  if (action && relay) {
-    const recipient = (u) => {
-      const url = new URL(u);
-      return `${url.host}${url.pathname.replace(/^\/ajax\//, '/').replace(/\/$/, '')}`.toLowerCase();
-    };
-    check(recipient(action[1]) === recipient(relay[1]),
-      `contact.html mails ${action[1]} but js/config/form-relay.js mails ${relay[1]}: they must match`);
-    check(/^https:\/\/formsubmit\.co\/[^/]+$/.test(relay[1]), `FORM_RELAY_URL is not a FormSubmit recipient URL: ${relay[1]}`);
+  const CF = 'https://challenges.cloudflare.com';
+  const read = (rel) => (fs.existsSync(path.join(REPO, rel)) ? fs.readFileSync(path.join(REPO, rel), 'utf8') : '');
+  const cspOf = (html) => (html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+  const directive = (csp, name) => ((csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) || '').split(/\s+/).slice(1));
+
+  const contact = read('contact.html');
+  const form = (contact.match(/<form\b[^>]*\bid=["']contact-form["'][^>]*>/i) || [''])[0];
+  const attr = (name) => (form.match(new RegExp(`\\b${name}=["']([^"']*)["']`, 'i')) || [])[1];
+  check(attr('action') === '/api/contact', `contact.html: #contact-form must post to /api/contact (action="${attr('action')}")`);
+  check((attr('method') || '').toUpperCase() === 'POST', 'contact.html: #contact-form must use method POST');
+  const formBody = (contact.match(/<form\b[^>]*\bid=["']contact-form["'][\s\S]*?<\/form>/i) || [''])[0];
+  for (const relayOnly of ['_subject', '_template', '_next', '_captcha', '_cc', '_autoresponse']) {
+    check(!new RegExp(`name=["']${relayOnly}["']`).test(formBody), `contact.html: the FormSubmit-only field ${relayOnly} is still in the form`);
   }
-  const meetings = fs.readFileSync(path.join(REPO, 'meetings.html'), 'utf8');
-  const csp = (meetings.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
-  check(/connect-src[^;]*https:\/\/formsubmit\.co/.test(csp), 'meetings.html: CSP connect-src must allow https://formsubmit.co (the RSVP relay)');
+  check(/name=["']_honey["']/.test(formBody), 'contact.html: the _honey spam trap must stay');
+  check(/We keep your message for up to 90 days/.test(contact), 'contact.html: the privacy line ("We keep your message for up to 90 days...") is missing');
+  check(/<noscript>[\s\S]*?mailto:[\s\S]*?<\/noscript>/.test(contact), 'contact.html: the <noscript> line telling visitors to email the club is missing');
+  check(/\bid=["']not-sent["']/.test(contact), 'contact.html: the #not-sent notice (no-JavaScript posts) is missing');
+
+  const relaySrc = read('js/config/form-relay.js');
+  check(/contact: '\/api\/contact'/.test(relaySrc) && /rsvp: '\/api\/rsvp'/.test(relaySrc),
+    'js/config/form-relay.js: FORM_ENDPOINTS must be the same-origin /api/contact and /api/rsvp');
+
+  // Turnstile: the page's site key is the Worker's (wrangler.jsonc vars).
+  const pageKey = (read('js/modules/turnstile.js').match(/export const TURNSTILE_SITE_KEY = '([^']+)'/) || [])[1];
+  const workerKey = (read('wrangler.jsonc').match(/"TURNSTILE_SITE_KEY":\s*"([^"]+)"/) || [])[1];
+  check(Boolean(pageKey) && pageKey === workerKey, `js/modules/turnstile.js site key ${pageKey} must equal wrangler.jsonc's TURNSTILE_SITE_KEY ${workerKey}`);
+
+  // Both pages that host a form: no relay in the CSP, Turnstile allowed.
+  for (const page of ['contact.html', 'meetings.html']) {
+    const csp = cspOf(read(page));
+    check(!/formsubmit/i.test(csp), `${page}: the CSP still allows formsubmit.co`);
+    check(directive(csp, 'script-src').includes(CF), `${page}: CSP script-src must allow ${CF} (Turnstile)`);
+    check(directive(csp, 'frame-src').includes(CF), `${page}: CSP frame-src must allow ${CF} (Turnstile)`);
+    check(directive(csp, 'connect-src').join(' ') === "'self'", `${page}: CSP connect-src must be 'self' only (got ${directive(csp, 'connect-src').join(' ')})`);
+    check(directive(csp, 'form-action').join(' ') === "'self'", `${page}: CSP form-action must be 'self' only (got ${directive(csp, 'form-action').join(' ')})`);
+  }
+
+  if (fs.existsSync(SITE)) {
+    // No deployed text file posts to (or names) the old relay.
+    const TEXT = /\.(html|js|mjs|json|css|xml|txt|webmanifest|svg|map)$/i;
+    const relayLeft = walk(SITE).filter((f) => TEXT.test(f) && fs.readFileSync(f, 'utf8').includes('formsubmit.co/'));
+    check(relayLeft.length === 0, `"formsubmit.co/" is still deployed in: ${relayLeft.map((f) => path.relative(SITE, f)).join(', ')}`);
+
+    // The RSVP dialog is built by the meetings bundle: it must post to
+    // /api/rsvp and carry its own privacy line.
+    const bundle = path.join(SITE, 'dist/js/meetings.min.js');
+    const meetingsJs = fs.existsSync(bundle) ? fs.readFileSync(bundle, 'utf8') : '';
+    check(meetingsJs.includes('/api/rsvp'), '_site/dist/js/meetings.min.js: the RSVP must post to /api/rsvp');
+    check(meetingsJs.includes('We keep your reply for up to 90 days'), '_site/dist/js/meetings.min.js: the RSVP privacy line ("We keep your reply for up to 90 days...") is missing');
+    const deployedContact = path.join(SITE, 'contact.html');
+    check(fs.existsSync(deployedContact) && fs.readFileSync(deployedContact, 'utf8').includes('We keep your message for up to 90 days'),
+      '_site/contact.html: the privacy line is missing');
+  }
 }
 
 // Reminders: every deployed .ics event that is not cancelled carries the two

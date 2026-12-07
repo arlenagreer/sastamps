@@ -2654,6 +2654,23 @@ tr:hover {
     color: #8e2b20;
 }
 
+.rsvp-turnstile:not(:empty) {
+    margin-top: var(--space-sm);
+}
+
+/* Shown by js/modules/turnstile.js while Cloudflare asks for the check. */
+.turnstile-hint {
+    margin: 0.25rem 0 var(--space-sm);
+    font-weight: 600;
+    text-align: center;
+}
+
+.rsvp-privacy {
+    margin: var(--space-sm) 0 0;
+    font-size: 0.85rem;
+    color: #555;
+}
+
 /* ===== CALENDAR SUBSCRIBE (meetings.html, index.html) ===== */
 .calendar-subscribe {
     margin-top: var(--space-md);

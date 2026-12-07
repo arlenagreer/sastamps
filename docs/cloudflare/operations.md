@@ -132,10 +132,11 @@ Existing announcements stay in D1 and reappear when the switch is turned on agai
 
 ### Release 3: contact form and RSVPs
 
-Ships dark behind `FORMS_ENABLED`. To roll back, open a one-line PR setting it back to
-`"false"` in `wrangler.jsonc` and merge it, or revert the PR that turned it on. The
-endpoints go dark and the pages go back to the FormSubmit relay, which stays
-activated until the owner retires it. After FormSubmit is retired (a Google Task marks
+Shipped dark behind `FORMS_ENABLED`; the page PR (plan Task 17) turned it on and moved
+both pages to `/api/*` together. To roll back, revert that PR: the endpoints go dark and
+the pages go back to the FormSubmit relay, which stays activated until the owner retires
+it. Do not set `FORMS_ENABLED` to `"false"` on its own: the pages would then post to
+endpoints that answer 404, and every message would fail. After FormSubmit is retired (a Google Task marks
 the date), a rollback also needs FormSubmit reactivated.
 
 ### If a deploy itself is bad

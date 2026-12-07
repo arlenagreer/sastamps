@@ -22,12 +22,11 @@ on:
   # without a deploy (the email relay, expired data, the TSDA table).
   schedule:
     - cron: '17 11 * * 1'
+  # Manual runs check the same things. Sending a real contact message is
+  # not offered here: the form needs a Turnstile token, which an automated
+  # browser is likely to be challenged for. A person runs
+  # `node scripts/live-smoke.js --send-contact` from their own machine instead.
   workflow_dispatch:
-    inputs:
-      send_contact:
-        description: 'Also send ONE real "[SAPA live-smoke]" message through the contact form (it reaches the club inbox)'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -86,22 +85,14 @@ jobs:
       run: sleep 90
 
     # Up to 3 attempts, 60 s then 120 s apart, so a slow propagation or a
-    # passing network blip does not raise an alarm. A run that sends a
-    # contact message makes exactly one attempt: a retry would send another.
+    # passing network blip does not raise an alarm. No run sends a message.
     - name: Run the live smoke check
       id: smoke
       shell: bash  # explicit: -o pipefail, so tee cannot hide the checker's exit status
-      env:
-        SEND_CONTACT: ${{ github.event_name == 'workflow_dispatch' && inputs.send_contact }}
-        GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         mkdir -p reports
         args=(--json reports/live-smoke.json)
         attempts=3
-        if [ "$SEND_CONTACT" = "true" ]; then
-          args+=(--send-contact)
-          attempts=1
-        fi
         status=1
         for attempt in $(seq 1 "$attempts"); do
           echo "::group::Attempt $attempt of $attempts"

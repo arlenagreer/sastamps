@@ -17,6 +17,22 @@ test('validateEmail', () => {
   }
 });
 
+// Review fix: the page must refuse exactly what the handler refuses
+// (worker/src/forms/validate.js isBareEmail), or a visitor gets a generic
+// failure for an address the page called valid.
+const { isBareEmail } = await import('../worker/src/forms/validate.js');
+test('validateEmail is the handler\'s rule: printable ASCII, one bare address', () => {
+  const corpus = ['a@b.co', 'first.last+tag@example.org', 'a,b@c.co', 'a;b@c.co', '"a"@b.co', 'a<b>@c.co', 'a(b)@c.co',
+    'a\\b@c.co', 'a:b@c.co', 'ä@b.co', 'a@bü.co', 'a@b..co', 'a@-b.co', 'a@b-.co', 'a@b.c_o', 'Bob <bob@example.org>',
+    'a@b.co, c@d.co', `${'a'.repeat(195)}@b.co`, 'a\tb@c.co', 'a@b.co\n', 'x@[127.0.0.1]', "o'brien@example.org"];
+  for (const e of corpus) {
+    assert.equal(validateEmail(e), isBareEmail(e), e);
+  }
+  for (const e of ['a,b@c.co', 'ä@b.co', 'a@b..co', 'Bob <bob@example.org>', `${'a'.repeat(196)}@b.co`]) {
+    assert.equal(validateEmail(e), false, e);
+  }
+});
+
 test('isPlausiblePhone: US, international and extensions', () => {
   for (const p of ['210-555-0100', '(210) 555-0100', '210.555.0100', '2105550100', '555-0100',
     '+1 210 555 0123', '+44 20 7946 0958', '+49 (0)30 1234567', '+61 2/9876 5432',

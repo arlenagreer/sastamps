@@ -7,7 +7,7 @@
     <meta name="keywords" content="contact SAPA, San Antonio Philatelic Association contact, stamp club contact, philately contact, San Antonio stamp collectors">
 
     <!-- Security Headers -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://maps.gstatic.com https://maps.googleapis.com https://*.ggpht.com; connect-src 'self' https://formsubmit.co; frame-src 'self' https://www.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; upgrade-insecure-requests;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://maps.gstatic.com https://maps.googleapis.com https://*.ggpht.com; connect-src 'self'; frame-src 'self' https://www.google.com https://*.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <!-- Clickjacking: a best-effort, script-based guard, not real protection.
          The real fix is an X-Frame-Options or CSP frame-ancestors RESPONSE
@@ -79,10 +79,17 @@
     <link rel="stylesheet" href="css/font-loading.min.css">
     <script src="dist/js/font-loading.min.js"></script>
     <style>
-        /* No-JS confirmation after the relay redirects back to #sent. */
+        /* No-JS outcomes: the form handler redirects a post without JavaScript
+           to #not-sent (it needs Turnstile, which needs JavaScript), or to #sent. */
         .sent-notice { display: none; max-width: 800px; margin: 2rem auto 0; padding: 1rem 1.25rem;
             border-radius: 8px; background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+        .sent-notice.not-sent { background: #fdf5f5; color: #8e2b20; border-color: #f0c4c0; }
         .sent-notice:target, .sent-notice.is-shown { display: block; }
+        .noscript-notice { max-width: 800px; margin: 0 auto 1.5rem; padding: 1rem 1.25rem; border-radius: 8px;
+            background: #fff8e1; color: #5d4037; border: 1px solid #ffe082; }
+        .form-privacy { margin: 1rem 0 0; font-size: 0.9rem; color: #555; text-align: center; }
+        .form-turnstile:empty { display: none; }
+        .form-turnstile { display: flex; justify-content: center; margin-bottom: 1rem; }
     </style>
 </head>
 <body>
@@ -178,42 +185,43 @@
 
                 <div class="card" style="max-width: 800px; margin: 2rem auto 0;">
                     <div class="card-content">
-                        <!-- Messages are delivered by the FormSubmit relay (GitHub Pages
-                             cannot run server code). The form's action is the ONLY place
-                             the recipient is set: contact.js posts to the relay's AJAX
-                             form of this same URL. Without JavaScript the browser posts
-                             here directly (its own required/email checks apply), and the
-                             relay redirects back to #sent, which shows the notice below. -->
+                        <!-- Messages go to the site's own form handler (/api/contact, the
+                             Cloudflare Worker), which stores and emails them; the recipient
+                             is a Worker secret and is named nowhere in the site. contact.js
+                             posts with a Cloudflare Turnstile token. Without JavaScript there
+                             is no token, so the handler refuses the post (owner decision 6)
+                             and redirects to #not-sent, which shows the notice below; the
+                             <noscript> line says the same before anyone types. -->
+                        <noscript>
+                            <p class="noscript-notice">This form needs JavaScript. Please email the club at <a href="mailto:loz33@hotmail.com">loz33@hotmail.com</a>.</p>
+                        </noscript>
                         <div id="sent" class="sent-notice" role="status">
                             <i class="fas fa-check-circle"></i> Thank you! Your message has been sent. We'll get back to you soon.
                         </div>
-                        <form id="contact-form" action="https://formsubmit.co/arlenagreer@gmail.com" method="POST">
-                            <input type="hidden" name="_subject" value="SAPA website contact form">
-                            <input type="hidden" name="_template" value="table">
-                            <input type="hidden" name="_next" value="https://www.sastamps.org/contact.html#sent">
-                            <!-- No captcha: the relay's captcha page needs JavaScript, which
-                                 would strand exactly the no-JS visitors this path serves. -->
-                            <input type="hidden" name="_captcha" value="false">
+                        <div id="not-sent" class="sent-notice not-sent" role="status">
+                            <i class="fas fa-exclamation-circle"></i> Your message was not sent. Please email the club at <a href="mailto:loz33@hotmail.com">loz33@hotmail.com</a>.
+                        </div>
+                        <form id="contact-form" action="/api/contact" method="POST">
                             <!-- Spam trap: people never see or fill this; bots that do are dropped. -->
                             <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
 
                             <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
                                 <div class="form-group">
                                     <label for="name" class="form-label">Full Name <span style="color: var(--danger);">*</span></label>
-                                    <input type="text" id="name" name="name" class="form-control" autocomplete="name" required>
+                                    <input type="text" id="name" name="name" class="form-control" autocomplete="name" maxlength="100" required>
                                     <div class="error-message" id="name-error"></div>
                                 </div>
 
                                 <div class="form-group">
                                     <label for="email" class="form-label">Email Address <span style="color: var(--danger);">*</span></label>
-                                    <input type="email" id="email" name="email" class="form-control" autocomplete="email" required>
+                                    <input type="email" id="email" name="email" class="form-control" autocomplete="email" maxlength="200" required>
                                     <div class="error-message" id="email-error"></div>
                                 </div>
                             </div>
 
                             <div class="form-group" style="margin-bottom: 1rem;">
                                 <label for="phone" class="form-label">Phone Number (Optional)</label>
-                                <input type="tel" id="phone" name="phone" class="form-control" autocomplete="tel" placeholder="(210) 555-0123">
+                                <input type="tel" id="phone" name="phone" class="form-control" autocomplete="tel" maxlength="30" placeholder="(210) 555-0123">
                                 <div class="error-message" id="phone-error"></div>
                             </div>
 
@@ -238,6 +246,9 @@
                                 <div class="error-message" id="message-error"></div>
                             </div>
 
+                            <!-- Cloudflare Turnstile (js/modules/turnstile.js); shows only if it needs the visitor. -->
+                            <div class="form-turnstile" id="contact-turnstile"></div>
+
                             <div class="form-group text-center">
                                 <button type="submit" class="btn btn-primary" id="submit-btn">
                                     <i class="fas fa-paper-plane"></i> Send Message
@@ -249,6 +260,7 @@
 
                             <div class="form-message" id="form-message"></div>
                         </form>
+                        <p class="form-privacy">We keep your message for up to 90 days so it can't get lost, then delete it.</p>
                     </div>
                 </div>
             </div>

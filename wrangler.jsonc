@@ -54,7 +54,7 @@
   "vars": {
     "ANNOUNCEMENTS_ENABLED": "false",
     "ENVIRONMENT": "production",
-    "FORMS_ENABLED": "false",
+    "FORMS_ENABLED": "true",
     "HOME_INJECTION": "false",
     "SITE_ORIGIN": "https://www.sastamps.org",
     // Public by design (it is sent to every browser). The widget's allowed

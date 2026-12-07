@@ -49,9 +49,9 @@ This is an inventory only: nothing here was fixed, and no form was submitted.
 - **M-15** (finding): Instruction text "Click the calendar-plus icons above for individual meetings"
 - **M-16** (verify): Google Maps iframe (maps.google.com ... output=embed)
 - **MB-01** (suspect): "Download Membership Application" (downloads/SAPA_membership_application.pdf, 2.2 MB)
-- **C-01** (verify): Contact form, JS path (fetch POST to the FormSubmit AJAX endpoint for the form action address)
-- **C-02** (verify): Contact form, no-JS path (native POST, _next -&gt; contact.html#sent)
-- **C-03** (verify): Relay refusal path (FormSubmit success:"false", e.g. activation pending)
+- **C-01** (verify): Contact form, JS path (fetch POST to the site's own /api/contact, with a Turnstile token)
+- **C-02** (verify): Contact form, no-JS path (native POST to /api/contact, refused without Turnstile -&gt; contact.html#not-sent)
+- **C-03** (verify): Handler refusal path (success:"false", e.g. Turnstile could not load) shows the club address
 - **S-01** (verify): Search box (#searchInput) + Enter + search button (inline performSearch; lunr 2.3.9 from unpkg with SRI; dist/data/search-index.json 298 KB + search-documents.json, 94 docs)
 - **S-03** (finding): Result links (doc.url: /newsletter.html#2026-Q4, /meetings.html#2026-10-09, /resources.html#&lt;id&gt;, /glossary.html#&lt;id&gt;)
 
@@ -91,7 +91,7 @@ This is an inventory only: nothing here was fixed, and no form was submitted.
 | H-08 | "Read Latest Issue" button -&gt; Q4 2026 PDF | Read the newest newsletter. | Opens the Q4 2026 PDF. | NR | medium | verify | crawl: 200 |
 | H-09 | "Subscribe Today" card: "Join SAPA" -&gt; membership.html | Get the newsletter by joining. | Loads membership.html. | NR PM | low | verify | index.html |
 | H-10 | "Subscribe Today" card: "Learn More" -&gt; newsletter.html#subscribe | Learn how to subscribe to PHILATEX. | Lands on subscription information. FAILS: newsletter.html has no #subscribe target and no subscription mechanism or instructions exist anywhere on the site. | NR PM | medium | finding | grep id="subscribe" *.html = none |
-| H-11 | Newsletter editor mailto:`jsdurham4@gmail.com` | Contact the newsletter editor. | Opens a draft to the editor; a test message gets a reply (mailbox is live; Jim Durham is still editor). | NR CC | medium | verify | index.html; newsletter.html; archive.html |
+| H-11 | Newsletter editor mailto link (the editor's address as shown on the page) | Contact the newsletter editor. | Opens a draft to the editor; a test message gets a reply (mailbox is live; Jim Durham is still editor). | NR CC | medium | verify | index.html; newsletter.html; archive.html |
 | H-12 | "Club News & Announcements" cards (Oct 9 program, Blue-Chip auction, ...) | Know what is coming up. | Dates, times and rules match meetings.json and the PDF; nothing in the past is presented as upcoming. | CM PM DL | medium | verify | index.html announcements section |
 | H-13 | CTA cards: "Join SAPA Today", "Meeting Schedule" (#meeting-schedule), "Get in Touch", "Read PHILATEX" | Take the next step. | Each loads the right page; "Meeting Schedule" scrolls to the schedule section. | PM | low | verify | index.html |
 
@@ -134,7 +134,7 @@ This is an inventory only: nothing here was fixed, and no form was submitted.
 | N-02 | Current issue "Download PDF" (Q4 2026, new tab) | Read the newest issue. | Opens the Q4 2026 PDF. | NR CM | medium | verify | crawl: 200 |
 | N-03 | "View Archive" -&gt; archive.html | Find older issues. | Loads archive.html. | NR AS | low | verify | newsletter.html |
 | N-04 | "In This Issue" static list | Preview the issue. | Every item appears in the Q4 2026 PDF. | NR | medium | verify | newsletter.html |
-| N-05 | Contributing: mailto editor `jsdurham4@gmail.com` | Submit an article. | Same as H-11. | NR CM | medium | verify | newsletter.html |
+| N-05 | Contributing: mailto link to the newsletter editor | Submit an article. | Same as H-11. | NR CM | medium | verify | newsletter.html |
 | N-06 | Publication details (quarterly, dates, deadlines) | Know when the next issue comes. | Consistent with the issue itself (Q4 2026 announces a bimonthly schedule from January 2027). | NR | low | verify | newsletter.html |
 
 ### archive.html
@@ -195,18 +195,18 @@ This is an inventory only: nothing here was fixed, and no form was submitted.
 
 | ID | Element / feature | User's goal | Outcome check | Personas | Risk | Status | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| C-01 | Contact form, JS path (fetch POST to the FormSubmit AJAX endpoint for the form action address) | Send the club a question and get an answer. | A real submission produces an email in the recipient's inbox within minutes with name, email (as reply-to), phone, topic and message, subject "SAPA website: &lt;topic&gt; (from &lt;name&gt;)"; a reply reaches the sender. The recipient is `arlenagreer@gmail.com` (webmaster), not the club: confirm the club actually learns of each message. | CC PM DL | high | verify | js/pages/contact.js handleFormSubmission; contact.html action |
-| C-02 | Contact form, no-JS path (native POST, _next -&gt; contact.html#sent) | Same, with JavaScript off. | Email arrives as in C-01; visitor returns to the "Thank you" notice; a later reload does not show it again. | CC | high | verify | contact.html hidden fields |
-| C-03 | Relay refusal path (FormSubmit success:"false", e.g. activation pending) | Know when my message did NOT go. | An error message, never the success message, is shown whenever the relay does not confirm. | CC | high | verify | contact.js:243-255 |
+| C-01 | Contact form, JS path (fetch POST to the site's own /api/contact, with a Turnstile token) | Send the club a question and get an answer. | A real submission produces an email in the recipient's inbox within minutes with name, email (as reply-to), phone, topic and message, subject "SAPA website: &lt;topic&gt; (from &lt;name&gt;)"; a reply reaches the sender. The recipient is the Worker's `NOTIFY_TO` secret, named in no page: confirm the club actually learns of each message. | CC PM DL | high | verify | js/pages/contact.js handleFormSubmission; contact.html action |
+| C-02 | Contact form, no-JS path (native POST to /api/contact; refused without Turnstile -&gt; contact.html#not-sent) | Same, with JavaScript off. | The &lt;noscript&gt; line asks the visitor to email the club; a post lands on the "not sent" notice naming the club address, nothing is emailed, and a later reload does not show the notice again. | CC | high | verify | contact.html noscript and #not-sent |
+| C-03 | Handler refusal path (success:"false": Turnstile could not load or failed, a rejected field, the rate limit) | Know when my message did NOT go. | An error message, never the success message, is shown whenever the handler does not confirm; a fixable refusal (400, 413, 429) shows the handler's reason with the club address. | CC | high | verify | contact.js:243-255 |
 | C-04 | Field validation (name &gt;= 2, email, optional phone, topic select, message 10-1000) with inline errors (role=alert) | Fix mistakes before sending. | Real-world inputs pass: +1 210 ..., (210)555-0123, international numbers, short names, apostrophes; errors are announced and clear when fixed. | CC | medium | verify | contact.js validateField; js/utils/helpers.js |
 | C-05 | Character counter under the message | Know how much I can write. | Counts down from 1000 and warns under 50. | CC | low | verify | contact.js initializeCharacterCounter |
 | C-06 | Honeypot field _honey (hidden) | Real people are never treated as spam. | Browser autofill (Chrome, Safari, 1Password) never fills it; a real submission is delivered. | CC | medium | verify | contact.html:198 |
 | C-07 | Slow/failed network: 30 s timeout and "couldn't confirm" message | Know what happened on a bad connection. | On Slow 3G the button shows "Sending..." and is disabled; after 30 s the unconfirmed message appears; no duplicate send on retry within the wait. | CC | medium | verify | contact.js RELAY_TIMEOUT_MS |
 | C-08 | Submit button state (disabled while sending, restored after) | Avoid double sends. | Double-click sends one email. | CC | medium | verify | contact.js |
-| C-09 | "#sent" notice and history.replaceState | See that my no-JS message went. | Shown after relay redirect; a shared/reloaded URL does not claim a send. | CC | low | verify | contact.js:33-40 |
+| C-09 | "#sent" / "#not-sent" notices and history.replaceState | See that my no-JS message went. | Shown after the handler's no-JS redirect; a shared/reloaded URL does not repeat it. | CC | low | verify | contact.js:33-40 |
 | C-10 | mailto:`loz33@hotmail.com` contact link | Email instead of the form. | Same as G-06. | CC | medium | verify | contact.html |
 | C-11 | Google Maps iframe | Find the venue. | Same as M-16. | PM CC | medium | verify | contact.html |
-| C-12 | Relay address visible in page source | n/a | KNOWN: FormSubmit relay address is visible in the source. | CC | low | known | contact.html action |
+| C-12 | No relay or recipient in page source | n/a | The form posts to the same-origin /api/contact; no page names the recipient (scripts/check-site-build.js). | CC | low | verify | contact.html action |
 | C-13 | Anti-framing script (hides page when framed) | Page is not clickjacked. | Page renders normally top-level; when framed it hides and breaks out. | CC | low | verify | contact.html inline script |
 
 ### search.html
@@ -359,7 +359,7 @@ Apply each condition to the pages listed; desktop 1440 is the baseline for every
 | Glossary has only 5 terms | GL-08 |
 | Glossary search clear button may be covered by the suggestions dropdown | GL-03 |
 | Calendar picnic colour #f39c12 on #fef9e7, about 2.08:1 | M-10 (that colour lives in calendar-adapter.js, used only by calendar-component.js, which no page loads; confirm where it shows) |
-| FormSubmit relay address visible in page source | C-12 |
+| Relay address in page source: resolved by the move to /api/contact | C-12 |
 
 ## Dead code: handlers whose target does not exist on any page
 
@@ -387,8 +387,8 @@ Apply each condition to the pages listed; desktop 1440 is the baseline for every
 | fetch dist/data/search-index.json + search-documents.json | search.html inline initializeSearch | S-01 |
 | script `https://unpkg.com/lunr@2.3.9` | search.html | S-01, S-06 |
 | script-injected dist/js/glossary.min.js | glossary.html inline loader | GL-01 |
-| fetch POST `https://formsubmit.co/ajax/`... | contact.js handleFormSubmission | C-01, C-03, C-07 |
-| form POST `https://formsubmit.co/`... (no JS) | contact.html | C-02 |
+| fetch POST `/api/contact` (same-origin Worker) | contact.js handleFormSubmission | C-01, C-03, C-07 |
+| form POST `/api/contact` (no JS) | contact.html | C-02 |
 | fetch POST /api/logs | utils/logger.js logToRemote (all bundles) | G-12 |
 | iframe maps.google.com | meetings.html, contact.html | M-16, C-11 |
 | stylesheets fonts.googleapis.com, cdnjs font-awesome 6.4.0, css/vendor/vanilla-calendar.min.css | all pages / meetings.html | G-08, G-09, M-09 |

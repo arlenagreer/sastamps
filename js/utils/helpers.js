@@ -3,6 +3,7 @@
  * Tree-shakable helper functions
  */
 
+import { isBareEmail } from '../../worker/src/forms/validate.js';
 import { createLogger } from './logger.js';
 import { parseLocalDate } from './dates.js';
 
@@ -49,13 +50,16 @@ export function parseDate(dateString, fallback = new Date()) {
 }
 
 /**
- * Validate email address
+ * Validate an email address with the form handler's own rule
+ * (worker/src/forms/validate.js isBareEmail: one bare address in printable
+ * ASCII, no display name, list, quotes or brackets, at most 200 characters).
+ * Sharing the rule means the page never accepts an address the handler then
+ * refuses. The module is pure (no I/O), so it bundles for the browser.
  * @param {string} email - Email to validate
  * @returns {boolean} Whether email is valid
  */
 export function validateEmail(email) {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+  return isBareEmail(email);
 }
 
 /**

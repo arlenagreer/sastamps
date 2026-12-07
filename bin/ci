@@ -189,6 +189,14 @@ run_section --exit2-not-verified "test:search-page (search.html loads its index 
 # The Blue-Chip lot list journey: homepage banner -> PDF, and banner ->
 # auction page -> PDF, with real clicks. Remove with the auction (Dec 12).
 run_section --exit2-not-verified "test:lot-list-journey (homepage to the Blue-Chip lot list, real clicks)" node scripts/test-lot-list-journey.js
+# The contact form and the meeting RSVP, end to end with real clicks, against
+# the real Worker (wrangler dev --local: a fresh local D1, the localhost
+# Turnstile stub, and wrangler's send_email simulator writing each email to a
+# file). Sent, emailed with the visitor in Reply-To, a fresh Turnstile token per
+# send; and with Turnstile blocked the page still sends and shows the club
+# address (fail closed). Offline: Turnstile's script is a local stand-in.
+run_section --exit2-not-verified "test:contact-journey (contact form -> /api/contact on a local Worker, real clicks)" node scripts/test-forms-journey.js contact
+run_section --exit2-not-verified "test:rsvp-journey (meeting RSVP dialog -> /api/rsvp on a local Worker, real clicks)" node scripts/test-forms-journey.js rsvp
 
 # ── Declared exclusions -- outside this local gate, each with its own reason ──
 #
