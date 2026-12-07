@@ -1,0 +1,11 @@
+-- Release 3: report each unsent submission in the owner's digest only once.
+--
+-- A new migration rather than an edit to 0001, because 0001 is already
+-- applied to both databases (2026-12-06). Release 2's announcements migration
+-- becomes 0003.
+--
+-- digested_at: when the daily cron's digest that listed this row was accepted
+-- (ISO 8601 UTC). NULL while it has not been reported. A row is retried once
+-- (retried = 1, set before the send) and reported once (digested_at), so one
+-- bad row can never be resent or re-reported every day.
+ALTER TABLE submissions ADD COLUMN digested_at TEXT;

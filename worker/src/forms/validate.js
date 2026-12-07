@@ -36,6 +36,10 @@ const MESSAGE_MAX = 5000;
 // have no business in a name, address, phone number or subject either.
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
+// An address goes into the Reply-To header raw, so it must be printable
+// ASCII (no internationalised addresses; they would need SMTPUTF8).
+const PRINTABLE_ASCII = /^[\x21-\x7e]+$/;
+
 const LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?';
 // One bare addr-spec: a local part with no whitespace, comma, semicolon,
 // angle bracket, quote, parenthesis, bracket, backslash, colon or second @,
@@ -47,8 +51,13 @@ const BARE_EMAIL = new RegExp(`^[^\\s@,;<>"'()\\[\\]\\\\:]+@${LABEL}(?:\\.${LABE
  * @returns {boolean}
  */
 export function isBareEmail(value) {
-  return typeof value === 'string' && value.length <= EMAIL_MAX && !CONTROL.test(value) && BARE_EMAIL.test(value);
+  return typeof value === 'string' && value.length <= EMAIL_MAX && PRINTABLE_ASCII.test(value) && BARE_EMAIL.test(value);
 }
+
+// Free text (message, note): CRLF and lone CR become LF, and every other C0
+// control and DEL is removed. Newline and tab stay.
+const STRIP_CONTROLS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
+const freeText = (value) => value.replace(/\r\n?/g, '\n').replace(STRIP_CONTROLS, '').trim();
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -105,7 +114,7 @@ export function validateContact(fields) {
     email: text(fields, 'email'),
     phone: text(fields, 'phone'),
     subject: text(fields, 'subject'),
-    message: text(fields, 'message')
+    message: freeText(text(fields, 'message'))
   };
   const errors = {};
   checkName(clean.name, errors);
@@ -122,15 +131,16 @@ export function validateContact(fields) {
 /**
  * @param {Object<string, string>} fields - the decoded form body
  * @param {Array<{id: string, date: string, title: string, cancelled?: boolean}>} meetings - data/meetings/meetings.json's meetings
+ * @param {string} [today] - "YYYY-MM-DD" in America/Chicago; meetings before it are refused
  * @returns {{ok: boolean, spam: boolean, clean: Object, errors: Object<string, string>}}
  */
-export function validateRsvp(fields, meetings) {
+export function validateRsvp(fields, meetings, today) {
   if (isSpam(fields)) {return SPAM;}
   const errors = {};
   const name = text(fields, 'name');
   const email = text(fields, 'email');
   const guestsRaw = text(fields, 'guests');
-  const note = text(fields, 'note');
+  const note = freeText(text(fields, 'note'));
   const wanted = text(fields, 'meeting');
 
   checkName(name, errors);
@@ -150,6 +160,7 @@ export function validateRsvp(fields, meetings) {
   const meeting = wanted ? list.find((m) => m && (m.id === wanted || meetingLabel(m) === wanted)) : undefined;
   if (!meeting) {errors.meeting = 'That meeting is not on the schedule.';}
   else if (meeting.cancelled) {errors.meeting = 'That meeting is cancelled.';}
+  else if (today && String(meeting.date) < today) {errors.meeting = 'That meeting has already taken place.';}
 
   const clean = {
     name,

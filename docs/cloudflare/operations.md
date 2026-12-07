@@ -172,7 +172,12 @@ npx wrangler secret put IP_SALT           # any long random string, e.g. openssl
 ### Database
 
 Production uses `sastamps-announcements`, staging `sastamps-staging` (ids in
-`wrangler.jsonc`). Apply new migrations by hand before merging code that needs them:
+`wrangler.jsonc`). Apply new migrations by hand before merging code that needs them.
+
+**The daily cron runs even while the forms are switched off** (`FORMS_ENABLED: "false"`),
+so every migration in `worker/migrations/` must be applied to production before the code
+that uses it is deployed. Otherwise the cron fails every night. (0001 was applied to both
+databases on 2026-12-06; 0002 adds `digested_at`.)
 
 ```sh
 npx wrangler d1 migrations apply sastamps-announcements --remote
@@ -181,9 +186,10 @@ npx wrangler d1 migrations apply sastamps-staging --env staging --remote
 
 ### What was not emailed
 
-The daily cron (09:17 UTC) retries each unsent submission once, then emails the owner
-one digest of anything still unsent, with the full text. To list unsent submissions
-yourself:
+The daily cron (09:17 UTC) retries each unsent submission **once** (up to 10 a night,
+oldest first), then emails the owner one digest of anything still unsent, with the full
+text. Each submission is listed in a digest **once** (`digested_at`). If the digest
+itself fails, it is attempted again the next night. To list unsent submissions yourself:
 
 ```sh
 npx wrangler d1 execute sastamps-announcements --remote --command "SELECT id, kind, received_at, email_status, email_error, fields FROM submissions WHERE email_status <> 'sent' ORDER BY id DESC LIMIT 50"

@@ -90,12 +90,16 @@ const rfc5322Date = (date) => date.toUTCString().replace(/GMT$/, '+0000');
 export function buildMime({ to, replyTo, subject, text, date = new Date(), messageId }) {
   const id = messageId || `<${crypto.randomUUID()}@sastamps.org>`;
   const body = String(text ?? '').replace(/\r\n|\r|\n/g, '\r\n');
-  const plain = isAscii(body) && body.split('\r\n').every((line) => line.length <= 998);
+  // 7bit only for printable ASCII, tab and CRLF; any other control (NUL, ESC,
+  // DEL), any 8-bit character or an over-long line means base64.
+  const plain = /^[\x20-\x7e\t\r\n]*$/.test(body) && body.split('\r\n').every((line) => line.length <= 998);
   const headers = [
     `From: "${SENDER.name}" <${SENDER.address}>`,
     `To: ${oneLine(to)}`
   ];
-  if (replyTo) {headers.push(`Reply-To: ${oneLine(replyTo)}`);}
+  // Reply-To is a bare address, so it must be printable ASCII; anything else
+  // is left out rather than sent raw (validation already refuses it).
+  if (replyTo && /^[\x21-\x7e]+$/.test(replyTo)) {headers.push(`Reply-To: ${replyTo}`);}
   headers.push(
     `Subject: ${encodeHeader(subject)}`,
     `Date: ${rfc5322Date(date)}`,

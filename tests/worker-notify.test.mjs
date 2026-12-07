@@ -174,3 +174,18 @@ test('notifyOwner: an onError sink that itself throws is contained', async () =>
   const result = await notifyOwner(fakeEnv({ reject: true }), { subject: 's', text: 't' }, () => { throw new Error('sink broke'); }, { EmailMessage: FakeEmailMessage });
   assert.equal(result.ok, false);
 });
+
+test('buildMime: control characters (NUL, ESC) in an ASCII body force base64', () => {
+  for (const text of ['a\u0000b', 'esc\u001b[31m', 'bell\u0007', 'del\u007f']) {
+    const raw = buildMime({ to: 'owner@example.com', subject: 's', text });
+    assert.match(headersOf(raw), /^Content-Transfer-Encoding: base64$/m, JSON.stringify(text));
+    assert.equal(Buffer.from(bodyOf(raw).replace(/\r\n/g, ''), 'base64').toString('utf8'), text);
+  }
+  // tabs stay 7bit
+  assert.match(headersOf(buildMime({ to: 'owner@example.com', subject: 's', text: 'a\tb' })), /^Content-Transfer-Encoding: 7bit$/m);
+});
+
+test('buildMime: a non-ASCII Reply-To is left out rather than sent raw', () => {
+  const raw = buildMime({ to: 'owner@example.com', replyTo: 'josé@example.org', subject: 's', text: 't' });
+  assert.doesNotMatch(headersOf(raw), /^Reply-To:/m);
+});

@@ -39,6 +39,25 @@ export async function hashIp(ip, salt) {
 }
 
 /**
+ * The client a post counts against. IPv6 hosts usually hold a whole /64, so
+ * one client could rotate through addresses: count per /64 prefix. IPv4 (and
+ * IPv4-mapped IPv6) counts per address.
+ * @param {string} ip
+ * @returns {string}
+ */
+export function rateKey(ip) {
+  const addr = String(ip).trim().toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  if (!addr.includes(':')) {return addr;}
+  const mapped = addr.match(/^(?:0{0,4}:){0,5}:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) {return mapped[1];}
+  const [head, tail] = addr.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+}
+
+/**
  * Count this post against the client's fixed 10-minute window in D1 and say
  * whether it is within RATE_LIMIT. (The Workers Rate Limiting binding only
  * counts over 10 or 60 seconds, so it cannot express this.)
@@ -49,7 +68,7 @@ export async function hashIp(ip, salt) {
  */
 export async function checkRate(env, ip, now = Date.now()) {
   if (!env.IP_SALT) {throw new Error('IP_SALT is not set');}
-  const ipHash = await hashIp(ip || 'unknown', env.IP_SALT);
+  const ipHash = await hashIp(rateKey(ip || 'unknown'), env.IP_SALT);
   const windowStart = Math.floor(now / RATE_WINDOW_MS) * RATE_WINDOW_MS;
   const count = await env.DB.prepare(
     'INSERT INTO rate_hits (ip_hash, window_start, count) VALUES (?, ?, 1) ' +
@@ -73,10 +92,12 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
  * @param {string} ip - the client IP (sent as remoteip)
  * @param {string} secret - TURNSTILE_SECRET
  * @param {typeof fetch} [fetchImpl]
- * @param {{env?: Object, hostname?: string, timeoutMs?: number}} [options]
+ * @param {{env?: Object, hostname?: string, expectedHostname?: string, timeoutMs?: number}} [options]
+ *   expectedHostname: the site's own host. Production and staging share one
+ *   widget (one site key), so a token solved on staging must not pass here.
  * @returns {Promise<{ok: boolean, verdict?: string, reason?: string}>}
  */
-export async function verifyTurnstile(token, ip, secret, fetchImpl = fetch, { env = {}, hostname = '', timeoutMs = SITEVERIFY_TIMEOUT_MS } = {}) {
+export async function verifyTurnstile(token, ip, secret, fetchImpl = fetch, { env = {}, hostname = '', expectedHostname = '', timeoutMs = SITEVERIFY_TIMEOUT_MS } = {}) {
   if (env.ENVIRONMENT === 'dev' && LOCAL_HOSTS.has(hostname) && ['pass', 'fail'].includes(env.TURNSTILE_TEST)) {
     return env.TURNSTILE_TEST === 'pass' ? { ok: true, verdict: 'stub-pass' } : { ok: false, reason: 'stub-fail' };
   }
@@ -96,7 +117,12 @@ export async function verifyTurnstile(token, ip, secret, fetchImpl = fetch, { en
     } catch {
       return { ok: false, reason: `unreadable siteverify reply (HTTP ${res.status})` };
     }
-    if (outcome && outcome.success === true) {return { ok: true, verdict: 'pass' };}
+    if (outcome && outcome.success === true) {
+      if (expectedHostname && outcome.hostname !== expectedHostname) {
+        return { ok: false, reason: `hostname mismatch: ${String(outcome.hostname).slice(0, 100)}` };
+      }
+      return { ok: true, verdict: 'pass' };
+    }
     const codes = outcome && Array.isArray(outcome['error-codes']) ? outcome['error-codes'].join(',') : '';
     return { ok: false, reason: `rejected${codes ? `: ${codes}` : ''}` };
   } catch (error) {

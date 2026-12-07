@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './lib/fake-d1.mjs';
-import { handleForm, runDaily, buildFormNotice, readBodyBounded, MAX_BODY, RETENTION_DAYS } from '../worker/src/forms/handler.js';
+import { handleForm, runDaily, buildFormNotice, readBodyBounded, MAX_BODY, RETENTION_DAYS, CANDIDATE_LIMIT } from '../worker/src/forms/handler.js';
 import worker from '../worker/src/index.js';
 
 const SITE = 'https://www.sastamps.org';
@@ -57,7 +57,7 @@ function setup({ env: over = {}, sendFails = () => false, siteverify = true, now
     async fetch(url, init) {
       siteverifyCalls.push(String(url));
       const token = new URLSearchParams(await new Response(init.body).text()).get('response');
-      return new Response(JSON.stringify({ success: siteverify && token === 'good-token' }));
+      return new Response(JSON.stringify({ success: siteverify && token === 'good-token', hostname: new URL(over.SITE_ORIGIN || SITE).hostname }));
     }
   };
   return { env, deps, sent, siteverifyCalls };
@@ -384,8 +384,8 @@ function seed(t, rows) {
   const ids = {};
   for (const [key, r] of Object.entries(rows)) {
     const fields = JSON.stringify({ name: key, email: `${key}@example.org`, phone: '', subject: 'Other', message: `message ${key}` });
-    const info = t.env.DB.db.prepare('INSERT INTO submissions (kind, received_at, fields, turnstile, email_status, email_error, retried) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run('contact', r.at, fields, 'pass', r.status, r.error ?? null, r.retried ?? 0);
+    const info = t.env.DB.db.prepare('INSERT INTO submissions (kind, received_at, fields, turnstile, email_status, email_error, retried, digested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run('contact', r.at, fields, 'pass', r.status, r.error ?? null, r.retried ?? 0, r.digested ?? null);
     ids[key] = Number(info.lastInsertRowid);
   }
   return ids;
@@ -404,7 +404,7 @@ test('the cron retries once, sends the digest, and deletes only expired rows', a
     stillfails: { at: iso(NOW - DAY), status: 'failed', error: 'x' },
     stuck: { at: iso(NOW - 2 * 60 * 60 * 1000), status: 'pending' },
     fresh: { at: iso(NOW - 60 * 1000), status: 'pending' },
-    reported: { at: iso(NOW - 2 * DAY), status: 'failed', retried: 1 }
+    reported: { at: iso(NOW - 2 * DAY), status: 'failed', retried: 1, digested: iso(NOW - DAY) }
   });
   t.env.DB.db.prepare('INSERT INTO rate_hits (ip_hash, window_start, count) VALUES (?, ?, ?)').run('old', NOW - DAY - 1, 3);
   t.env.DB.db.prepare('INSERT INTO rate_hits (ip_hash, window_start, count) VALUES (?, ?, ?)').run('new', NOW - 60 * 1000, 1);
@@ -430,6 +430,8 @@ test('the cron retries once, sends the digest, and deletes only expired rows', a
   assert.equal(rows[ids.fresh].email_status, 'pending', 'a fresh pending row is left alone');
   assert.equal(rows[ids.fresh].retried, 0);
   assert.equal(rows[ids.reported].retried, 1, 'an already-retried row is not retried again');
+  assert.equal(rows[ids.stillfails].digested_at, iso(NOW), 'reported once: digested_at recorded');
+  assert.equal(rows[ids.reported].digested_at, iso(NOW - DAY), 'an already-reported row is not reported again');
 
   // one digest, listing only what is still unsent from this run
   const digests = t.sent.filter((m) => /not emailed/.test(header(m.raw, 'Subject') || ''));
@@ -450,10 +452,114 @@ test('the cron with nothing unsent sends no digest', async () => {
   assert.equal(summary.digest, false);
 });
 
-test('if the digest itself fails, the rows are left to retry and report tomorrow', async () => {
-  const t = setup({ sendFails: () => true });
+// D1 that throws for statements whose SQL matches `pattern`.
+function faulty(db, pattern) {
+  const broken = (sql) => {
+    const fail = async () => { throw new Error(`D1 down: ${sql.slice(0, 30)}`); };
+    const stmt = { sql, bind: () => stmt, first: fail, all: fail, run: fail };
+    return stmt;
+  };
+  return { ...db, prepare: (sql) => (pattern.test(sql) ? broken(sql) : db.prepare(sql)), batch: db.batch };
+}
+
+const sendsTo = (t, name) => t.sent.filter((m) => new RegExp(`^Subject: .*from ${name}\\)`, 'm').test(m.raw.split('\r\n\r\n')[0])).length;
+
+test('if the digest itself fails, nothing is retried again; the digest is attempted again tomorrow', async () => {
+  let digestUp = false;
+  const t = setup({ sendFails: (m) => /^Subject: .*from a\)/m.test(m.raw.split('\r\n\r\n')[0]) || (!digestUp && /not emailed/.test(m.raw)) });
   const ids = seed(t, { a: { at: iso(NOW - DAY), status: 'failed', error: 'x' } });
+  const first = await runDaily(t.env, t.deps);
+  assert.equal(first.digest, false);
+  let row = byId(t)[ids.a];
+  assert.equal(row.retried, 1, 'never reset: one poison row cannot be retried daily');
+  assert.equal(row.digested_at, null);
+  // next day: no second retry, but the digest goes out
+  digestUp = true;
+  const next = setup({ now: NOW + DAY });
+  t.deps.now = next.deps.now;
+  const second = await runDaily(t.env, t.deps);
+  assert.equal(second.retried, 0);
+  assert.equal(second.digest, true);
+  row = byId(t)[ids.a];
+  assert.equal(row.digested_at, iso(NOW + DAY));
+  // the day after: nothing at all
+  t.deps.now = () => NOW + 2 * DAY;
+  const before = t.sent.length;
+  const third = await runDaily(t.env, t.deps);
+  assert.equal(third.digest, false);
+  assert.equal(t.sent.length, before);
+});
+
+test('the cron retries at most CANDIDATE_LIMIT rows a run, oldest first; the rest wait', async () => {
+  assert.ok(CANDIDATE_LIMIT <= 10);
+  const t = setup();
+  const rows = {};
+  for (let i = 0; i < CANDIDATE_LIMIT + 5; i++) {rows[`r${i}`] = { at: iso(NOW - DAY), status: 'failed', error: 'x' };}
+  seed(t, rows);
   const summary = await runDaily(t.env, t.deps);
-  assert.equal(summary.digest, false);
-  assert.equal(byId(t)[ids.a].retried, 0);
+  assert.equal(summary.retried, CANDIDATE_LIMIT);
+  const all = t.env.DB.rows('submissions');
+  assert.equal(all.filter((r) => r.retried === 1).length, CANDIDATE_LIMIT);
+  assert.equal(all.filter((r) => r.retried === 0).length, 5);
+  assert.equal(all.filter((r) => r.retried === 0)[0].id, CANDIDATE_LIMIT + 1, 'the newest wait');
+});
+
+test('the cron stays well under D1\'s 50 statements per invocation', async () => {
+  const t = setup({ sendFails: () => true });
+  const rows = {};
+  for (let i = 0; i < 40; i++) {rows[`r${i}`] = { at: iso(NOW - DAY), status: 'failed', error: 'x' };}
+  seed(t, rows);
+  t.env.DB.calls.length = 0;
+  await runDaily(t.env, t.deps);
+  assert.ok(t.env.DB.calls.length <= 25, `${t.env.DB.calls.length} statements`);
+});
+
+test('a failing status update does not cause a resend the next day', async () => {
+  const t = setup();
+  const ids = seed(t, { a: { at: iso(NOW - DAY), status: 'failed', error: 'x' } });
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /^UPDATE submissions SET email_status/);
+  await runDaily(t.env, t.deps);
+  assert.equal(sendsTo(t, 'a'), 1);
+  assert.equal(byId({ env: { DB: db } })[ids.a].retried, 1, 'marked before sending');
+  t.env.DB = db;
+  t.deps.now = () => NOW + DAY;
+  await runDaily(t.env, t.deps);
+  assert.equal(sendsTo(t, 'a'), 1, 'not sent again');
+});
+
+test('retention still runs when the send phase throws', async () => {
+  const t = setup();
+  const ids = seed(t, { expired: { at: iso(NOW - (RETENTION_DAYS + 1) * DAY), status: 'sent' } });
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /^SELECT id, kind/);
+  await runDaily(t.env, t.deps);
+  assert.equal(byId({ env: { DB: db } })[ids.expired], undefined, 'expired row deleted');
+});
+
+test('if the post-send "sent" update throws, the visitor still gets success', async () => {
+  const t = setup();
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /^UPDATE submissions SET email_status = \?, email_error = \? WHERE id/);
+  const res = await contact(t);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { success: 'true' });
+  assert.equal(t.sent.length, 1);
+});
+
+test('an RSVP for a meeting before today (Chicago) is refused', async () => {
+  const t = setup({ now: Date.UTC(2027, 0, 9, 18, 0) }); // Jan 9 in Chicago, after the Jan 8 meeting
+  const res = await rsvp(t);
+  assert.equal(res.status, 400);
+  // 23:30 on Jan 8 in Chicago (05:30 UTC Jan 9) is still the meeting day
+  const sameDay = setup({ now: Date.UTC(2027, 0, 9, 5, 30) });
+  assert.equal((await rsvp(sameDay)).status, 200);
+});
+
+test('a Turnstile token issued for another hostname (staging) is refused in production', async () => {
+  const t = setup();
+  t.deps.fetch = async () => new Response(JSON.stringify({ success: true, hostname: 'sastamps-site-staging.san-antonio-philatelic-association.workers.dev' }));
+  const res = await contact(t);
+  assert.equal(res.status, 403);
+  assert.equal(inserts(t), 0);
 });
