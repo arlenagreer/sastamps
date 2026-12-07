@@ -504,14 +504,16 @@ test('the cron retries at most CANDIDATE_LIMIT rows a run, oldest first; the res
   assert.equal(all.filter((r) => r.retried === 0)[0].id, CANDIDATE_LIMIT + 1, 'the newest wait');
 });
 
-test('the cron stays well under D1\'s 50 statements per invocation', async () => {
-  const t = setup({ sendFails: () => true });
+test('the cron uses exactly 18 D1 statements at most (Free allows 50)', async () => {
+  // every retry fails, the digest is accepted: the most a run can do
+  const t = setup({ sendFails: (m) => /^Subject: .*from r\d+\)/m.test(m.raw.split('\r\n\r\n')[0]) });
   const rows = {};
   for (let i = 0; i < 40; i++) {rows[`r${i}`] = { at: iso(NOW - DAY), status: 'failed', error: 'x' };}
   seed(t, rows);
   t.env.DB.calls.length = 0;
-  await runDaily(t.env, t.deps);
-  assert.ok(t.env.DB.calls.length <= 25, `${t.env.DB.calls.length} statements`);
+  const summary = await runDaily(t.env, t.deps);
+  assert.equal(summary.digest, true);
+  assert.equal(t.env.DB.calls.length, 18, t.env.DB.calls.join('\n'));
 });
 
 test('a failing status update does not cause a resend the next day', async () => {
@@ -562,4 +564,67 @@ test('a Turnstile token issued for another hostname (staging) is refused in prod
   const res = await contact(t);
   assert.equal(res.status, 403);
   assert.equal(inserts(t), 0);
+});
+
+const digestOf = (t) => t.sent.find((m) => /not emailed/.test(header(m.raw, 'Subject') || ''));
+const decodedBody = (m) => {
+  const [head, body] = [m.raw.split('\r\n\r\n')[0], m.raw.slice(m.raw.indexOf('\r\n\r\n') + 4)];
+  return /base64/.test(head) ? Buffer.from(body.replace(/\r\n/g, ''), 'base64').toString('utf8') : body;
+};
+
+test('a backlog beyond tonight\'s retries is stated in the digest', async () => {
+  const t = setup({ sendFails: (m) => /^Subject: .*from r\d+\)/m.test(m.raw.split('\r\n\r\n')[0]) });
+  const rows = {};
+  for (let i = 0; i < CANDIDATE_LIMIT + 5; i++) {rows[`r${i}`] = { at: iso(NOW - DAY), status: 'failed', error: 'x' };}
+  seed(t, rows);
+  await runDaily(t.env, t.deps);
+  assert.match(decodedBody(digestOf(t)), /5 more unsent messages are waiting and will be retried on later nights/);
+  assert.match(decodedBody(digestOf(t)), /may already have arrived/);
+});
+
+test('a digest goes out for a waiting backlog even when nothing was retried tonight', async () => {
+  const t = setup();
+  seed(t, { a: { at: iso(NOW - DAY), status: 'failed' }, b: { at: iso(NOW - DAY), status: 'skipped' }, c: { at: iso(NOW - DAY), status: 'failed' } });
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /^SELECT id, kind, received_at, fields FROM/); // tonight's retry phase fails
+  const summary = await runDaily(t.env, t.deps);
+  assert.equal(summary.retried, 0);
+  assert.equal(summary.digest, true);
+  assert.match(decodedBody(digestOf(t)), /3 more unsent messages are waiting and will be retried on later nights/);
+});
+
+test('retention never deletes a row that was neither sent nor reported', async () => {
+  const t = setup({ sendFails: () => true }); // the digest fails, so "lost" stays unreported
+  const old = iso(NOW - (RETENTION_DAYS + 1) * DAY);
+  const ids = seed(t, {
+    lost: { at: old, status: 'failed', retried: 1 },
+    reportedOld: { at: old, status: 'failed', retried: 1, digested: old },
+    sentOld: { at: old, status: 'sent' }
+  });
+  await runDaily(t.env, t.deps);
+  const rows = byId(t);
+  assert.ok(rows[ids.lost], 'kept until it is reported');
+  assert.equal(rows[ids.lost].digested_at, null);
+  assert.equal(rows[ids.reportedOld], undefined);
+  assert.equal(rows[ids.sentOld], undefined);
+});
+
+test('digest accepted but the digested_at update throws: retention still runs', async () => {
+  const t = setup({ sendFails: (m) => /^Subject: .*from a\)/m.test(m.raw.split('\r\n\r\n')[0]) });
+  const ids = seed(t, { a: { at: iso(NOW - DAY), status: 'failed' }, expired: { at: iso(NOW - (RETENTION_DAYS + 1) * DAY), status: 'sent' } });
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /^UPDATE submissions SET digested_at/);
+  const summary = await runDaily(t.env, t.deps);
+  assert.ok(digestOf(t), 'digest sent');
+  assert.equal(summary.deleted, 1);
+  assert.equal(byId({ env: { DB: db } })[ids.expired], undefined);
+});
+
+test('a digest-phase throw leaves retention running', async () => {
+  const t = setup();
+  const ids = seed(t, { expired: { at: iso(NOW - (RETENTION_DAYS + 1) * DAY), status: 'sent' } });
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /email_status, email_error FROM submissions/);
+  await runDaily(t.env, t.deps);
+  assert.equal(byId({ env: { DB: db } })[ids.expired], undefined);
 });

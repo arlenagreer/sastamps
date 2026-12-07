@@ -37,8 +37,9 @@ const STUCK_PENDING_MS = 60 * 60 * 1000;
 // Rows the cron retries per run, oldest first; the rest wait for the next
 // run. D1 Free allows 50 queries per invocation. A run uses at most:
 //   1 select candidates + 1 mark them retried + CANDIDATE_LIMIT status updates
-//   + 1 select the digest + 1 mark it digested + 3 retention deletes
-//   = 7 + CANDIDATE_LIMIT = 17, well under 50.
+//   + 1 select the digest + 1 count the backlog still waiting
+//   + 1 mark the digest's rows + 3 retention deletes
+//   = 8 + CANDIDATE_LIMIT = 18, well under 50.
 export const CANDIDATE_LIMIT = 10;
 // Rows listed in one digest (one select, one update, whatever the number).
 const DIGEST_LIMIT = 50;
@@ -255,7 +256,7 @@ export async function handleForm(kind, request, env, deps = {}) {
  *  3. email one digest of retried-but-unsent rows not yet reported, and
  *     record digested_at once it is accepted (a failed digest is attempted
  *     again tomorrow, with no further retry of the rows themselves);
- *  4. retention.
+ *  4. retention (never of a row that was neither sent nor reported).
  * Each phase has its own try, so one failure cannot skip the others.
  * @param {Object} env
  * @param {{EmailMessage: Function, now?: () => number}} deps
@@ -272,14 +273,15 @@ export async function runDaily(env, deps = {}) {
     }
   };
   const idList = (rows) => rows.map(() => '?').join(', ');
+  // Unsent and not yet retried. Bound to stuckBefore.
+  const WAITING = "retried = 0 AND (email_status IN ('failed', 'skipped') OR (email_status = 'pending' AND received_at < ?))";
+  const stuckBefore = new Date(now - STUCK_PENDING_MS).toISOString();
 
   // 1-2. retry
   try {
     const { results: candidates } = await env.DB.prepare(
-      'SELECT id, kind, received_at, fields FROM submissions ' +
-      "WHERE retried = 0 AND (email_status IN ('failed', 'skipped') OR (email_status = 'pending' AND received_at < ?)) " +
-      'ORDER BY id LIMIT ?'
-    ).bind(new Date(now - STUCK_PENDING_MS).toISOString(), CANDIDATE_LIMIT).all();
+      `SELECT id, kind, received_at, fields FROM submissions WHERE ${WAITING} ORDER BY id LIMIT ?`
+    ).bind(stuckBefore, CANDIDATE_LIMIT).all();
     if (candidates.length) {
       await env.DB.prepare(`UPDATE submissions SET retried = 1 WHERE id IN (${idList(candidates)})`)
         .bind(...candidates.map((row) => row.id)).run();
@@ -299,49 +301,64 @@ export async function runDaily(env, deps = {}) {
     console.error('forms cron: retry phase failed', error);
   }
 
-  // 3. digest
+  // 3. digest: retried-but-unsent rows not yet reported, plus a count of the
+  // backlog still waiting for a retry (beyond tonight's CANDIDATE_LIMIT), so
+  // a backlog is never silent.
   try {
     const { results: unsent } = await env.DB.prepare(
       'SELECT id, kind, received_at, fields, email_status, email_error FROM submissions ' +
       "WHERE retried = 1 AND email_status <> 'sent' AND digested_at IS NULL ORDER BY id LIMIT ?"
     ).bind(DIGEST_LIMIT).all();
+    const waiting = await env.DB.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${WAITING}`).bind(stuckBefore).first('n');
     summary.unsent = unsent.length;
-    if (unsent.length) {
-      const text = [
-        `${unsent.length} form ${unsent.length === 1 ? 'submission was' : 'submissions were'} not emailed, even after a retry.`,
-        'Each is listed in full below, once. Reply to the visitor at the address shown.',
-        ...unsent.flatMap((row) => {
-          const notice = buildFormNotice(row.kind, parse(row.fields), { id: row.id, receivedAt: row.received_at, env });
-          return [
-            '',
-            '-'.repeat(60),
-            `#${row.id} (${row.kind}), received ${row.received_at}. Last error: ${row.email_error || row.email_status}`,
-            `Subject: ${notice.subject}`,
-            '',
-            notice.text
-          ];
-        })
-      ].join('\n');
-      const digest = await notifyOwner(env, {
-        subject: `${uatPrefix(env)}SAPA website: ${unsent.length} form ${unsent.length === 1 ? 'submission' : 'submissions'} not emailed`,
-        text
-      }, null, { EmailMessage: deps.EmailMessage });
+    if (unsent.length || waiting > 0) {
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      const lines = [];
+      if (unsent.length) {
+        lines.push(
+          `${plural(unsent.length, 'form submission was', 'form submissions were')} not emailed, even after a retry.`,
+          'Each is listed in full below, once. Reply to the visitor at the address shown.',
+          'One may already have arrived if only recording its delivery failed.'
+        );
+      }
+      if (waiting > 0) {
+        lines.push(`${plural(waiting, 'more unsent message is', 'more unsent messages are')} waiting and will be retried on later nights.`);
+      }
+      for (const row of unsent) {
+        const notice = buildFormNotice(row.kind, parse(row.fields), { id: row.id, receivedAt: row.received_at, env });
+        lines.push(
+          '',
+          '-'.repeat(60),
+          `#${row.id} (${row.kind}), received ${row.received_at}. Last error: ${row.email_error || row.email_status}`,
+          `Subject: ${notice.subject}`,
+          '',
+          notice.text
+        );
+      }
+      const subject = unsent.length
+        ? `${plural(unsent.length, 'form submission', 'form submissions')} not emailed`
+        : `${plural(waiting, 'form submission', 'form submissions')} not emailed yet, waiting for a retry`;
+      const digest = await notifyOwner(env, { subject: `${uatPrefix(env)}SAPA website: ${subject}`, text: lines.join('\n') }, null, { EmailMessage: deps.EmailMessage });
       summary.digest = digest.ok;
-      if (digest.ok) {
+      if (!digest.ok) {
+        console.error('forms cron: digest failed; it is attempted again tomorrow', digest.error);
+      } else if (unsent.length) {
         await env.DB.prepare(`UPDATE submissions SET digested_at = ? WHERE id IN (${idList(unsent)})`)
           .bind(new Date(now).toISOString(), ...unsent.map((row) => row.id)).run();
-      } else {
-        console.error('forms cron: digest failed; it is attempted again tomorrow', digest.error);
       }
     }
   } catch (error) {
     console.error('forms cron: digest phase failed', error);
   }
 
-  // 4. retention: submissions after RETENTION_DAYS, rate counters after a
-  // day, daily-cap counters once their Chicago day is two days gone.
+  // 4. retention: submissions after RETENTION_DAYS, except one that was never
+  // sent and never reported (it is kept until a digest lists it); rate
+  // counters after a day; daily-cap counters once their Chicago day is two
+  // days gone.
   try {
-    const deleted = await env.DB.prepare('DELETE FROM submissions WHERE received_at < ?')
+    const deleted = await env.DB.prepare(
+      "DELETE FROM submissions WHERE received_at < ? AND (email_status = 'sent' OR digested_at IS NOT NULL)"
+    )
       .bind(new Date(now - RETENTION_DAYS * DAY_MS).toISOString()).run();
     summary.deleted = deleted.meta.changes;
   } catch (error) {

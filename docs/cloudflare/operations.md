@@ -188,7 +188,8 @@ npx wrangler d1 migrations apply sastamps-staging --env staging --remote
 
 The daily cron (09:17 UTC) retries each unsent submission **once** (up to 10 a night,
 oldest first), then emails the owner one digest of anything still unsent, with the full
-text. Each submission is listed in a digest **once** (`digested_at`). If the digest
+text. Each submission is listed in a digest **once** (`digested_at`). The digest also says how
+many more are waiting for a later night, so a backlog is never silent. If the digest
 itself fails, it is attempted again the next night. To list unsent submissions yourself:
 
 ```sh
@@ -201,7 +202,8 @@ the 100-emails-per-Chicago-day cap; it goes out with the next cron run).
 
 ### Retention
 
-The same cron deletes submissions after **90 days**, rate-limit counters after a day,
+The same cron deletes submissions after **90 days** (except one that was never sent and
+never listed in a digest: it is kept until a digest reports it), rate-limit counters after a day,
 and daily-cap counters after two days. Nothing else stores visitors' details.
 
 ## Uptime check (set up 2026-12-06)
