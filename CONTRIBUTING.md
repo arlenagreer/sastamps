@@ -229,7 +229,7 @@ npm run analyze:bundle
 
 Feel free to:
 - Open an issue for questions
-- Email <info@sastamps.org> for sensitive matters
+- Email <contact@sastamps.org> for sensitive matters
 - Join us at a meeting to discuss in person
 
 ## Recognition

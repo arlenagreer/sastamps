@@ -169,7 +169,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 
 ## 🔒 Security
 
-For security concerns, please email <info@sastamps.org> directly rather than opening a public issue.
+For security concerns, please email <contact@sastamps.org> directly rather than opening a public issue.
 
 ## 📜 License
 
