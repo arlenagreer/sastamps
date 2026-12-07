@@ -1,0 +1,192 @@
+/**
+ * worker/src/forms/guard.js: the abuse guards in front of the form handler.
+ * D1 is real SQLite (tests/lib/fake-d1.mjs); siteverify is a fake fetch.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeD1 } from './lib/fake-d1.mjs';
+import {
+  checkOrigin,
+  checkRate,
+  hashIp,
+  verifyTurnstile,
+  dailyCap,
+  chicagoDayStart,
+  RATE_LIMIT,
+  DAILY_EMAIL_CAP,
+  SITEVERIFY_URL
+} from '../worker/src/forms/guard.js';
+
+const SITE = 'https://www.sastamps.org';
+const env = (over = {}) => ({ SITE_ORIGIN: SITE, IP_SALT: 'test-salt', DB: fakeD1(), ...over });
+const post = (headers) => new Request(`${SITE}/api/contact`, { method: 'POST', headers });
+
+// ── checkOrigin ─────────────────────────────────────────────────────────────
+
+test('checkOrigin: the site\'s own Origin is accepted', () => {
+  assert.equal(checkOrigin(post({ Origin: SITE }), env()), true);
+});
+
+test('checkOrigin: a foreign Origin is refused, even with Sec-Fetch-Site same-origin', () => {
+  for (const origin of ['https://evil.example', 'http://www.sastamps.org', 'https://sastamps.org', 'null', `${SITE}.evil.example`]) {
+    assert.equal(checkOrigin(post({ Origin: origin, 'Sec-Fetch-Site': 'same-origin' }), env()), false, origin);
+  }
+});
+
+test('checkOrigin: with no Origin, only Sec-Fetch-Site same-origin passes', () => {
+  assert.equal(checkOrigin(post({ 'Sec-Fetch-Site': 'same-origin' }), env()), true);
+  for (const site of ['cross-site', 'same-site', 'none']) {
+    assert.equal(checkOrigin(post({ 'Sec-Fetch-Site': site }), env()), false, site);
+  }
+  assert.equal(checkOrigin(post({}), env()), false, 'neither header');
+});
+
+test('checkOrigin: no SITE_ORIGIN configured refuses everything', () => {
+  assert.equal(checkOrigin(post({ Origin: SITE }), env({ SITE_ORIGIN: '' })), false);
+});
+
+// ── checkRate ───────────────────────────────────────────────────────────────
+
+test('hashIp: salted SHA-256 hex, never the IP itself', async () => {
+  const h = await hashIp('203.0.113.7', 'salt-a');
+  assert.match(h, /^[0-9a-f]{64}$/);
+  assert.notEqual(h, await hashIp('203.0.113.7', 'salt-b'));
+  assert.equal(h, await hashIp('203.0.113.7', 'salt-a'));
+});
+
+test('checkRate: the 6th post in a 10-minute window is refused', async () => {
+  const e = env();
+  const now = Date.UTC(2026, 11, 6, 18, 1, 0);
+  assert.equal(RATE_LIMIT, 5);
+  for (let i = 1; i <= 5; i++) {
+    assert.equal((await checkRate(e, '203.0.113.7', now + i * 1000)).ok, true, `post ${i}`);
+  }
+  assert.equal((await checkRate(e, '203.0.113.7', now + 6000)).ok, false, 'post 6');
+  // another client is unaffected
+  assert.equal((await checkRate(e, '198.51.100.1', now + 7000)).ok, true);
+  // the next window starts fresh
+  assert.equal((await checkRate(e, '203.0.113.7', now + 10 * 60 * 1000)).ok, true);
+});
+
+test('checkRate: stores a salted hash, never the IP', async () => {
+  const e = env();
+  await checkRate(e, '203.0.113.7', Date.now());
+  const rows = e.DB.rows('rate_hits');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].ip_hash, await hashIp('203.0.113.7', 'test-salt'));
+  assert.ok(!JSON.stringify(rows).includes('203.0.113.7'));
+});
+
+test('checkRate: without IP_SALT it throws rather than store an unsalted hash', async () => {
+  await assert.rejects(checkRate(env({ IP_SALT: '' }), '203.0.113.7', Date.now()), /IP_SALT/);
+});
+
+// ── verifyTurnstile ─────────────────────────────────────────────────────────
+
+function fakeSiteverify(reply) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), body: new URLSearchParams(await new Response(init.body).text()) });
+    return typeof reply === 'function' ? reply(init) : new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } });
+  };
+  return { calls, fetchImpl };
+}
+
+test('verifyTurnstile: a missing token fails without calling siteverify', async () => {
+  const sv = fakeSiteverify({ success: true });
+  const r = await verifyTurnstile('', '203.0.113.7', 'secret', sv.fetchImpl);
+  assert.equal(r.ok, false);
+  assert.equal(sv.calls.length, 0);
+});
+
+test('verifyTurnstile: an invalid token fails', async () => {
+  const sv = fakeSiteverify({ success: false, 'error-codes': ['invalid-input-response'] });
+  const r = await verifyTurnstile('bad-token', '203.0.113.7', 'secret', sv.fetchImpl);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /invalid-input-response/);
+});
+
+test('verifyTurnstile: a valid token passes; secret, token and IP are posted to siteverify', async () => {
+  const sv = fakeSiteverify({ success: true });
+  const r = await verifyTurnstile('good-token', '203.0.113.7', 'secret', sv.fetchImpl);
+  assert.equal(r.ok, true);
+  assert.equal(sv.calls.length, 1);
+  assert.equal(sv.calls[0].url, SITEVERIFY_URL);
+  assert.equal(SITEVERIFY_URL, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  assert.equal(sv.calls[0].body.get('secret'), 'secret');
+  assert.equal(sv.calls[0].body.get('response'), 'good-token');
+  assert.equal(sv.calls[0].body.get('remoteip'), '203.0.113.7');
+});
+
+test('verifyTurnstile: a siteverify timeout fails closed (owner decision 3)', async () => {
+  const hang = (init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+  });
+  const sv = fakeSiteverify(hang);
+  const r = await verifyTurnstile('good-token', '203.0.113.7', 'secret', sv.fetchImpl, { timeoutMs: 20 });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'timeout');
+});
+
+test('verifyTurnstile: a network error or an unreadable reply fails closed', async () => {
+  const boom = await verifyTurnstile('t', 'ip', 'secret', async () => { throw new TypeError('network'); });
+  assert.equal(boom.ok, false);
+  const junk = await verifyTurnstile('t', 'ip', 'secret', async () => new Response('<html>', { status: 502 }));
+  assert.equal(junk.ok, false);
+});
+
+test('verifyTurnstile: no secret configured fails closed without a call', async () => {
+  const sv = fakeSiteverify({ success: true });
+  assert.equal((await verifyTurnstile('t', 'ip', '', sv.fetchImpl)).ok, false);
+  assert.equal(sv.calls.length, 0);
+});
+
+test('verifyTurnstile: the dev stub works only in dev on localhost', async () => {
+  const sv = fakeSiteverify({ success: false });
+  const dev = { ENVIRONMENT: 'dev', TURNSTILE_TEST: 'pass' };
+  const pass = await verifyTurnstile('', 'ip', '', sv.fetchImpl, { env: dev, hostname: 'localhost' });
+  assert.equal(pass.ok, true);
+  assert.equal(pass.verdict, 'stub-pass');
+  const fail = await verifyTurnstile('t', 'ip', '', sv.fetchImpl, { env: { ...dev, TURNSTILE_TEST: 'fail' }, hostname: '127.0.0.1' });
+  assert.equal(fail.ok, false);
+  assert.equal(sv.calls.length, 0);
+});
+
+test('verifyTurnstile: the dev stub is ignored in production and staging, and off localhost', async () => {
+  for (const [ENVIRONMENT, hostname] of [['production', 'localhost'], ['staging', 'localhost'], ['dev', 'www.sastamps.org'], [undefined, 'localhost']]) {
+    const sv = fakeSiteverify({ success: false });
+    const r = await verifyTurnstile('', 'ip', 'secret', sv.fetchImpl, { env: { ENVIRONMENT, TURNSTILE_TEST: 'pass' }, hostname });
+    assert.equal(r.ok, false, `${ENVIRONMENT} ${hostname}`);
+  }
+});
+
+// ── dailyCap ────────────────────────────────────────────────────────────────
+
+test('chicagoDayStart: midnight in Chicago, in UTC, across both offsets', () => {
+  // CST (UTC-6)
+  assert.equal(chicagoDayStart(Date.UTC(2026, 11, 6, 18, 0)), '2026-12-06T06:00:00.000Z');
+  // 23:30 Chicago on Dec 6 is 05:30 UTC on Dec 7: still Dec 6 in Chicago
+  assert.equal(chicagoDayStart(Date.UTC(2026, 11, 7, 5, 30)), '2026-12-06T06:00:00.000Z');
+  // CDT (UTC-5)
+  assert.equal(chicagoDayStart(Date.UTC(2027, 6, 4, 12, 0)), '2027-07-04T05:00:00.000Z');
+  // DST start day (2027-03-14): midnight was still CST
+  assert.equal(chicagoDayStart(Date.UTC(2027, 2, 14, 20, 0)), '2027-03-14T06:00:00.000Z');
+  // DST end day (2026-11-01): midnight was still CDT
+  assert.equal(chicagoDayStart(Date.UTC(2026, 10, 1, 20, 0)), '2026-11-01T05:00:00.000Z');
+});
+
+function insert(e, receivedAt, status) {
+  e.DB.db.prepare("INSERT INTO submissions (kind, received_at, fields, turnstile, email_status) VALUES ('contact', ?, '{}', 'pass', ?)").run(receivedAt, status);
+}
+
+test('dailyCap: 100 emails per Chicago day; skipped rows and yesterday do not count', async () => {
+  assert.equal(DAILY_EMAIL_CAP, 100);
+  const e = env();
+  const now = Date.UTC(2026, 11, 6, 18, 0);
+  insert(e, '2026-12-06T05:59:59.000Z', 'sent'); // yesterday in Chicago
+  for (let i = 0; i < 99; i++) {insert(e, '2026-12-06T07:00:00.000Z', i % 2 ? 'sent' : 'failed');}
+  insert(e, '2026-12-06T07:00:00.000Z', 'skipped');
+  assert.deepEqual(await dailyCap(e, now), { ok: true, count: 99 });
+  insert(e, '2026-12-06T08:00:00.000Z', 'pending');
+  assert.deepEqual(await dailyCap(e, now), { ok: false, count: 100 });
+});
