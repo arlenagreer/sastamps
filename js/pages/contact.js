@@ -8,8 +8,8 @@ import { safeQuerySelector } from '../utils/safe-dom.js';
 import { addEventListenerWithCleanup } from '../utils/event-cleanup.js';
 import { validateEmail, isPlausiblePhone } from '../utils/helpers.js';
 import { createLogger } from '../utils/logger.js';
-import { sendToRelay, CLUB_EMAIL, FORM_ENDPOINTS } from '../config/form-relay.js';
-import { mountTurnstile } from '../modules/turnstile.js';
+import { sendToRelay, refusalText, CLUB_EMAIL, FORM_ENDPOINTS } from '../config/form-relay.js';
+import { mountTurnstile, CHECK_BUTTON } from '../modules/turnstile.js';
 import {
   ERROR_MESSAGES,
   SUCCESS_MESSAGES,
@@ -72,7 +72,17 @@ function initializeContactForm(form) {
   // still sends and the handler's refusal shows the "email the club" message.
   const slot = form.querySelector('#contact-turnstile');
   if (slot) {
-    turnstile = mountTurnstile(slot, { action: 'contact' });
+    // While Cloudflare asks the visitor to do the check, a send that is
+    // waiting for it says so on its button (the hint shows under the widget).
+    turnstile = mountTurnstile(slot, {
+      action: 'contact',
+      onInteractive: (active) => {
+        const button = form.querySelector('#submit-btn');
+        if (button && button.disabled) {
+          button.textContent = active ? CHECK_BUTTON : 'Sending...';
+        }
+      }
+    });
   }
 
   // Initialize character counters
@@ -256,7 +266,8 @@ async function handleFormSubmission(event) {
 
   // Show loading state
   submitButton.disabled = true;
-  submitButton.textContent = 'Sending...';
+  // If Cloudflare is already asking for the check, say that instead.
+  submitButton.textContent = turnstile && turnstile.isInteractive() ? CHECK_BUTTON : 'Sending...';
 
   try {
     // Collect form data (the visible fields and the _honey spam trap), plus
@@ -267,7 +278,8 @@ async function handleFormSubmission(event) {
     data['cf-turnstile-response'] = turnstile ? await turnstile.getToken() : '';
 
     // Send to the site's own handler (js/config/form-relay.js).
-    const { outcome, message, error } = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.contact });
+    const result = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.contact });
+    const { outcome, message, error } = result;
 
     if (outcome === 'sent') {
       showFormMessage(SUCCESS_MESSAGES.FORM_SUBMITTED, CSS_CLASSES.SUCCESS);
@@ -279,7 +291,10 @@ async function handleFormSubmission(event) {
       // 'unconfirmed' (timed out after sending): it may still arrive.
       // 'failed' (relay said no, offline, refused, unreadable): it did not.
       logger.error('Form submission failed:', outcome, message, error || '');
-      showFormMessage(outcome === 'unconfirmed' ? RELAY_UNCONFIRMED : ERROR_MESSAGES.SUBMISSION_FAILED, CSS_CLASSES.ERROR);
+      // A refusal the visitor can fix (400, 413, 429) shows the handler's
+      // own reason with the club address; anything else the usual message.
+      showFormMessage(outcome === 'unconfirmed' ? RELAY_UNCONFIRMED
+        : refusalText(result, ERROR_MESSAGES.SUBMISSION_FAILED), CSS_CLASSES.ERROR);
     }
 
   } catch (error) {
@@ -287,7 +302,8 @@ async function handleFormSubmission(event) {
     showFormMessage(ERROR_MESSAGES.SUBMISSION_FAILED, CSS_CLASSES.ERROR);
 
   } finally {
-    // A token is good once: get a fresh one for the next send.
+    // A token is good once: get a fresh one for the next send (only if this
+    // send used one; a check the visitor is still doing is left alone).
     if (turnstile) {turnstile.reset();}
     // Restore button state
     submitButton.disabled = false;

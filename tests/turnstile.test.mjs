@@ -12,6 +12,8 @@ import {
   TURNSTILE_SITE_KEY,
   TEST_SITE_KEY,
   SCRIPT_URL,
+  TOKEN_WAIT_MS,
+  INTERACTIVE_WAIT_MS,
   siteKeyFor,
   mountTurnstile,
   _resetForTests
@@ -136,4 +138,90 @@ test('no token within the wait: getToken gives up with "" (the handler then refu
   globalThis.document = fakeDocument();
   const widget = mountTurnstile(container(), { action: 'contact' });
   assert.equal(await widget.getToken(30), '');
+});
+
+// ── Review fixes: an interactive check, and reset only after a token was used ──
+
+// A widget that first needs the visitor (before-interactive), then issues a
+// token after `delayMs` (after-interactive), or never if delayMs is null.
+function interactiveTurnstile(delayMs) {
+  const t = { resets: 0 };
+  t.render = (_container, opts) => {
+    t.opts = opts;
+    setTimeout(() => {
+      opts['before-interactive-callback']();
+      if (delayMs !== null) {
+        setTimeout(() => {
+          opts['after-interactive-callback']();
+          opts.callback('token-after-check');
+        }, delayMs);
+      }
+    }, 0);
+    return 'w1';
+  };
+  t.reset = () => { t.resets++; };
+  return t;
+}
+
+test('while the visitor is doing an interactive check, getToken waits past its normal limit for it', async () => {
+  globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: interactiveTurnstile(120) };
+  globalThis.document = fakeDocument();
+  const seen = [];
+  const widget = mountTurnstile(container(), { action: 'contact', onInteractive: (active) => seen.push(active) });
+  // A 30 ms normal wait would give up; the interactive wait (1 s here) does not.
+  assert.equal(await widget.getToken(30, 1000), 'token-after-check');
+  assert.deepEqual(seen, [true, false]);
+});
+
+test('an interactive check that is never finished ends with "" at the interactive limit', async () => {
+  globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: interactiveTurnstile(null) };
+  globalThis.document = fakeDocument();
+  const widget = mountTurnstile(container(), { action: 'rsvp' });
+  await tick();
+  const t0 = Date.now();
+  assert.equal(await widget.getToken(20, 150), '');
+  assert.ok(Date.now() - t0 >= 140, `gave up after ${Date.now() - t0} ms, before the interactive limit`);
+});
+
+test('the interactive limit is about two minutes; the normal wait stays short', () => {
+  assert.ok(INTERACTIVE_WAIT_MS >= 90000 && INTERACTIVE_WAIT_MS <= 180000, String(INTERACTIVE_WAIT_MS));
+  assert.ok(TOKEN_WAIT_MS <= 15000);
+});
+
+test('reset only after a token was handed to a send: an unused token (or none) is kept', async () => {
+  const ts = fakeTurnstile();
+  globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: ts };
+  globalThis.document = fakeDocument();
+  const widget = mountTurnstile(container(), { action: 'contact' });
+  await tick();
+  await tick();
+  widget.reset(); // nothing was sent with the token
+  assert.equal(ts.resets, 0);
+  assert.equal(await widget.getToken(1000), 'token-1');
+  widget.reset();
+  assert.equal(ts.resets, 1);
+  widget.reset(); // the fresh token has not been used yet
+  assert.equal(ts.resets, 1);
+});
+
+test('an interactive check in progress is not reset by a send that gave up waiting', async () => {
+  const ts = interactiveTurnstile(null);
+  globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: ts };
+  globalThis.document = fakeDocument();
+  const widget = mountTurnstile(container(), { action: 'contact' });
+  assert.equal(await widget.getToken(10, 30), '');
+  widget.reset();
+  assert.equal(ts.resets, 0);
+});
+
+test('isInteractive reports a check in progress, so a send started during it can say so at once', async () => {
+  globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: interactiveTurnstile(60) };
+  globalThis.document = fakeDocument();
+  const widget = mountTurnstile(container(), { action: 'contact' });
+  assert.equal(widget.isInteractive(), false);
+  await tick();
+  await tick();
+  assert.equal(widget.isInteractive(), true);
+  assert.equal(await widget.getToken(10, 1000), 'token-after-check');
+  assert.equal(widget.isInteractive(), false);
 });

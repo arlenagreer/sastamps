@@ -30,6 +30,8 @@ export const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const LOAD_TIMEOUT_MS = 15000;
 export const TOKEN_WAIT_MS = 10000;
+// While Cloudflare asks the visitor to interact, wait this long for them.
+export const INTERACTIVE_WAIT_MS = 120000;
 
 /**
  * @param {string} hostname
@@ -84,21 +86,47 @@ function loadTurnstile() {
   return loading;
 }
 
+export const CHECK_HINT = 'Please complete the check above to send.';
+// What a send button says while its send waits for that check.
+export const CHECK_BUTTON = 'Complete the check above';
+
 /**
  * Render a Turnstile widget into `container` (asynchronously) and return a
  * handle for the form that owns it.
+ *
+ * When Cloudflare wants the visitor to interact (before-interactive-callback),
+ * a hint appears under the widget, onInteractive(true) lets the page say so on
+ * its button, and getToken waits up to INTERACTIVE_WAIT_MS instead of
+ * TOKEN_WAIT_MS. reset() acts only after getToken has handed a token to a
+ * send, so a check the visitor is still doing, or a token nobody used, is
+ * never thrown away.
+ *
  * @param {HTMLElement} container - an empty element inside the form
- * @param {{action?: string}} [options] - action: shown in Turnstile analytics
- * @returns {{getToken: (timeoutMs?: number) => Promise<string>, reset: () => void}}
+ * @param {{action?: string, onInteractive?: (active: boolean) => void}} [options]
+ *   action: shown in Turnstile analytics
+ * @returns {{getToken: (timeoutMs?: number, interactiveMs?: number) => Promise<string>, isInteractive: () => boolean, reset: () => void}}
  */
-export function mountTurnstile(container, { action } = {}) {
+export function mountTurnstile(container, { action, onInteractive } = {}) {
   let token = '';
   let broken = false; // the script did not load, or the widget errored
+  let interactive = false; // the visitor is being asked to do the check
+  let handedOut = false; // getToken gave the current token to a send
   let widgetId = null;
   let api = null;
+  let hint = null;
   const waiters = [];
   const settle = () => {
     for (const wake of waiters.splice(0)) {wake();}
+  };
+  const setInteractive = (active) => {
+    if (interactive === active) {return;}
+    interactive = active;
+    if (hint) {hint.hidden = !active;}
+    if (typeof onInteractive === 'function') {
+      try {
+        onInteractive(active);
+      } catch { /* the page's display only */ }
+    }
   };
 
   loadTurnstile().then((turnstile) => {
@@ -108,6 +136,14 @@ export function mountTurnstile(container, { action } = {}) {
       return;
     }
     api = turnstile;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof container.insertAdjacentElement === 'function') {
+      hint = document.createElement('p');
+      hint.className = 'turnstile-hint';
+      hint.setAttribute('role', 'status');
+      hint.textContent = CHECK_HINT;
+      hint.hidden = true;
+      container.insertAdjacentElement('afterend', hint);
+    }
     try {
       widgetId = turnstile.render(container, {
         sitekey: siteKeyFor(window.location && window.location.hostname),
@@ -117,7 +153,9 @@ export function mountTurnstile(container, { action } = {}) {
         'response-field': false,
         callback: (value) => {
           token = String(value || '');
+          handedOut = false;
           broken = false;
+          setInteractive(false);
           settle();
         },
         'expired-callback': () => {
@@ -126,8 +164,11 @@ export function mountTurnstile(container, { action } = {}) {
         'error-callback': () => {
           token = '';
           broken = true;
+          setInteractive(false);
           settle();
-        }
+        },
+        'before-interactive-callback': () => setInteractive(true),
+        'after-interactive-callback': () => setInteractive(false)
       });
     } catch {
       broken = true;
@@ -137,26 +178,46 @@ export function mountTurnstile(container, { action } = {}) {
 
   return {
     /**
-     * The current token, waiting up to timeoutMs for one; '' when there is
-     * none (no script, an errored widget, or no token in time).
+     * The current token, waiting for one: up to timeoutMs normally, up to
+     * interactiveMs (from the call) while the visitor is doing a check.
+     * '' when there is none (no script, an errored widget, or no token in
+     * time). A non-empty answer counts as handed to a send.
      */
-    getToken(timeoutMs = TOKEN_WAIT_MS) {
-      if (token || broken) {return Promise.resolve(token);}
+    getToken(timeoutMs = TOKEN_WAIT_MS, interactiveMs = INTERACTIVE_WAIT_MS) {
+      const give = () => {
+        if (token) {handedOut = true;}
+        return token;
+      };
+      if (token || broken) {return Promise.resolve(give());}
+      const started = Date.now();
       return new Promise((resolve) => {
+        let timer = null;
         const wake = () => {
           clearTimeout(timer);
-          resolve(token);
+          resolve(give());
         };
-        const timer = setTimeout(() => {
+        const expire = () => {
+          const left = started + interactiveMs - Date.now();
+          if (interactive && left > 0) {
+            timer = setTimeout(expire, Math.min(left, 250));
+            return;
+          }
           const i = waiters.indexOf(wake);
           if (i >= 0) {waiters.splice(i, 1);}
-          resolve(token);
-        }, timeoutMs);
+          resolve(give());
+        };
+        timer = setTimeout(expire, timeoutMs);
         waiters.push(wake);
       });
     },
-    /** Discard the used token and ask Turnstile for a fresh one. */
+    /** Whether Cloudflare is waiting for the visitor to do the check. */
+    isInteractive() {
+      return interactive;
+    },
+    /** After a send used the token: discard it and ask for a fresh one. */
     reset() {
+      if (!handedOut) {return;}
+      handedOut = false;
       token = '';
       if (!api || widgetId === null || widgetId === undefined) {return;}
       try {

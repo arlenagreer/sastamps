@@ -89,6 +89,20 @@ deploys (`scripts/lib/site.js`, the sitemap), the XSS contract of
 need a browser DOM are covered by the browser checks instead
 (`test:search-page`, `test:a11y`). Nothing is skipped: every test runs.
 
+### Contact form and RSVP journeys
+```bash
+npm run build
+node scripts/test-forms-journey.js contact   # or: rsvp
+```
+Real clicks in headless Chrome against the real Worker (`wrangler dev
+--local`, a fresh local D1, the localhost Turnstile stub, and wrangler's
+`send_email` simulator writing each email to a file). Each send must show its
+outcome, post a fresh Turnstile token, and email the club with the visitor in
+Reply-To; an interactive Turnstile check must hold the send until it is done;
+with Turnstile blocked the page must still send and show the club address; a
+rate-limited send shows the handler's reason. `bin/ci` runs both as
+`test:contact-journey` and `test:rsvp-journey`.
+
 ### Markdown Documentation
 ```bash
 npm run test:md
@@ -148,9 +162,14 @@ cache-buster on every request, and checks outcomes:
 - Every sitemap page answers 200 with no page errors and no failing request to
   the site, and has no horizontal scroll. On a phone the menu button is shown,
   opens the menu, and a link in it navigates; on desktop every nav link shows.
-- The contact form posts to formsubmit.co and the relay answers. **No message
+- The contact form posts to the site's own `/api/contact`, and that handler is
+  switched on (a GET answers 405; 404 means the forms are off). **No message
   is sent** unless `--send-contact` is given, which submits one message
   labelled "[SAPA live-smoke]" and expects the on-screen success message.
+  `--send-contact` is manual only: run it from your own machine. The form
+  needs a Cloudflare Turnstile token, which an automated browser is likely to
+  be challenged for, so it opens a visible Chrome window for you to complete
+  any check. It refuses to run under CI, and no workflow uses it.
 - The next meeting (from the live `meetings.json`, by the club's Central-time
   day) is listed and marked next; its "Add to Calendar" `.ics` downloads as
   `text/calendar` with a matching DTSTART date; clicking that day on the
@@ -174,8 +193,7 @@ deploy (when "CI Testing Pipeline" succeeds on a push to main), weekly on
 Monday morning, and on demand. It retries twice (60 s, then 120 s later)
 before calling a failure. A failure opens an issue labelled `live-smoke`,
 assigned to the repo owner (or comments on the open one); the next passing
-run closes it. The manual run's `send_contact` input sends one real contact
-message, with no retry.
+run closes it. No workflow run sends a contact message.
 
 ## Configuration Files
 

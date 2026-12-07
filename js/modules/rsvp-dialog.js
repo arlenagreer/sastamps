@@ -19,8 +19,8 @@ import { escapeHTML } from '../utils/safe-dom.js';
 import { validateEmail } from '../utils/helpers.js';
 import { formatLongDate } from '../utils/meeting-calendar.js';
 import { createLogger } from '../utils/logger.js';
-import { sendToRelay, CLUB_EMAIL, FORM_ENDPOINTS } from '../config/form-relay.js';
-import { mountTurnstile } from './turnstile.js';
+import { sendToRelay, refusalText, CLUB_EMAIL, FORM_ENDPOINTS } from '../config/form-relay.js';
+import { mountTurnstile, CHECK_BUTTON } from './turnstile.js';
 
 const logger = createLogger('RSVP');
 
@@ -93,7 +93,16 @@ function buildDialog() {
       <p class="rsvp-privacy">${RSVP_PRIVACY}</p>
     </form>`;
   document.body.appendChild(el);
-  turnstile = mountTurnstile(el.querySelector('.rsvp-turnstile'), { action: 'rsvp' });
+  // While Cloudflare asks the visitor to do the check, a send that is
+  // waiting for it says so on its button (the hint shows under the widget).
+  turnstile = mountTurnstile(el.querySelector('.rsvp-turnstile'), {
+    action: 'rsvp',
+    onInteractive: (active) => {
+      if (sending) {
+        el.querySelector('.rsvp-submit').textContent = active ? CHECK_BUTTON : 'Sending...';
+      }
+    }
+  });
 
   const form = el.querySelector('form');
   form.addEventListener('submit', handleSubmit);
@@ -306,13 +315,15 @@ async function handleSubmit(event) {
   submit.disabled = true;
   cancel.disabled = true;
   close.disabled = true;
-  submit.textContent = 'Sending...';
+  // If Cloudflare is already asking for the check, say that instead.
+  submit.textContent = turnstile && turnstile.isInteractive() ? CHECK_BUTTON : 'Sending...';
   setResult('', '');
 
   try {
     // '' if Turnstile could not load: the handler then refuses (fail closed).
     data['cf-turnstile-response'] = turnstile ? await turnstile.getToken() : '';
-    const { outcome, message, error } = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.rsvp });
+    const result = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.rsvp });
+    const { outcome, message, error } = result;
     if (outcome === 'sent') {
       sentThisView.add(meeting.id);
       form.reset();
@@ -323,8 +334,10 @@ async function handleSubmit(event) {
       }
     } else {
       logger.error('RSVP not sent:', outcome, message, error || '');
+      // A refusal the visitor can fix (400, 413, 429) shows the handler's
+      // own reason with the club address; anything else the usual message.
       const text = outcome === 'unconfirmed' ? RSVP_MESSAGES.unconfirmed
-        : message === 'offline' ? RSVP_MESSAGES.offline : RSVP_MESSAGES.failed;
+        : message === 'offline' ? RSVP_MESSAGES.offline : refusalText(result, RSVP_MESSAGES.failed);
       setResult(text, 'error');
     }
   } catch (error) {
@@ -332,7 +345,8 @@ async function handleSubmit(event) {
     logger.error('RSVP send failed:', error);
     setResult(RSVP_MESSAGES.failed, 'error');
   } finally {
-    // A token is good once: get a fresh one for the next RSVP.
+    // A token is good once: get a fresh one for the next RSVP (only if this
+    // send used one; a check the visitor is still doing is left alone).
     if (turnstile) {
       turnstile.reset();
     }

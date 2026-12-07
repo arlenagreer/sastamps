@@ -182,6 +182,19 @@ const FAKE_TURNSTILE = `(function () {
       return id;
     },
     reset: function (id) { state.resets++; issue(id); },
+    // The lane's interactive check: the token expires, Cloudflare asks the
+    // visitor to interact, and only after delayMs is a new token issued.
+    expireThenAsk: function (delayMs) {
+      Object.keys(widgets).forEach(function (id) {
+        var w = widgets[id];
+        w['expired-callback']();
+        w['before-interactive-callback']();
+        setTimeout(function () {
+          w['after-interactive-callback']();
+          w.callback('lane-token-' + (++issued));
+        }, delayMs);
+      });
+    },
     remove: function () {},
     getResponse: function () { return ''; }
   };
@@ -248,30 +261,32 @@ async function realClick(page, selector, label) {
 }
 
 // Click a send button and wait for the POST it makes to get its answer.
-async function clickSend(page, base, endpoint, selector, label) {
-  const response = page.waitForResponse((r) => r.url() === `${base}${endpoint}` && r.request().method() === 'POST', { timeout: 20000 })
+async function clickSend(page, base, endpoint, selector, label, { timeout = 20000, whileWaiting } = {}) {
+  const response = page.waitForResponse((r) => r.url() === `${base}${endpoint}` && r.request().method() === 'POST', { timeout })
     .catch(() => null);
   await realClick(page, selector, label);
+  if (whileWaiting) {await whileWaiting();}
   const res = await response;
-  check(Boolean(res), `${label}: the page posted and got an answer (${res ? `HTTP ${res.status()}` : 'none within 20 s'})`);
+  check(Boolean(res), `${label}: the page posted and got an answer (${res ? `HTTP ${res.status()}` : `none within ${timeout / 1000} s`})`);
+  return res;
 }
 
 // Then wait for the message the page shows for THAT send. Each page marks
 // what was showing before the click (data-lane-seen), so an earlier send's
 // message cannot be mistaken for this one's.
-const outcomeOf = (page, fn, arg) => page.waitForFunction(fn, { timeout: 20000 }, arg)
-  .then((h) => h.jsonValue(), () => ({ ok: null, text: 'no message within 20 s' }));
+const outcomeOf = (page, fn, arg, timeout = 20000) => page.waitForFunction(fn, { timeout }, arg)
+  .then((h) => h.jsonValue(), () => ({ ok: null, text: `no message within ${timeout / 1000} s` }));
 
 // contact.js replaces its .form-message element on every outcome.
-async function sendContact(page, base, label) {
+async function sendContact(page, base, label, options = {}) {
   await page.evaluate(() => {
     for (const el of document.querySelectorAll('.form-message')) {el.dataset.laneSeen = '1';}
   });
-  await clickSend(page, base, '/api/contact', '#submit-btn', label);
+  await clickSend(page, base, '/api/contact', '#submit-btn', label, options);
   return outcomeOf(page, () => {
     const el = document.querySelector('.form-message.success:not([data-lane-seen]), .form-message.error:not([data-lane-seen])');
     return el ? { ok: el.classList.contains('success'), text: el.textContent.trim() } : false;
-  });
+  }, undefined, options.timeout);
 }
 
 // The RSVP dialog has one result line, which it hides when a send starts;
@@ -371,6 +386,37 @@ async function contactAccepted(browser, worker) {
     if (!REAL_TURNSTILE) {
       const resets = await page.evaluate(() => window.__fakeTurnstile.resets);
       check(resets === 2, `the widget was reset after each send (${resets} resets)`);
+
+      // Send #3 meets an interactive check that takes the visitor 12 s, longer
+      // than the normal 10 s token wait: the send must wait for the visitor,
+      // say so, and go through with the new token; nothing resets the check.
+      console.log('▸ contact form, interactive check: the send waits for the visitor and says so');
+      await fillContact(page, 3);
+      await page.evaluate(() => window.turnstile.expireThenAsk(12000));
+      const outcome = await sendContact(page, worker.base, 'send #3 (interactive check): the Send Message button', {
+        timeout: 40000,
+        whileWaiting: async () => {
+          await new Promise((r) => setTimeout(r, 1500));
+          const state = await page.evaluate(() => {
+            const hint = document.querySelector('.turnstile-hint');
+            return {
+              hint: Boolean(hint && !hint.hidden) && hint.textContent.trim(),
+              button: document.querySelector('#submit-btn').textContent.trim(),
+              resets: window.__fakeTurnstile.resets
+            };
+          });
+          check(state.hint === 'Please complete the check above to send.', `send #3: the hint under the widget shows ("${state.hint}")`);
+          check(state.button === 'Complete the check above', `send #3: the button says what it waits for ("${state.button}")`);
+          check(state.resets === 2, `send #3: the check in progress was not reset (${state.resets} resets)`);
+        }
+      });
+      check(outcome.ok === true, `send #3: sent once the check was done ("${outcome.text}")`);
+      checkPost(posts[2], { path: '/api/contact', token: 'lane-token-4', label: 'send #3' });
+      const after = await page.evaluate(() => ({
+        resets: window.__fakeTurnstile.resets,
+        hint: document.querySelector('.turnstile-hint').hidden
+      }));
+      check(after.resets === 3 && after.hint, `send #3: reset after its token was used, hint hidden (${after.resets} resets)`);
     }
     check(cspErrors.length === 0, `no Content Security Policy violations (${cspErrors.length}${cspErrors.length ? `: ${cspErrors[0]}` : ''})`);
   } finally {
@@ -412,6 +458,31 @@ async function contactRefused(browser, worker) {
     check(worker.emails.length === 0, `nothing was emailed (${worker.emails.length})`);
   } finally {
     await nojs.page.close();
+  }
+
+  // Two posts so far from this address. Three more reach the handler's limit
+  // of 5 per 10 minutes; the 6th, sent by the page, gets 429 and the page
+  // shows the handler's own reason with the club address.
+  console.log('▸ contact form, rate limited: the handler\'s reason is shown with the club address');
+  const limited = await openPage(browser, worker.base, { turnstile: 'blocked' });
+  try {
+    const p = limited.page;
+    await p.goto(`${worker.base}/contact.html`, { waitUntil: 'load' });
+    const statuses = await p.evaluate(async () => {
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        const body = new URLSearchParams({ name: 'Lane', email: 'visitor@example.org', subject: 'Other', message: 'filler post', _honey: '' });
+        out.push((await fetch('/api/contact', { method: 'POST', headers: { Accept: 'application/json' }, body })).status);
+      }
+      return out;
+    });
+    check(statuses.every((st) => st === 403), `three more posts were refused by Turnstile, not yet the limit (${statuses.join(', ')})`);
+    await fillContact(p, 6);
+    const outcome = await sendContact(p, worker.base, 'the Send Message button (6th post in 10 minutes)');
+    check(outcome.ok === false && outcome.text.startsWith('Too many submissions.') && outcome.text.includes(CLUB_EMAIL),
+      `the page shows the handler's reason and the club address ("${outcome.text}")`);
+  } finally {
+    await limited.page.close();
   }
 }
 

@@ -43,3 +43,11 @@ test('the RSVP dialog sends the meeting by id and no FormSubmit-only field', () 
   }
   assert.match(src, /We keep your reply for up to 90 days so it can\\'t get lost, then delete it\./);
 });
+
+test('contact.html caps each field at the handler\'s limit (worker/src/forms/validate.js)', () => {
+  const html = read('contact.html');
+  for (const [id, max] of [['name', 100], ['email', 200], ['phone', 30]]) {
+    const tag = (html.match(new RegExp(`<input[^>]*\\bid="${id}"[^>]*>`)) || [''])[0];
+    assert.match(tag, new RegExp(`maxlength="${max}"`), `#${id}`);
+  }
+});
