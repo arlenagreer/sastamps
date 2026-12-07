@@ -220,3 +220,28 @@ test('formatLongDate matches the page\'s for every meeting in meetings.json', ()
     assert.equal(meetingLabel(m), `${m.title}, ${pageFormatLongDate(m.date)}`);
   }
 });
+
+test('an email must be ASCII only', () => {
+  for (const e of ['josé@example.org', 'ann@exämple.org', 'a\u00a0b@example.org', 'ann@example.org\u200b']) {
+    assert.equal(isBareEmail(e), false, e);
+    assert.equal(validateContact(contact({ email: e })).ok, false, e);
+  }
+});
+
+test('message and note: C0 controls stripped except newline and tab; CRLF becomes LF', () => {
+  const c = validateContact(contact({ message: 'a\u0000b\r\nc\rd\te\u0007f\u001bg\u007fh' }));
+  assert.equal(c.ok, true);
+  assert.equal(c.clean.message, 'ab\nc\nd\tefgh');
+  const r = validateRsvp(rsvp({ note: 'x\u0000y\r\nz' }), MEETINGS);
+  assert.equal(r.clean.note, 'xy\nz');
+  // a message of nothing but controls is empty
+  assert.equal(validateContact(contact({ message: '\u0000\u0001' })).ok, false);
+});
+
+test('RSVP: a meeting before today (as given) is refused; today and later pass', () => {
+  assert.equal(validateRsvp(rsvp(), MEETINGS, '2027-01-08').ok, true, 'meeting day');
+  assert.equal(validateRsvp(rsvp(), MEETINGS, '2027-01-07').ok, true);
+  const past = validateRsvp(rsvp(), MEETINGS, '2027-01-09');
+  assert.equal(past.ok, false);
+  assert.ok(past.errors.meeting);
+});

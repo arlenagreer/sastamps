@@ -9,6 +9,7 @@ import {
   checkOrigin,
   checkRate,
   hashIp,
+  rateKey,
   verifyTurnstile,
   dailyCap,
   chicagoDate,
@@ -81,6 +82,26 @@ test('checkRate: without IP_SALT it throws rather than store an unsalted hash', 
   await assert.rejects(checkRate(env({ IP_SALT: '' }), '203.0.113.7', Date.now()), /IP_SALT/);
 });
 
+test('rateKey: IPv6 counts per /64; IPv4 and IPv4-mapped per address', () => {
+  assert.equal(rateKey('203.0.113.7'), '203.0.113.7');
+  assert.equal(rateKey('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(rateKey('2001:db8:1:2::1'), '2001:db8:1:2::/64');
+  assert.equal(rateKey('2001:0DB8:0001:0002:aaaa:bbbb:cccc:dddd'), '2001:db8:1:2::/64');
+  assert.equal(rateKey('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(rateKey('::1'), '0:0:0:0::/64');
+  assert.notEqual(rateKey('2001:db8:1:3::1'), rateKey('2001:db8:1:2::1'));
+});
+
+test('checkRate: two IPv6 addresses in one /64 share a bucket', async () => {
+  const e = env();
+  const now = Date.UTC(2026, 11, 6, 18, 1, 0);
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await checkRate(e, i % 2 ? '2001:db8:1:2::1' : '2001:db8:1:2:ffff::9', now)).ok, true);
+  }
+  assert.equal((await checkRate(e, '2001:db8:1:2:abcd::1', now)).ok, false, 'same /64');
+  assert.equal((await checkRate(e, '2001:db8:1:3::1', now)).ok, true, 'next /64');
+});
+
 // ── verifyTurnstile ─────────────────────────────────────────────────────────
 
 function fakeSiteverify(reply) {
@@ -116,6 +137,17 @@ test('verifyTurnstile: a valid token passes; secret, token and IP are posted to 
   assert.equal(sv.calls[0].body.get('secret'), 'secret');
   assert.equal(sv.calls[0].body.get('response'), 'good-token');
   assert.equal(sv.calls[0].body.get('remoteip'), '203.0.113.7');
+});
+
+test('verifyTurnstile: a token for another hostname is refused when one is expected', async () => {
+  const staging = fakeSiteverify({ success: true, hostname: 'sastamps-site-staging.san-antonio-philatelic-association.workers.dev' });
+  const r = await verifyTurnstile('t', 'ip', 'secret', staging.fetchImpl, { expectedHostname: 'www.sastamps.org' });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /hostname/);
+  const prod = fakeSiteverify({ success: true, hostname: 'www.sastamps.org' });
+  assert.equal((await verifyTurnstile('t', 'ip', 'secret', prod.fetchImpl, { expectedHostname: 'www.sastamps.org' })).ok, true);
+  const none = fakeSiteverify({ success: true });
+  assert.equal((await verifyTurnstile('t', 'ip', 'secret', none.fetchImpl, { expectedHostname: 'www.sastamps.org' })).ok, false, 'no hostname in the reply');
 });
 
 test('verifyTurnstile: a siteverify timeout fails closed (owner decision 3)', async () => {
