@@ -256,7 +256,9 @@ export async function handleForm(kind, request, env, deps = {}) {
  *  3. email one digest of retried-but-unsent rows not yet reported, and
  *     record digested_at once it is accepted (a failed digest is attempted
  *     again tomorrow, with no further retry of the rows themselves);
- *  4. retention (never of a row that was neither sent nor reported).
+ *  4. retention: every row past 90 days. One expiring unsent and unreported
+ *     is listed in step 3's digest first (marked EXPIRING) and deleted even if
+ *     that digest fails.
  * Each phase has its own try, so one failure cannot skip the others.
  * @param {Object} env
  * @param {{EmailMessage: Function, now?: () => number}} deps
@@ -276,6 +278,10 @@ export async function runDaily(env, deps = {}) {
   // Unsent and not yet retried. Bound to stuckBefore.
   const WAITING = "retried = 0 AND (email_status IN ('failed', 'skipped') OR (email_status = 'pending' AND received_at < ?))";
   const stuckBefore = new Date(now - STUCK_PENDING_MS).toISOString();
+  // Rows received before this are deleted tonight (the privacy notice's 90 days).
+  const expiresBefore = new Date(now - RETENTION_DAYS * DAY_MS).toISOString();
+  // Expiring rows deleted without having been reported (digest failed).
+  let expiringUnreported = null;
 
   // 1-2. retry
   try {
@@ -305,11 +311,15 @@ export async function runDaily(env, deps = {}) {
   // backlog still waiting for a retry (beyond tonight's CANDIDATE_LIMIT), so
   // a backlog is never silent.
   try {
+    // Unreported and unsent: retried tonight or earlier, or about to expire
+    // (retention deletes it below, so it is reported now, whatever its state).
     const { results: unsent } = await env.DB.prepare(
       'SELECT id, kind, received_at, fields, email_status, email_error FROM submissions ' +
-      "WHERE retried = 1 AND email_status <> 'sent' AND digested_at IS NULL ORDER BY id LIMIT ?"
-    ).bind(DIGEST_LIMIT).all();
-    const waiting = await env.DB.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${WAITING}`).bind(stuckBefore).first('n');
+      "WHERE email_status <> 'sent' AND digested_at IS NULL AND (retried = 1 OR received_at < ?) ORDER BY id LIMIT ?"
+    ).bind(expiresBefore, DIGEST_LIMIT).all();
+    const waiting = await env.DB.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${WAITING} AND received_at >= ?`)
+      .bind(stuckBefore, expiresBefore).first('n');
+    expiringUnreported = unsent.filter((row) => row.received_at < expiresBefore).length;
     summary.unsent = unsent.length;
     if (unsent.length || waiting > 0) {
       const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -329,7 +339,8 @@ export async function runDaily(env, deps = {}) {
         lines.push(
           '',
           '-'.repeat(60),
-          `#${row.id} (${row.kind}), received ${row.received_at}. Last error: ${row.email_error || row.email_status}`,
+          `#${row.id} (${row.kind}), received ${row.received_at}. Last error: ${row.email_error || row.email_status}` +
+            (row.received_at < expiresBefore ? `. EXPIRING, being deleted now (${RETENTION_DAYS}-day limit).` : ''),
           `Subject: ${notice.subject}`,
           '',
           notice.text
@@ -343,6 +354,7 @@ export async function runDaily(env, deps = {}) {
       if (!digest.ok) {
         console.error('forms cron: digest failed; it is attempted again tomorrow', digest.error);
       } else if (unsent.length) {
+        expiringUnreported = 0;
         await env.DB.prepare(`UPDATE submissions SET digested_at = ? WHERE id IN (${idList(unsent)})`)
           .bind(new Date(now).toISOString(), ...unsent.map((row) => row.id)).run();
       }
@@ -351,15 +363,19 @@ export async function runDaily(env, deps = {}) {
     console.error('forms cron: digest phase failed', error);
   }
 
-  // 4. retention: submissions after RETENTION_DAYS, except one that was never
-  // sent and never reported (it is kept until a digest lists it); rate
-  // counters after a day; daily-cap counters once their Chicago day is two
-  // days gone.
+  // 4. retention: every submission after RETENTION_DAYS, always: the privacy
+  // notice promises "up to 90 days", and a cap that unreported rows could
+  // escape would be no cap. Anything expiring unreported was put in tonight's
+  // digest above; if that digest failed, it is deleted anyway and logged.
+  // Rate counters go after a day, daily-cap counters once their Chicago day
+  // is two days gone.
   try {
-    const deleted = await env.DB.prepare(
-      "DELETE FROM submissions WHERE received_at < ? AND (email_status = 'sent' OR digested_at IS NOT NULL)"
-    )
-      .bind(new Date(now - RETENTION_DAYS * DAY_MS).toISOString()).run();
+    if (expiringUnreported) {
+      console.error(`forms cron: deleting ${expiringUnreported} expiring submission(s) that no digest reported`);
+    } else if (expiringUnreported === null) {
+      console.error('forms cron: deleting expired submissions; the digest phase did not run');
+    }
+    const deleted = await env.DB.prepare('DELETE FROM submissions WHERE received_at < ?').bind(expiresBefore).run();
     summary.deleted = deleted.meta.changes;
   } catch (error) {
     console.error('forms cron: submissions retention failed', error);

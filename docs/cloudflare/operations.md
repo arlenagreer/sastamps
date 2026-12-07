@@ -202,8 +202,10 @@ the 100-emails-per-Chicago-day cap; it goes out with the next cron run).
 
 ### Retention
 
-The same cron deletes submissions after **90 days** (except one that was never sent and
-never listed in a digest: it is kept until a digest reports it), rate-limit counters after a day,
+The same cron deletes **every** submission after **90 days**, as the privacy line under
+each form promises. One that was never sent and never reported is first listed in that
+night's digest, marked "EXPIRING, being deleted now". If that digest fails, it is deleted
+anyway and the Worker log records how many. Rate-limit counters go after a day,
 and daily-cap counters after two days. Nothing else stores visitors' details.
 
 ## Uptime check (set up 2026-12-06)

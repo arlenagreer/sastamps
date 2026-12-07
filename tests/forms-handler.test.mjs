@@ -593,20 +593,37 @@ test('a digest goes out for a waiting backlog even when nothing was retried toni
   assert.match(decodedBody(digestOf(t)), /3 more unsent messages are waiting and will be retried on later nights/);
 });
 
-test('retention never deletes a row that was neither sent nor reported', async () => {
-  const t = setup({ sendFails: () => true }); // the digest fails, so "lost" stays unreported
+test('an unreported row expiring tonight is listed in the digest, then deleted', async () => {
+  const t = setup();
   const old = iso(NOW - (RETENTION_DAYS + 1) * DAY);
   const ids = seed(t, {
-    lost: { at: old, status: 'failed', retried: 1 },
+    lost: { at: old, status: 'skipped' }, // never retried, sent or reported
     reportedOld: { at: old, status: 'failed', retried: 1, digested: old },
     sentOld: { at: old, status: 'sent' }
   });
-  await runDaily(t.env, t.deps);
+  // tonight's retry phase fails, so only the expiring rule can report "lost"
+  const db = t.env.DB;
+  t.env.DB = faulty(db, /^SELECT id, kind, received_at, fields FROM/);
+  const summary = await runDaily(t.env, t.deps);
+  t.env.DB = db;
+  assert.equal(summary.digest, true);
+  const body = decodedBody(digestOf(t));
+  assert.match(body, new RegExp(`#${ids.lost} \\(contact\\).*EXPIRING, being deleted now`));
+  assert.match(body, /message lost/);
+  assert.doesNotMatch(body, new RegExp(`#${ids.reportedOld}\\b`));
   const rows = byId(t);
-  assert.ok(rows[ids.lost], 'kept until it is reported');
-  assert.equal(rows[ids.lost].digested_at, null);
-  assert.equal(rows[ids.reportedOld], undefined);
-  assert.equal(rows[ids.sentOld], undefined);
+  for (const k of ['lost', 'reportedOld', 'sentOld']) {assert.equal(rows[ids[k]], undefined, `${k} deleted`);}
+  assert.equal(summary.deleted, 3);
+  assert.doesNotMatch(body, /more unsent message/, 'an expiring row is not counted as waiting');
+});
+
+test('with a failing digest an expiring unreported row is still deleted (the 90-day promise wins)', async () => {
+  const t = setup({ sendFails: () => true });
+  const ids = seed(t, { lost: { at: iso(NOW - (RETENTION_DAYS + 1) * DAY), status: 'failed', retried: 1 } });
+  const summary = await runDaily(t.env, t.deps);
+  assert.equal(summary.digest, false);
+  assert.equal(byId(t)[ids.lost], undefined);
+  assert.equal(summary.deleted, 1);
 });
 
 test('digest accepted but the digested_at update throws: retention still runs', async () => {
