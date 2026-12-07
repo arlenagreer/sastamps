@@ -92,3 +92,18 @@ test('workers.dev and preview URLs are off (reachable only through the zone)', (
   assert.equal(config.workers_dev, false);
   assert.equal(config.preview_urls, false);
 });
+
+// Task 10: owner notices go through the send_email binding NOTIFY. It is
+// unrestricted here because the recipient is the NOTIFY_TO secret: the repo is
+// public, so no address may appear in this file.
+test('the NOTIFY email binding is unrestricted and names no address', () => {
+  const bindings = config.send_email ?? [];
+  const notify = bindings.find((b) => b.name === 'NOTIFY');
+  assert.ok(notify, 'send_email binding NOTIFY');
+  assert.equal(notify.destination_address, undefined);
+  assert.equal(notify.allowed_destination_addresses, undefined);
+  const text = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  for (const m of text.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) {
+    assert.match(m[0], /@(sastamps\.org|example\.(com|org|net))$/, `address in wrangler.jsonc: ${m[0]}`);
+  }
+});

@@ -28,6 +28,10 @@
     // list. Later releases may add only "/" and "/index.html" here, and only
     // when ANNOUNCEMENTS_ENABLED and HOME_INJECTION are both "true".
   },
+  // Owner notices (worker/src/notify.js). Unrestricted on purpose: the repo is
+  // public, so the recipient lives in the NOTIFY_TO secret, never here. On the
+  // Free plan Cloudflare still delivers only to verified destination addresses.
+  "send_email": [{ "name": "NOTIFY" }],
   "vars": {
     "ANNOUNCEMENTS_ENABLED": "false",
     "FORMS_ENABLED": "false",
