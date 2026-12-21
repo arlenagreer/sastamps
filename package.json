@@ -78,7 +78,7 @@
     "puppeteer": "25.19.0",
     "stylelint": "^17.14.1",
     "stylelint-config-standard": "^40.0.0",
-    "wrangler": "4.171.0"
+    "wrangler": "4.176.0"
   },
   "overrides": {
     "glob": "^13.0.7",
