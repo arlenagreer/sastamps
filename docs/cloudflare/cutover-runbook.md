@@ -2,7 +2,8 @@
 
 Moves `sastamps.org` and `www.sastamps.org` from GitHub Pages to the Cloudflare Worker
 `sastamps-site` (free plan only). Owner-run: Arlen holds the Gandi account (registrar and
-current DNS host). Phases 1 to 3 ran on 2026-12-06 (see the Log), except step 9 (Task 4b).
+current DNS host). Phases 1 to 3 ran on 2026-12-06 and step 9 (Task 4b) on 2026-12-29 (see
+the Log).
 
 Related: [limits.md](limits.md) for the free-plan limits and the bare `/` finding;
 `npm run compare:hosts -- <a> <b>` for the host comparison.
@@ -192,8 +193,10 @@ Fill in during execution.
 - Step 6 certificates Active (apex / www): yes. Universal certificate for
   `sastamps.org, *.sastamps.org`, Active by 15:50 UTC (it showed "Pending Validation"
   for a few minutes first).
-- Step 9 rewrite rule (and Free-plan availability): available on Free; the rule exists
-  but is still disabled. Task 4b has not run yet.
+- Step 9 rewrite rule (and Free-plan availability): available on Free. **Enabled
+  2026-12-29 and kept**: with it on, `/` is served without the Worker (method and counts
+  in [limits.md](limits.md), "The bare `/` gate"). To undo it: Rules, Overview, the
+  rule's menu, Disable; the Worker then serves `/` as before.
 - Step 7 `www` swap window (seconds, dig and curl confirmation): about 5 s between
   deleting the CNAME and adding the custom domain (15:54 UTC). The dashboard refuses
   the custom domain while the CNAME exists ("already has externally managed DNS
@@ -226,3 +229,7 @@ Fill in during execution.
 - Step 12 `wrangler.jsonc` change deployed (commit or PR): `workers_dev` and
   `preview_urls` set to false, with a config test (this PR).
 - Notes and surprises:
+  - 2026-12-29: a Web Analytics site for `sastamps.org` did exist, created about the day
+    of the cutover and set to "Enable, excluding visitor data in the EU". Cloudflare was
+    adding its script to pages and the site's CSP was blocking it (a console error on each
+    load). Set to **Disable**; checked again after a reload and on the live pages.

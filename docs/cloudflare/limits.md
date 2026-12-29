@@ -71,15 +71,31 @@ flag `/` and `/meetings` return 404; with it they return 200, and `/meetings/` a
 unknown paths still return 404. `tests/worker-config.test.mjs` requires the flag. Any
 future invocation check must include a navigation request, or a browser run.
 
-### The bare `/` gate: outcome 2
+### The bare `/` gate: outcome 2, solved by a zone rule (2026-12-29)
 
 Under `html_handling: "none"`, a request to `/` **invokes the Worker** locally (the
-asset is `/index.html`, so `/` has no exact match). So until Task 4b proves otherwise,
-the Worker maps `/` to `/index.html`. Such views count against the 100,000/day cap.
-The planned remedy is a free zone URL-rewrite rule `/` to `/index.html` ahead of the
-Worker. It does not apply on `workers.dev`, so it is tested in Task 4b on the live zone.
-Local `wrangler dev` is the only evidence here; production behaviour is re-checked then.
-If Task 4b finds no Worker-free route, stop before Task 5 and put Decision B to the owner.
+asset is `/index.html`, so `/` has no exact match), and such views count against the
+100,000/day cap. The remedy is a free zone URL-rewrite rule, `/` to `/index.html`, ahead of
+the Worker: "Bare / to /index.html (Task 4b test)" in the `sastamps.org` zone.
+
+**Tested on the live zone on 2026-12-29: it works, and the rule stays on.** Method: the
+dashboard's real-time log for `sastamps-site`, which lists each Worker invocation, while
+`curl -H 'Sec-Fetch-Mode: navigate'` requested each path three times per run with a marker
+in the query string. `/meetings` is the control that must always appear.
+
+| Path | Rule off (1 run): in the Worker log | Rule on (2 runs): in the Worker log |
+| --- | --- | --- |
+| `/` | 3 of 3 | **0 of 6** |
+| `/meetings` (control) | 3 of 3 | 6 of 6 |
+| `/index.html`, `/meetings.html` | 0 of 3 each | 0 of 6 each |
+
+With the rule on, `/` returned 200 with a body identical to `/index.html`, the apex and
+`http://` redirects still ended at `https://www.sastamps.org/`, and the live smoke check
+passed (19 passed, 0 failed, 3 content-freshness warnings). So Decision B is not needed.
+
+The Worker keeps its own `/` mapping. It is the fallback if the rule is ever off, and
+`workers.dev` (staging) has no zone rules. If a later release needs the Worker to handle `/`
+(edge injection, `HOME_INJECTION`), turn the rule off first.
 
 ### Extensionless paths
 
