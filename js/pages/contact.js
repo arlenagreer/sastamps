@@ -109,6 +109,9 @@ function initializeContactForm(form) {
 function keepSendButtonStill(form, cancelDelayedChecks) {
   const button = form.querySelector('#submit-btn');
   if (!button) {return;}
+  // On a touch screen mousedown only comes once the finger lifts, so waiting
+  // checks are dropped as soon as it lands.
+  addEventListenerWithCleanup(button, 'pointerdown', cancelDelayedChecks);
   addEventListenerWithCleanup(button, 'mousedown', (event) => {
     event.preventDefault();
     cancelDelayedChecks();

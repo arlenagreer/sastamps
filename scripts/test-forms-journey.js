@@ -433,6 +433,7 @@ async function contactNoFalseErrors(browser, worker) {
   const errors = () => page.$$eval('#contact-form .field-error', (els) => els.map((e) => e.textContent));
   // Change the value the way a browser's autofill can: no typing pause that
   // would let the form re-check the field before the press.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 700)); // past the 500 ms typing check
   const setQuietly = (sel, value) => page.$eval(sel, (el, v) => { el.focus(); el.value = v; }, value);
   try {
     await page.goto(`${worker.base}/contact.html`, { waitUntil: 'load' });
@@ -441,23 +442,28 @@ async function contactNoFalseErrors(browser, worker) {
     // Send. The message is the field right above the button: its error line
     // going away moves the button by more than half its height.
     await fillContact(page, 1);
+    await settle();
     await setQuietly('#message', 'Too short');
     await page.$eval('#message', (el) => el.blur());
     check((await errors()).length === 1, 'a message that is too short shows its error');
     await setQuietly('#message', 'Now a message that is long enough.');
-    // A last keystroke at the moment of sending: its delayed check must not
-    // run on the emptied form.
-    await page.evaluate(() => document.addEventListener('submit', () => {
-      document.querySelector('#message').dispatchEvent(new Event('input', { bubbles: true }));
-    }, { capture: true, once: true }));
+    // A keystroke just before the form is emptied, however long the answer
+    // took: its delayed check must not run on the emptied form.
+    await page.$eval('#contact-form', (form) => {
+      form.reset = () => {
+        document.querySelector('#message').dispatchEvent(new Event('input', { bubbles: true }));
+        HTMLFormElement.prototype.reset.call(form);
+      };
+    });
     const outcome = await sendContact(page, worker.base, 'Send right after correcting the message', { timeout: 8000, pressMs: 120, pressAt: 0.8 });
     check(outcome.ok === true && posts.length === 1, `the first press sent the message (${posts.length} post(s), "${outcome.text}")`);
-    await new Promise((r) => setTimeout(r, 900));
+    await settle();
     const late = await errors();
     check(late.length === 0, `no error shows on the emptied form after a send (${late.join(' | ') || 'none'})`);
 
     // Real mistakes are still caught, on the first press.
     await fillContact(page, 2);
+    await settle();
     await setQuietly('#message', 'Too short');
     await realClick(page, '#submit-btn', 'Send with a message that is too short', { pressMs: 120, pressAt: 0.2 });
     const summary = await page.waitForSelector('.form-message.validation-summary', { timeout: 3000 }).then(() => true, () => false);
@@ -466,8 +472,16 @@ async function contactNoFalseErrors(browser, worker) {
     // Pressing Send and letting go elsewhere sends nothing, and the field is
     // still checked when the visitor leaves it.
     await setQuietly('#message', 'Now a message that is long enough.');
-    const box = await (await page.$('#submit-btn')).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const spot = await page.$eval('#submit-btn', (el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const b = el.getBoundingClientRect();
+      const x = b.x + b.width / 2;
+      const y = b.y + b.height / 2;
+      const top = document.elementFromPoint(x, y);
+      return { x, y, hit: Boolean(top && top.closest('#submit-btn')) };
+    });
+    check(spot.hit, 'the Send button is under the pointer for the let-go press');
+    await page.mouse.move(spot.x, spot.y);
     await page.mouse.down();
     await page.mouse.move(5, 5);
     await page.mouse.up();
