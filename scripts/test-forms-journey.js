@@ -236,7 +236,7 @@ async function openPage(browser, base, { turnstile, javascript = true }) {
 
 // Scroll the control into view, confirm it is what the pointer would hit
 // (no overlay takes the press), and click it with the mouse.
-async function realClick(page, selector, label) {
+async function realClick(page, selector, label, { pressMs = 0, pressAt = 0.5 } = {}) {
   const el = await page.waitForSelector(selector, { visible: true, timeout: 10000 }).catch(() => null);
   check(Boolean(el), `${label}: is on the page and visible`);
   if (!el) {return false;}
@@ -254,17 +254,17 @@ async function realClick(page, selector, label) {
   const hit = await page.evaluate((sel, x, y) => {
     const top = document.elementFromPoint(x, y);
     return Boolean(top && top.closest(sel));
-  }, selector, box.x + box.width / 2, box.y + box.height / 2);
+  }, selector, box.x + box.width / 2, box.y + box.height * pressAt);
   check(hit, `${label}: receives the click (elementFromPoint)`);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * pressAt, { delay: pressMs });
   return true;
 }
 
 // Click a send button and wait for the POST it makes to get its answer.
-async function clickSend(page, base, endpoint, selector, label, { timeout = 20000, whileWaiting } = {}) {
+async function clickSend(page, base, endpoint, selector, label, { timeout = 20000, whileWaiting, pressMs, pressAt } = {}) {
   const response = page.waitForResponse((r) => r.url() === `${base}${endpoint}` && r.request().method() === 'POST', { timeout })
     .catch(() => null);
-  await realClick(page, selector, label);
+  await realClick(page, selector, label, { pressMs, pressAt });
   if (whileWaiting) {await whileWaiting();}
   const res = await response;
   check(Boolean(res), `${label}: the page posted and got an answer (${res ? `HTTP ${res.status()}` : `none within ${timeout / 1000} s`})`);
@@ -419,6 +419,60 @@ async function contactAccepted(browser, worker) {
       check(after.resets === 3 && after.hint, `send #3: reset after its token was used, hint hidden (${after.resets} resets)`);
     }
     check(cspErrors.length === 0, `no Content Security Policy violations (${cspErrors.length}${cspErrors.length ? `: ${cspErrors[0]}` : ''})`);
+  } finally {
+    await page.close();
+  }
+}
+
+// Two ways the form used to get in a visitor's way: a "This field is required"
+// that appeared after a successful send, and a press on Send that was lost
+// because the button moved under the pointer while it was held down.
+async function contactNoFalseErrors(browser, worker) {
+  console.log('▸ contact form, no false errors: quiet after a send, and a press on Send is never lost');
+  const { page, posts } = await openPage(browser, worker.base, { turnstile: 'fake' });
+  const errors = () => page.$$eval('#contact-form .field-error', (els) => els.map((e) => e.textContent));
+  // Change the value the way a browser's autofill can: no typing pause that
+  // would let the form re-check the field before the press.
+  const setQuietly = (sel, value) => page.$eval(sel, (el, v) => { el.focus(); el.value = v; }, value);
+  try {
+    await page.goto(`${worker.base}/contact.html`, { waitUntil: 'load' });
+
+    // The visitor corrects the message, which shows an error, then presses
+    // Send. The message is the field right above the button: its error line
+    // going away moves the button by more than half its height.
+    await fillContact(page, 1);
+    await setQuietly('#message', 'Too short');
+    await page.$eval('#message', (el) => el.blur());
+    check((await errors()).length === 1, 'a message that is too short shows its error');
+    await setQuietly('#message', 'Now a message that is long enough.');
+    // A last keystroke at the moment of sending: its delayed check must not
+    // run on the emptied form.
+    await page.evaluate(() => document.addEventListener('submit', () => {
+      document.querySelector('#message').dispatchEvent(new Event('input', { bubbles: true }));
+    }, { capture: true, once: true }));
+    const outcome = await sendContact(page, worker.base, 'Send right after correcting the message', { timeout: 8000, pressMs: 120, pressAt: 0.8 });
+    check(outcome.ok === true && posts.length === 1, `the first press sent the message (${posts.length} post(s), "${outcome.text}")`);
+    await new Promise((r) => setTimeout(r, 900));
+    const late = await errors();
+    check(late.length === 0, `no error shows on the emptied form after a send (${late.join(' | ') || 'none'})`);
+
+    // Real mistakes are still caught, on the first press.
+    await fillContact(page, 2);
+    await setQuietly('#message', 'Too short');
+    await realClick(page, '#submit-btn', 'Send with a message that is too short', { pressMs: 120, pressAt: 0.2 });
+    const summary = await page.waitForSelector('.form-message.validation-summary', { timeout: 3000 }).then(() => true, () => false);
+    check(summary && posts.length === 1, `a message that is too short is refused on the first press, and nothing is sent (${posts.length} post(s) in all)`);
+
+    // Pressing Send and letting go elsewhere sends nothing, and the field is
+    // still checked when the visitor leaves it.
+    await setQuietly('#message', 'Now a message that is long enough.');
+    const box = await (await page.$('#submit-btn')).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+    await page.focus('#name');
+    check(posts.length === 1 && (await errors()).length === 0, 'a press let go elsewhere sends nothing, and the corrected message clears its error');
   } finally {
     await page.close();
   }
@@ -628,7 +682,12 @@ async function rsvpRefused(browser, worker) {
 
 // ── main ────────────────────────────────────────────────────────────────────
 
-const JOURNEYS = { contact: [contactAccepted, contactRefused], rsvp: [rsvpAccepted, rsvpRefused] };
+// Each step gets a fresh Worker (so the rate limit starts at zero) whose
+// Turnstile secret passes or fails every check.
+const JOURNEYS = {
+  contact: [['pass', contactAccepted], ['pass', contactNoFalseErrors], ['fail', contactRefused]],
+  rsvp: [['pass', rsvpAccepted], ['fail', rsvpRefused]]
+};
 
 async function main() {
   const which = process.argv.slice(2);
@@ -657,8 +716,7 @@ async function main() {
   }
   try {
     for (const name of names) {
-      const [accepted, refused] = JOURNEYS[name];
-      for (const [mode, run] of [['pass', accepted], ['fail', refused]]) {
+      for (const [mode, run] of JOURNEYS[name]) {
         let worker;
         try {
           worker = await startWorker(mode, name === 'rsvp' ? prepareRsvpSite().dir : undefined);
