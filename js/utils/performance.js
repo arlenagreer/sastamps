@@ -9,7 +9,7 @@ import { TIMING } from '../constants/index.js';
  * Debounce utility function to prevent excessive function calls
  * @param {Function} func - The function to debounce
  * @param {number} wait - The debounce delay in milliseconds (default: 500ms)
- * @returns {Function} The debounced function
+ * @returns {Function} The debounced function; its cancel() drops a waiting call
  */
 export function debounce(func, wait = TIMING.DEBOUNCE_DEFAULT) {
   if (typeof func !== 'function') {
@@ -17,14 +17,17 @@ export function debounce(func, wait = TIMING.DEBOUNCE_DEFAULT) {
   }
 
   let timeout;
-  return function executedFunction(...args) {
+  function executedFunction(...args) {
     const later = () => {
       clearTimeout(timeout);
       func(...args);
     };
     clearTimeout(timeout);
     timeout = setTimeout(later, wait);
-  };
+  }
+  // Drop a call that is still waiting to run.
+  executedFunction.cancel = () => clearTimeout(timeout);
+  return executedFunction;
 }
 
 /**

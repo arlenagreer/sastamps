@@ -60,10 +60,18 @@ function initializeContactForm(form) {
 
   // Add real-time validation
   const inputs = form.querySelectorAll('input:not([type="hidden"]):not([name="_honey"]), select, textarea');
+  const delayedChecks = [];
+  const cancelDelayedChecks = () => delayedChecks.forEach(check => check.cancel());
   inputs.forEach(input => {
+    const delayedCheck = debounce(validateField, 500);
+    delayedChecks.push(delayedCheck);
     addEventListenerWithCleanup(input, 'blur', validateField);
-    addEventListenerWithCleanup(input, input.tagName === 'SELECT' ? 'change' : 'input', debounce(validateField, 500));
+    addEventListenerWithCleanup(input, input.tagName === 'SELECT' ? 'change' : 'input', delayedCheck);
   });
+  // A check still waiting when the form is emptied after a send would call
+  // the empty fields errors.
+  addEventListenerWithCleanup(form, 'reset', cancelDelayedChecks);
+  keepSendButtonStill(form, cancelDelayedChecks);
 
   // Handle form submission
   addEventListenerWithCleanup(form, 'submit', handleFormSubmission);
@@ -90,6 +98,29 @@ function initializeContactForm(form) {
   if (messageField) {
     initializeCharacterCounter(messageField);
   }
+}
+
+// Pressing Send takes focus from the field being edited, and checking that
+// field adds or removes its error line, which moves the button: let go, and
+// the pointer is no longer on it, so the click is lost. Keep focus where it is
+// (and hold any waiting check) until the click has landed. Submitting checks
+// every field anyway, and a press let go elsewhere leaves the field focused,
+// so it is checked when the visitor leaves it.
+function keepSendButtonStill(form, cancelDelayedChecks) {
+  const button = form.querySelector('#submit-btn');
+  if (!button) {return;}
+  // On a touch screen mousedown only comes once the finger lifts, so waiting
+  // checks are dropped as soon as it lands.
+  addEventListenerWithCleanup(button, 'pointerdown', cancelDelayedChecks);
+  addEventListenerWithCleanup(button, 'mousedown', (event) => {
+    event.preventDefault();
+    cancelDelayedChecks();
+  });
+  // Then move focus as a press normally would (it also puts a phone's
+  // keyboard away). detail is 0 when the click comes from the keyboard.
+  addEventListenerWithCleanup(button, 'click', (event) => {
+    if (event.detail > 0) {button.focus({ preventScroll: true });}
+  });
 }
 
 function validateField(event) {
