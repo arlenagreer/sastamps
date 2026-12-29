@@ -75,8 +75,8 @@ error until 00:00 UTC (Cloudflare documents Error 1027, or 429 on `run_worker_fi
 routes; exact behaviour is untested). Nothing is billed.
 
 Existing files are served as static assets and **keep working**, because they do not
-run the Worker. For example `/` (through a zone rewrite rule, see below), `/meetings.html`, `/newsletter.html`, images, PDFs, CSS and
-JavaScript.
+run the Worker. For example `/` (through a zone rewrite rule, see below), `/meetings.html`,
+`/newsletter.html`, images, PDFs, CSS and JavaScript.
 
 These paths run the Worker, so these are the ones that would fail:
 
@@ -213,10 +213,11 @@ and daily-cap counters after two days. Nothing else stores visitors' details.
 ## Uptime check (set up 2026-12-06)
 
 The goal is a free check that fetches `https://www.sastamps.org/` and
-`https://www.sastamps.org/meetings.html` and emails the owner when either fails. Note
-that since 2026-12-29 neither URL runs the Worker (a zone rule serves `/`), so these checks
-do not notice a broken Worker. A check on `/meetings` (no `.html`) would, because that path
-runs it. This document does not create any account; the owner decides.
+`https://www.sastamps.org/meetings` and emails the owner when either fails. Note
+that `/meetings` (no `.html`) runs the Worker and `/` does not (a zone rule serves it), so
+together they tell the two paths apart. Until 2026-12-29 the second check was on
+`/meetings.html`, which does not run the Worker, so it would have missed a broken one. This
+document does not create any account; the owner decides.
 
 Option A, **external free monitor** (recommended). A hosted service with a free tier
 (for example UptimeRobot or similar) checks both URLs every few minutes and emails the
@@ -235,7 +236,8 @@ Fill in:
 
 - Chosen (A / B), and the service name: A, UptimeRobot (free plan), owner's account.
 - Monitors: two HTTP(S) monitors, every 5 minutes, default locations:
-  `https://www.sastamps.org/` and `https://www.sastamps.org/meetings.html`.
+  `https://www.sastamps.org/` and `https://www.sastamps.org/meetings` (the second was
+  `/meetings.html` until 2026-12-29).
 - Alert goes to (the owner's mailbox, recorded in the service, not here): e-mail alert,
   no delay, no repeat.
 - Date created and first test alert received: 2026-12-06; both monitors reported Up
