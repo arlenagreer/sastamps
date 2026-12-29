@@ -3998,12 +3998,433 @@
       },
       "cancelled": true,
       "tags": ["holiday", "christmas"]
+    },
+    {
+      "id": "2027-01-01",
+      "date": "2027-01-01",
+      "time": {
+        "doorsOpen": "N/A",
+        "meetingStart": "N/A",
+        "meetingEnd": "N/A"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "holiday",
+      "title": "No Meeting - New Year's Day",
+      "description": "No meeting scheduled due to New Year's Day holiday.",
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": true,
+      "tags": ["holiday", "new-years"]
+    },
+    {
+      "id": "2027-01-08",
+      "date": "2027-01-08",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "bogStart": "7:15 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "business",
+      "title": "Board of Governors Meeting & Show and Tell",
+      "topic": "Show and Tell",
+      "description": "Monthly Board of Governors meeting followed by member show and tell presentations. Guests welcome!",
+      "agenda": [
+        {
+          "time": "6:30 PM",
+          "item": "Doors open, social time"
+        },
+        {
+          "time": "7:15 PM",
+          "item": "Board of Governors meeting",
+          "presenter": "Board Members"
+        },
+        {
+          "time": "7:30 PM",
+          "item": "Show and Tell presentations",
+          "presenter": "Members"
+        },
+        {
+          "time": "9:00 PM",
+          "item": "Meeting adjournment"
+        }
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false,
+        "bringItems": ["Items for show and tell"]
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["bog", "business", "show-and-tell", "guests-welcome"]
+    },
+    {
+      "id": "2027-01-15",
+      "date": "2027-01-15",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "auction",
+      "title": "Club Auction",
+      "topic": "Monthly stamp auction",
+      "description": "Monthly club auction featuring member consignments and donated materials. Visitors welcome!",
+      "agenda": [
+        {
+          "time": "6:30 PM",
+          "item": "Doors open, lot viewing"
+        },
+        {
+          "time": "7:30 PM",
+          "item": "Auction begins"
+        },
+        {
+          "time": "8:45 PM",
+          "item": "Auction conclusion and checkout"
+        }
+      ],
+      "specialNotes": [
+        "Cash or check accepted for purchases",
+        "Bring lots for consignment (10% commission)",
+        "Visitors welcome!"
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["auction", "buying", "selling", "consignment", "guests-welcome"]
+    },
+    {
+      "id": "2027-01-22",
+      "date": "2027-01-22",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "social",
+      "title": "Stamp Bourse",
+      "topic": "Dealer tables and stamp trading",
+      "description": "Monthly bourse featuring dealer tables and opportunities for buying, selling, and trading stamps and covers. Visitors welcome!",
+      "agenda": [
+        {
+          "time": "6:30 PM",
+          "item": "Doors open, dealer setup"
+        },
+        {
+          "time": "7:30 PM",
+          "item": "Bourse officially opens"
+        },
+        {
+          "time": "9:00 PM",
+          "item": "Cleanup and departure"
+        }
+      ],
+      "specialNotes": [
+        "Contact Al Lozano to reserve tables",
+        "Visitors welcome!"
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["bourse", "dealers", "trading", "buying", "selling", "guests-welcome"]
+    },
+    {
+      "id": "2027-01-29",
+      "date": "2027-01-29",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "regular",
+      "title": "Stamp Program: I'd Like to Make a Withdrawal...of Stamps",
+      "presenter": {
+        "name": "Joe Perez",
+        "title": "SAPA member"
+      },
+      "topic": "I'd Like to Make a Withdrawal...of Stamps",
+      "description": "SAPA member Joe Perez presents \"I'd Like to Make a Withdrawal...of Stamps\", a program about one of his specialties. Come and learn more about this intriguing topic. Visitors welcome!",
+      "specialNotes": [
+        "Visitors welcome!"
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["stamp-program", "guests-welcome"]
+    },
+    {
+      "id": "2027-02-05",
+      "date": "2027-02-05",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "bogStart": "7:15 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "business",
+      "title": "Board of Governors Meeting & Show and Tell",
+      "topic": "Show and Tell",
+      "description": "Monthly Board of Governors meeting followed by member show and tell presentations. Guests welcome!",
+      "agenda": [
+        {
+          "time": "6:30 PM",
+          "item": "Doors open, social time"
+        },
+        {
+          "time": "7:15 PM",
+          "item": "Board of Governors meeting",
+          "presenter": "Board Members"
+        },
+        {
+          "time": "7:30 PM",
+          "item": "Show and Tell presentations",
+          "presenter": "Members"
+        },
+        {
+          "time": "9:00 PM",
+          "item": "Meeting adjournment"
+        }
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false,
+        "bringItems": ["Items for show and tell"]
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["bog", "business", "show-and-tell", "guests-welcome"]
+    },
+    {
+      "id": "2027-02-12",
+      "date": "2027-02-12",
+      "time": {
+        "doorsOpen": "N/A",
+        "meetingStart": "N/A",
+        "meetingEnd": "N/A"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "holiday",
+      "title": "No Meeting - Presidents Day",
+      "description": "No meeting scheduled due to Presidents Day holiday.",
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": true,
+      "tags": ["holiday", "presidents-day"]
+    },
+    {
+      "id": "2027-02-19",
+      "date": "2027-02-19",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "auction",
+      "title": "Club Auction",
+      "topic": "Monthly stamp auction",
+      "description": "Monthly club auction featuring member consignments and donated materials. Visitors welcome!",
+      "agenda": [
+        {
+          "time": "6:30 PM",
+          "item": "Doors open, lot viewing"
+        },
+        {
+          "time": "7:30 PM",
+          "item": "Auction begins"
+        },
+        {
+          "time": "8:45 PM",
+          "item": "Auction conclusion and checkout"
+        }
+      ],
+      "specialNotes": [
+        "Cash or check accepted for purchases",
+        "Bring lots for consignment (10% commission)",
+        "Visitors welcome!"
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["auction", "buying", "selling", "consignment", "guests-welcome"]
+    },
+    {
+      "id": "2027-02-26",
+      "date": "2027-02-26",
+      "time": {
+        "doorsOpen": "6:30 PM",
+        "meetingStart": "7:30 PM",
+        "meetingEnd": "9:00 PM"
+      },
+      "location": {
+        "name": "MacArthur Park Lutheran Church",
+        "building": "Building 1",
+        "room": "Fellowship Hall",
+        "address": {
+          "street": "2903 Nacogdoches Road",
+          "city": "San Antonio",
+          "state": "TX",
+          "zipCode": "78217"
+        }
+      },
+      "type": "social",
+      "title": "Stamp Bourse",
+      "topic": "Dealer tables and stamp trading",
+      "description": "Monthly bourse featuring dealer tables and opportunities for buying, selling, and trading stamps and covers. Visitors welcome!",
+      "agenda": [
+        {
+          "time": "6:30 PM",
+          "item": "Doors open, dealer setup"
+        },
+        {
+          "time": "7:30 PM",
+          "item": "Bourse officially opens"
+        },
+        {
+          "time": "9:00 PM",
+          "item": "Cleanup and departure"
+        }
+      ],
+      "specialNotes": [
+        "Contact Al Lozano to reserve tables",
+        "Visitors welcome!"
+      ],
+      "requirements": {
+        "rsvpRequired": false,
+        "membershipRequired": false
+      },
+      "contact": {
+        "name": "Al Lozano, Vice President",
+        "email": "loz33@hotmail.com"
+      },
+      "cancelled": false,
+      "tags": ["bourse", "dealers", "trading", "buying", "selling", "guests-welcome"]
     }
   ],
   "metadata": {
-    "lastUpdated": "2026-10-01T00:00:00.000Z",
-    "totalMeetings": 79,
-    "upcomingMeetings": 10,
+    "lastUpdated": "2026-12-29T00:00:00.000Z",
+    "totalMeetings": 88,
+    "upcomingMeetings": 7,
     "version": "1.0",
     "defaultLocation": {
       "name": "MacArthur Park Lutheran Church",
