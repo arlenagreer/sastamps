@@ -75,24 +75,25 @@ error until 00:00 UTC (Cloudflare documents Error 1027, or 429 on `run_worker_fi
 routes; exact behaviour is untested). Nothing is billed.
 
 Existing files are served as static assets and **keep working**, because they do not
-run the Worker. For example `/meetings.html`, `/newsletter.html`, images, PDFs, CSS and
+run the Worker. For example `/` (through a zone rewrite rule, see below), `/meetings.html`, `/newsletter.html`, images, PDFs, CSS and
 JavaScript.
 
 These paths run the Worker, so these are the ones that would fail:
 
-- `/` (the bare home page URL). This holds until the live test in the
-  [cutover runbook](cutover-runbook.md) (step 9) shows a zone rule serves `/` without
-  the Worker; then remove it from this list.
 - Extensionless page paths such as `/meetings`, which the Worker maps to
   `/meetings.html`.
 - `/admin/` (the page), `/api/admin/*` (the API), `/api/*` and `/announcements/*`
   (once releases 2 and 3 are live). All of these run the Worker.
 - Any path with no matching file, including 404s such as `/meetings/`.
 
+`/` stays off this list only while the zone's URL Rewrite rule "Bare / to /index.html (Task 4b
+test)" is on (Rules, Overview; tested 2026-12-29, see [limits.md](limits.md)). With it off,
+`/` runs the Worker too.
+
 What to do:
 
-1. Do nothing urgent. The site is up; visitors to `/meetings.html` and other files see
-   no change. Visitors to `/` may see the error until 00:00 UTC.
+1. Do nothing urgent. The site is up; visitors to `/`, `/meetings.html` and other files
+   see no change. The forms may fail until 00:00 UTC.
 2. Look at Workers, `sastamps-site`, Metrics to see whether it is a traffic spike, a
    bot, or a loop. Block abusive traffic with a free WAF rule if it is a bot.
 3. If it keeps happening, say so to the board; the fix is lowering what runs the
@@ -213,15 +214,16 @@ and daily-cap counters after two days. Nothing else stores visitors' details.
 
 The goal is a free check that fetches `https://www.sastamps.org/` and
 `https://www.sastamps.org/meetings.html` and emails the owner when either fails. Note
-that `/` runs the Worker and `/meetings.html` does not, so together they tell the two
-paths apart. This document does not create any account; the owner decides.
+that since 2026-12-29 neither URL runs the Worker (a zone rule serves `/`), so these checks
+do not notice a broken Worker. A check on `/meetings` (no `.html`) would, because that path
+runs it. This document does not create any account; the owner decides.
 
 Option A, **external free monitor** (recommended). A hosted service with a free tier
 (for example UptimeRobot or similar) checks both URLs every few minutes and emails the
 owner. It costs no Actions minutes and still works if GitHub or Cloudflare is down.
 It needs a new account at that service, created by the owner. Keep each check to once
-every 5 minutes or slower: monitor traffic to `/` counts against the 100,000/day cap
-(a 5-minute check is about 288 requests a day, a trivial share).
+every 5 minutes or slower: a check on a path that runs the Worker counts against the
+100,000/day cap (every 5 minutes is about 288 requests a day, a trivial share).
 
 Option B, **repo scheduled workflow.** A cron job in GitHub Actions that fetches
 both URLs and fails, which emails the owner through GitHub notifications. It needs no

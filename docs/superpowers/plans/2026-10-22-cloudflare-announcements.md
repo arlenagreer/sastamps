@@ -296,7 +296,7 @@ nameserver switch. **Tasks 10 and 14–18 are gated on this task's recorded resu
 
 - [x] **Step 1:** Onboard `sastamps.org` to Email Sending (it adds `cf-bounce` records)
   and verify Arlen's address as a destination.
-- [ ] **Step 1b:** If Task 1's bare-`/` gate needed the zone rewrite, add the rule
+- [x] **Step 1b:** If Task 1's bare-`/` gate needed the zone rewrite, add the rule
   (`/` → `/index.html`) and prove that `https://www.sastamps.org/` returns `index.html` with
   no Worker invocation (the counter from Task 1 shows none). Record the result. If it
   fails, raise Decision B before Task 5.
@@ -312,8 +312,10 @@ nameserver switch. **Tasks 10 and 14–18 are gated on this task's recorded resu
 - **Result (2026-12-06):** steps 1 to 3 done. Email Sending works on the Free plan: a
   raw MIME message from `noreply@sastamps.org` reached the verified Gmail inbox with DKIM
   and SPF pass and its `Reply-To` intact (details in `docs/cloudflare/limits.md`, "Task
-  4b"). The Rate Limiting binding was not tested, since nothing uses it. Step 1b is still
-  open.
+  4b"). The Rate Limiting binding was not tested, since nothing uses it.
+- **Result (2026-12-29):** step 1b done. With the zone rule on, `/` is served without the
+  Worker, so the rule stays on and Decision B is not needed (`docs/cloudflare/limits.md`,
+  "The bare `/` gate").
 
 ### Task 5 (release 1, part b, one week after Task 4): Retire GitHub Pages
 
