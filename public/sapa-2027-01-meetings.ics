@@ -1,0 +1,117 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//San Antonio Philatelic Association//SAPA Meeting Calendar//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:SAPA January-February 2027 Meetings
+X-WR-TIMEZONE:America/Chicago
+X-WR-CALDESC:San Antonio Philatelic Association January-February 2027 Meeting Schedule
+
+BEGIN:VEVENT
+DTSTART:20270101T183000
+DTEND:20270101T183100
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-01-01@sastamps.org
+SUMMARY:NO MEETING - New Year's Day
+DESCRIPTION:No meeting scheduled due to New Year's Day holiday. Next meeting: January 8\, 2027.
+LOCATION:Meeting Cancelled
+CATEGORIES:cancelled,holiday,new-years
+STATUS:CANCELLED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270108T183000
+DTEND:20270108T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-01-08@sastamps.org
+SUMMARY:Board of Governors Meeting & Show and Tell
+DESCRIPTION:Monthly Board of Governors meeting followed by member show and tell presentations. Guests welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:business,show-and-tell,board-meeting,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270115T183000
+DTEND:20270115T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-01-15@sastamps.org
+SUMMARY:Club Auction
+DESCRIPTION:Monthly club auction featuring member consignments and donated materials. Cash or check accepted for purchases. Visitors welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:auction,buying,selling,consignment,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270122T183000
+DTEND:20270122T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-01-22@sastamps.org
+SUMMARY:Stamp Bourse
+DESCRIPTION:Monthly bourse featuring dealer tables and opportunities for buying\, selling\, and trading stamps and covers. Visitors welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:bourse,dealers,trading,buying,selling,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270129T183000
+DTEND:20270129T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-01-29@sastamps.org
+SUMMARY:Stamp Program: I'd Like to Make a Withdrawal...of Stamps (Joe Perez)
+DESCRIPTION:SAPA member Joe Perez presents "I'd Like to Make a Withdrawal...of Stamps"\, a program about one of his specialties. Come and learn more about this intriguing topic. Visitors welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:stamp-program,presentation,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270205T183000
+DTEND:20270205T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-02-05@sastamps.org
+SUMMARY:Board of Governors Meeting & Show and Tell
+DESCRIPTION:Monthly Board of Governors meeting followed by member show and tell presentations. Guests welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:business,show-and-tell,board-meeting,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270212T183000
+DTEND:20270212T183100
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-02-12@sastamps.org
+SUMMARY:NO MEETING - Presidents Day
+DESCRIPTION:No meeting scheduled due to Presidents Day holiday. Next meeting: February 19\, 2027.
+LOCATION:Meeting Cancelled
+CATEGORIES:cancelled,holiday,presidents-day
+STATUS:CANCELLED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270219T183000
+DTEND:20270219T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-02-19@sastamps.org
+SUMMARY:Club Auction
+DESCRIPTION:Monthly club auction featuring member consignments and donated materials. Cash or check accepted for purchases. Visitors welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:auction,buying,selling,consignment,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20270226T183000
+DTEND:20270226T210000
+DTSTAMP:20270101T000000Z
+UID:sapa-2027-02-26@sastamps.org
+SUMMARY:Stamp Bourse
+DESCRIPTION:Monthly bourse featuring dealer tables and opportunities for buying\, selling\, and trading stamps and covers. Visitors welcome!
+LOCATION:MacArthur Park Lutheran Church\, Building 1\, Fellowship Hall\, 2903 Nacogdoches Road\, San Antonio\, TX 78217
+CATEGORIES:bourse,dealers,trading,buying,selling,guests-welcome
+STATUS:CONFIRMED
+END:VEVENT
+
+END:VCALENDAR
