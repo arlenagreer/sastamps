@@ -186,9 +186,6 @@ run_section "test:inline-js (inline <script> blocks parse, in _site/)" npm run -
 # from dist/data/, and searches. The index is no longer inlined into the
 # page, so this is the only proof that search works in the built site.
 run_section --exit2-not-verified "test:search-page (search.html loads its index and finds results)" node scripts/test-search-page.js
-# The Blue-Chip lot list journey: homepage banner -> PDF, and banner ->
-# auction page -> PDF, with real clicks. Remove with the auction (Dec 12).
-run_section --exit2-not-verified "test:lot-list-journey (homepage to the Blue-Chip lot list, real clicks)" node scripts/test-lot-list-journey.js
 # The contact form and the meeting RSVP, end to end with real clicks, against
 # the real Worker (wrangler dev --local: a fresh local D1, the localhost
 # Turnstile stub, and wrangler's send_email simulator writing each email to a
