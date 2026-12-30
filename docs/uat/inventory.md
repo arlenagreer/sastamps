@@ -207,7 +207,7 @@ This is an inventory only: nothing here was fixed, and no form was submitted.
 | C-10 | mailto:`loz33@hotmail.com` contact link | Email instead of the form. | Same as G-06. | CC | medium | verify | contact.html |
 | C-11 | Google Maps iframe | Find the venue. | Same as M-16. | PM CC | medium | verify | contact.html |
 | C-12 | No relay or recipient in page source | n/a | The form posts to the same-origin /api/contact; no page names the recipient (scripts/check-site-build.js). | CC | low | verify | contact.html action |
-| C-13 | Anti-framing script (hides page when framed) | Page is not clickjacked. | Page renders normally top-level; when framed it hides and breaks out. | CC | low | verify | contact.html inline script |
+| C-13 | Anti-framing headers (`_headers`) | Page is not clickjacked. | Page renders normally top-level; the browser refuses to show it in a frame. | CC | low | verify | scripts/test-security-headers.js |
 
 ### search.html
 

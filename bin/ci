@@ -195,6 +195,10 @@ run_section --exit2-not-verified "test:search-page (search.html loads its index 
 run_section --exit2-not-verified "test:contact-journey (contact form -> /api/contact on a local Worker, real clicks)" node scripts/test-forms-journey.js contact
 run_section --exit2-not-verified "test:rsvp-journey (meeting RSVP dialog -> /api/rsvp on a local Worker, real clicks)" node scripts/test-forms-journey.js rsvp
 
+# _headers on every kind of response from the local Worker, and Chrome refusing
+# to show the site inside another site's frame.
+run_section --exit2-not-verified "test:security-headers (_headers applied; framing refused)" node scripts/test-security-headers.js
+
 # ── Declared exclusions -- outside this local gate, each with its own reason ──
 #
 # Every line below is worded to avoid the phrases hooks/local-ci-gate.sh's

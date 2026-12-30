@@ -131,7 +131,7 @@ async function fetchUrl(url, { method = 'GET', redirect = 'follow', timeout = 20
   try {
     const res = await fetch(url, { method, redirect, signal: controller.signal, headers: { 'User-Agent': 'sastamps-live-smoke' } });
     const body = method === 'HEAD' ? '' : await res.text();
-    return { status: res.status, type: res.headers.get('content-type') || '', body };
+    return { status: res.status, type: res.headers.get('content-type') || '', headers: res.headers, body };
   } finally {
     clearTimeout(timer);
   }
@@ -187,6 +187,22 @@ function isShown(el) {
 }
 
 // ── journeys ────────────────────────────────────────────────────────────────
+
+// The security headers in _headers reach a file, a page the Worker answers for
+// and the 404 page. Only the real host sends them, not a local folder.
+async function checkSecurityHeaders() {
+  const want = {
+    'x-frame-options': 'DENY',
+    'content-security-policy': "frame-ancestors 'none'",
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin'
+  };
+  for (const rel of ['contact.html', 'meetings', 'no-such-page-smoke-check']) {
+    const { headers } = await fetchUrl(bust(rel));
+    const wrong = Object.keys(want).filter((h) => headers.get(h) !== want[h]);
+    check(!wrong.length, `security-headers-${rel}`, 'all four sent', `missing or changed: ${wrong.join(', ')}`);
+  }
+}
 
 // Every sitemap page, at both sizes: HTTP 200, no page errors, no failing
 // same-origin request, no horizontal scroll, and the header nav usable.
@@ -722,6 +738,9 @@ async function main() {
   console.log(`live-smoke: ${BASE} (cache-buster ?smoke=${RUN_TAG}, club day ${clubDate()})${opts.sendContact ? ' -- WILL SEND one contact message' : ''}\n`);
   try {
     await journey('pages', () => checkPages(browser));
+    if (!server) {
+      await journey('security-headers', checkSecurityHeaders);
+    }
     await journey('phone-menu', () => checkPhoneMenu(browser));
     await journey('contact', () => checkContact(browser, opts));
     await journey('meetings', () => checkMeetings(browser));
