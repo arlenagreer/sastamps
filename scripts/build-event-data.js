@@ -3,11 +3,13 @@
  *
  * Adds schema.org Event data (JSON-LD) to _site/meetings.html, one entry per
  * coming meeting in data/meetings/meetings.json. Run by `npm run build` after
- * _site/ is assembled; the source page is never changed. "No meeting" dates
- * and past meetings are left out, so the list is as fresh as the last deploy.
+ * _site/ is assembled; the source page is never changed. Left out: past
+ * meetings, "no meeting" dates (type holiday) and members-only meetings. The
+ * list is as fresh as the last deploy.
  *
- * A meeting that cannot be described exactly (an unreadable date or time)
- * stops the build: a wrong date in a search result sends people to a locked door.
+ * meetings.json may lack a title, start time or address. Such a meeting is
+ * left out with a warning, never guessed at and never a reason not to deploy:
+ * a wrong date in a search result sends people to a locked door.
  */
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +22,7 @@ const clubDay = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year
 
 /** '2027-01-08' + '7:30 PM' -> '2027-01-08T19:30:00-06:00', with that day's own UTC offset. */
 function isoTime(date, time) {
-  const m = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(time || '');
+  const m = /^(\d{1,2}):(\d{2})\s?(AM|PM)$/.exec(time || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !m) {
     throw new Error(`build-event-data: cannot read "${date}" "${time}"`);
   }
@@ -34,7 +36,10 @@ function isoTime(date, time) {
 function eventFor(meeting) {
   const { date, time, location } = meeting;
   const given = (t) => t && t !== 'N/A';
-  const address = location.address || {};
+  const address = location?.address;
+  if (!given(meeting.title) || !given(location?.name) || !address?.street || !address.city || !address.state) {
+    throw new Error('build-event-data: no title, place or address');
+  }
   return {
     '@type': 'Event',
     name: `${meeting.title} - San Antonio Philatelic Association`,
@@ -42,7 +47,7 @@ function eventFor(meeting) {
     startDate: isoTime(date, time.meetingStart),
     ...(given(time.meetingEnd) && { endDate: isoTime(date, time.meetingEnd) }),
     ...(given(time.doorsOpen) && { doorTime: isoTime(date, time.doorsOpen) }),
-    eventStatus: 'https://schema.org/EventScheduled',
+    eventStatus: `https://schema.org/${meeting.cancelled ? 'EventCancelled' : 'EventScheduled'}`,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     url: ORIGIN + PAGE,
     location: {
@@ -65,9 +70,16 @@ function eventFor(meeting) {
 function upcomingEvents(meetings, now = new Date()) {
   const today = clubDay(now);
   return meetings
-    .filter((m) => m.date >= today && !m.cancelled && m.type !== 'holiday')
+    .filter((m) => m.date >= today && m.type !== 'holiday' && !m.requirements?.membershipRequired)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map(eventFor);
+    .flatMap((m) => {
+      try {
+        return [eventFor(m)];
+      } catch (err) {
+        console.warn(`WARNING: the ${m.date} meeting is not described for search engines (${err.message})`);
+        return [];
+      }
+    });
 }
 
 /** The page with the events added to its <head>. No meetings: unchanged. */

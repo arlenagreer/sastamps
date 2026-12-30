@@ -325,9 +325,10 @@ if (fs.existsSync(SITE)) {
 console.log('▸ _site/meetings.html describes the upcoming meetings for search engines');
 {
   const { meetings } = JSON.parse(fs.readFileSync(path.join(REPO, 'data/meetings/meetings.json'), 'utf8'));
-  const want = upcomingEvents(meetings);
   const page = path.join(SITE, 'meetings.html');
   const html = fileExact(page) ? fs.readFileSync(page, 'utf8') : '';
+  // "Upcoming" as of when the build wrote the page, so midnight cannot fall between.
+  const want = upcomingEvents(meetings, html ? fs.statSync(page).mtime : undefined);
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   const got = blocks.flatMap((b) => b['@graph'] || []).filter((e) => e['@type'] === 'Event');
   check(JSON.stringify(got) === JSON.stringify(want), `_site/meetings.html describes ${got.length} upcoming meeting(s), want ${want.length} matching meetings.json`);
