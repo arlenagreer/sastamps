@@ -2707,7 +2707,7 @@ tr:hover {
     min-height: 44px;
 }
 
-.calendar-subscribe-url {
+.calendar-subscribe p a {
     overflow-wrap: anywhere;
 }
 

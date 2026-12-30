@@ -118,11 +118,12 @@ node scripts/a11y-check.js index.html about.html   # just these pages
 `scripts/a11y-check.js` serves `_site/` on a free local port (no server to
 start) and runs pa11y 10 with the axe runner against every deployed root page,
 using the `defaults` in `.pa11yrc.json` (WCAG2AA). It exits 1 on any error,
-including axe results that need review. It needs puppeteer's Chrome, which
+including axe results that need review, and blocks in `bin/ci` and in CI. One
+finding is allowed: the hero text over a photo, which axe cannot measure and
+`tests/a11y-hero.test.mjs` proves from the CSS. It needs puppeteer's Chrome, which
 `npm ci` installs unless `PUPPETEER_SKIP_DOWNLOAD` is set.
 
-Rules in the `ignore` list, and why:
-- `color-contrast` -- known failures, ignored until the colour palette is fixed.
+Rule in the `ignore` list, and why:
 - `frame-tested` -- reported for the embedded Google Maps iframes (contact,
   meetings): axe cannot test inside a cross-origin frame. Those iframes still
   get the `frame-title` check.
