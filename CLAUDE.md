@@ -34,9 +34,9 @@ The contact form, RSVP and announcement journeys run in headless Chrome against 
 ## Architecture Overview
 
 ### Technology Stack
-- **Pages**: hand-written HTML, CSS and vanilla JavaScript (ES modules), one bundle per page
+- **Pages**: hand-written HTML, CSS and vanilla JavaScript (ES modules). Most pages load their own bundle; `membership.html` and `404.html` still load the older shared `js/script.js`, and `js/pages/membership.js` is built but not used
 - **Build**: `scripts/build.js`, using esbuild for JavaScript and CSS, and Sharp for WebP images
-- **Search**: Lunr.js over an index built from `data/`
+- **Search**: Lunr.js over an index built from `data/` and the pages themselves
 - **Calendar**: Vanilla Calendar Pro on the meetings page
 - **Server**: a Cloudflare Worker (`worker/`) with a D1 database, on the **free plan only**
 
@@ -45,7 +45,8 @@ The contact form, RSVP and announcement journeys run in headless Chrome against 
 sastamps/
 ├── *.html               # The pages, at the root
 ├── js/
-│   ├── pages/           # One entry point per page bundle (home.js, meetings.js, ...)
+│   ├── script.js        # Older shared bundle: membership.html and 404.html
+│   ├── pages/           # Entry points of the page bundles (home.js, meetings.js, ...)
 │   ├── modules/         # Shared features (search-engine.js, rsvp-dialog.js, ...)
 │   └── utils/           # Helpers (safe-dom.js, fetch-json.js, ...)
 ├── css/                 # styles.css, critical.css, font-loading.css (*.min.css are generated)
@@ -64,11 +65,11 @@ sastamps/
 └── _site/               # The built site that deploys (git-ignored)
 ```
 
-`scripts/lib/site.js` is the list of what deploys. Anything it does not name stays off the live site.
+`scripts/lib/site.js` is the list of what deploys. A file it does not name is not copied to `_site/`. `admin/index.html` is served too, from inside the Worker.
 
 ### The Worker
 - `/api/contact` and `/api/rsvp` (`worker/src/forms/`): validation, Cloudflare Turnstile, a per-visitor rate limit and D1 storage, then an email to the owner. A daily cron retries unsent messages and deletes expired rows.
-- `/admin/`, `/api/admin/*`, `/api/announcements/current` and `/announcements/*` (`worker/src/announcements/`): homepage announcements, controlled by `ANNOUNCEMENTS_ENABLED` in `wrangler.jsonc`. Cloudflare Access handles the sign-in, and `worker/src/auth.js` checks it again.
+- `/admin/`, `/api/admin/*`, `/api/announcements/current` and `/announcements/*` (`worker/src/announcements/`): homepage announcements. They exist only while `ANNOUNCEMENTS_ENABLED` in `wrangler.jsonc` is `"true"`; check its value before assuming they are live. Cloudflare Access handles the sign-in, and `worker/src/auth.js` checks it again.
 - Extensionless paths such as `/meetings` are mapped to their page.
 - Production secrets are set with `wrangler secret put`. `wrangler.jsonc` lists their names.
 
@@ -101,10 +102,10 @@ import { debounce } from '../utils/performance.js';
 import { safeQuerySelector } from '../utils/safe-dom.js';
 ```
 
-Bundles are single files (`splitting: false`), so a dynamic `import()` does not make a bundle smaller.
+Page bundles are single files (`splitting: false`), so a dynamic `import()` does not make a bundle smaller.
 
 ### Security
-- Each page sets its Content Security Policy in a `<meta>` tag. A new outside script, font or frame needs an entry there.
+- Pages set their Content Security Policy in a `<meta>` tag (`search.html` has none yet). A new outside script, font or frame needs an entry there.
 - `_headers` adds the headers a `<meta>` tag cannot set, such as those that stop other sites framing ours.
 - Validate every visitor input in the Worker. Browser checks are only a convenience.
 
@@ -119,6 +120,9 @@ The site registers none. `sw.js` is a kill switch that removes an old one from v
 - GitHub Pages is off since 2026-12-30. `docs/cloudflare/operations.md` covers rollback, DNSSEC, secrets and the database.
 
 ## Important Notes
+
+### Keep `CNAME`
+It no longer controls hosting, but the build and its checks read the site's address from it.
 
 ### Never edit directly
 - `dist/`, `_site/` and `css/*.min.css` are build output.
