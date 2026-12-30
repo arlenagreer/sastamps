@@ -129,6 +129,17 @@ function buildDialog() {
     }
     pressedOnBackdrop = false;
   });
+  // Pressing a button takes focus from the field being edited, and the error
+  // that then shows (or goes) moves the button from under the pointer, so the
+  // click is lost. Keep focus where it is until the click has landed, then move
+  // it as a press normally would (which also puts a phone's keyboard away).
+  // detail is 0 when the click comes from the keyboard.
+  for (const button of el.querySelectorAll('.rsvp-submit, .rsvp-cancel, .rsvp-close')) {
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+  }
+  el.querySelector('.rsvp-submit').addEventListener('click', (event) => {
+    if (event.detail > 0) {event.currentTarget.focus({ preventScroll: true });}
+  });
   for (const id of ['rsvp-name', 'rsvp-email']) {
     const input = el.querySelector(`#${id}`);
     input.addEventListener('input', () => {
@@ -311,6 +322,7 @@ async function handleSubmit(event) {
   const submit = form.querySelector('.rsvp-submit');
   const cancel = form.querySelector('.rsvp-cancel');
   const close = dialog.querySelector('.rsvp-close');
+  let sent = false;
   sending = true;
   submit.disabled = true;
   cancel.disabled = true;
@@ -325,6 +337,7 @@ async function handleSubmit(event) {
     const result = await sendToRelay(data, { endpoint: FORM_ENDPOINTS.rsvp });
     const { outcome, message, error } = result;
     if (outcome === 'sent') {
+      sent = true;
       sentThisView.add(meeting.id);
       form.reset();
       dialog.querySelector('.rsvp-already').hidden = true;
@@ -348,7 +361,7 @@ async function handleSubmit(event) {
     // A token is good once: get a fresh one for the next RSVP (only if this
     // send used one; a check the visitor is still doing is left alone).
     if (turnstile) {
-      turnstile.reset();
+      turnstile.reset({ quiet: sent });
     }
     sending = false;
     submit.disabled = false;

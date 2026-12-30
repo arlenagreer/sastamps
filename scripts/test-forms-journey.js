@@ -181,7 +181,18 @@ const FAKE_TURNSTILE = `(function () {
       issue(id);
       return id;
     },
-    reset: function (id) { state.resets++; issue(id); },
+    // With state.askOnReset, the fresh token needs the visitor, as Cloudflare
+    // sometimes decides after a send: the check waits until it is done.
+    reset: function (id) {
+      state.resets++;
+      if (state.askOnReset) {widgets[id]['before-interactive-callback']();} else {issue(id);}
+    },
+    finishAsk: function () {
+      Object.keys(widgets).forEach(function (id) {
+        widgets[id]['after-interactive-callback']();
+        issue(id);
+      });
+    },
     // The lane's interactive check: the token expires, Cloudflare asks the
     // visitor to interact, and only after delayMs is a new token issued.
     expireThenAsk: function (delayMs) {
@@ -675,6 +686,58 @@ async function rsvpAccepted(browser, worker) {
   }
 }
 
+// Pressing a button leaves the field being edited, and the error that shows
+// then moves the button: the press must still count. And once an RSVP is sent,
+// a new check from Cloudflare must not ask the visitor to complete anything.
+async function rsvpNoLostPress(browser, worker) {
+  const meeting = rsvpTarget();
+  console.log('▸ RSVP, no lost press: Send and Cancel work while a field is being corrected; quiet after a send');
+  const { page, posts } = await openPage(browser, worker.base, { turnstile: 'fake' });
+  const setQuietly = (sel, value) => page.$eval(sel, (el, v) => { el.focus(); el.value = v; }, value);
+  const hint = () => page.$eval('#rsvp-dialog .turnstile-hint', (el) => (el.hidden ? '' : el.textContent.trim()));
+  try {
+    await page.goto(`${worker.base}/meetings.html`, { waitUntil: 'load' });
+    await openRsvp(page, meeting, 'cancel');
+    await setQuietly('#rsvp-email', 'not-an-address');
+    await realClick(page, '#rsvp-dialog .rsvp-cancel', 'Cancel with a mistyped email', { pressMs: 120, pressAt: 0.1 });
+    const closed = await page.waitForFunction(() => !document.querySelector('#rsvp-dialog').open, { timeout: 2000 }).then(() => true, () => false);
+    check(closed, 'Cancel closes the dialog on the first press');
+    if (!closed) {await page.keyboard.press('Escape');}
+
+    await openRsvp(page, meeting, 'send');
+    await setQuietly('#rsvp-name', VISITOR.name);
+    await setQuietly('#rsvp-email', 'not-an-address');
+    await realClick(page, '#rsvp-dialog .rsvp-submit', 'Send with a mistyped email', { pressMs: 120, pressAt: 0.1 });
+    const summary = await page.waitForFunction(() => {
+      const el = document.querySelector('#rsvp-dialog .rsvp-result');
+      return !el.hidden && el.dataset.kind === 'invalid';
+    }, { timeout: 2000 }).then(() => true, () => false);
+    check(summary && posts.length === 0, `a mistyped email is refused on the first press, and nothing is sent (${posts.length} post(s))`);
+
+    await page.$eval('#rsvp-email', (el) => { el.value = ''; });
+    await page.type('#rsvp-email', VISITOR.email);
+    await page.evaluate(() => { window.__fakeTurnstile.askOnReset = true; });
+    const sent = await sendRsvp(page, worker.base, 'Send with the email corrected');
+    check(sent.ok === true && posts.length === 1, `the RSVP is sent ("${sent.text}")`);
+    const resets = await page.waitForFunction(() => window.__fakeTurnstile.resets === 1, { timeout: 3000 }).then(() => true, () => false);
+    check(resets, 'Cloudflare asks for a new check after the send');
+    const after = await hint();
+    check(after === '', `the thank-you is not followed by a request to complete a check ("${after}")`);
+
+    // Sending another RSVP does need that check, so then it is asked for.
+    await fillRsvp(page, 2);
+    const second = page.waitForResponse((r) => r.url() === `${worker.base}/api/rsvp`, { timeout: 15000 }).catch(() => null);
+    await realClick(page, '#rsvp-dialog .rsvp-submit', 'Send another RSVP');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const asked = await hint();
+    check(asked === 'Please complete the check above to send.', `a second send asks for the check ("${asked}")`);
+    await page.evaluate(() => { window.__fakeTurnstile.askOnReset = false; window.turnstile.finishAsk(); });
+    check(Boolean(await second) && posts.length === 2, `and goes through once it is done (${posts.length} posts)`);
+  } finally {
+    await page.close();
+  }
+}
+
 async function rsvpRefused(browser, worker) {
   const meeting = rsvpTarget();
   console.log('▸ RSVP, refused: Turnstile blocked, the dialog still sends and shows the club address');
@@ -700,7 +763,7 @@ async function rsvpRefused(browser, worker) {
 // Turnstile secret passes or fails every check.
 const JOURNEYS = {
   contact: [['pass', contactAccepted], ['pass', contactNoFalseErrors], ['fail', contactRefused]],
-  rsvp: [['pass', rsvpAccepted], ['fail', rsvpRefused]]
+  rsvp: [['pass', rsvpAccepted], ['pass', rsvpNoLostPress], ['fail', rsvpRefused]]
 };
 
 async function main() {

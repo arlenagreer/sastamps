@@ -225,3 +225,24 @@ test('isInteractive reports a check in progress, so a send started during it can
   assert.equal(await widget.getToken(10, 1000), 'token-after-check');
   assert.equal(widget.isInteractive(), false);
 });
+
+test('after a send that went through, a new check shows no hint until the next send starts', async () => {
+  for (const [quiet, hiddenAfterReset] of [[true, true], [false, false]]) {
+    _resetForTests();
+    const ts = fakeTurnstile();
+    ts.reset = () => ts.opts['before-interactive-callback']();
+    let hint = null;
+    globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: ts };
+    globalThis.document = { ...fakeDocument(), createElement: () => ({ setAttribute() {} }) };
+    const widget = mountTurnstile({ isConnected: true, insertAdjacentElement: (_where, el) => { hint = el; } }, { action: 'rsvp' });
+    assert.equal(await widget.getToken(1000), 'token-1');
+    widget.reset({ quiet });
+    assert.equal(widget.isInteractive(), true);
+    assert.equal(hint.hidden, hiddenAfterReset, `quiet: ${quiet}`);
+    const next = widget.getToken(1000);
+    assert.equal(hint.hidden, false, 'the next send asks for the check');
+    ts.opts.callback('token-2');
+    assert.equal(await next, 'token-2');
+    assert.equal(hint.hidden, true);
+  }
+});
