@@ -149,6 +149,9 @@ Pick an hour with little traffic, for example early morning Central.
 
 **Rollback in phase 3:**
 
+> Written for the parallel week. GitHub Pages has since been retired: use "How to roll
+> back each release" in [operations.md](operations.md).
+
 - First, and instant: delete the Worker custom domain `www.sastamps.org` and recreate
   the `www` CNAME to `arlenagreer.github.io` (DNS-only), and the four apex `A` records
   (DNS-only) in place of the placeholder. GitHub Pages is still deploying, so it serves

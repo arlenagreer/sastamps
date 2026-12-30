@@ -4,7 +4,7 @@ This document describes the continuous integration and deployment pipeline for t
 
 ## Overview
 
-The CI/CD pipeline automatically runs tests on every push and pull request, ensuring code quality and preventing regressions. It also handles automatic deployment to GitHub Pages for the main branch.
+The CI/CD pipeline automatically runs tests on every push and pull request, ensuring code quality and preventing regressions. It also handles automatic deployment to Cloudflare for the main branch.
 
 ## GitHub Actions Workflows
 
@@ -26,7 +26,7 @@ The CI/CD pipeline automatically runs tests on every push and pull request, ensu
   - Lighthouse performance audit
   - Security audit
 
-- **Deploy**: Automatically deploys to GitHub Pages (main branch only)
+- **Deploy**: Automatically deploys to Cloudflare (main branch only)
 
 ### 2. Scheduled Testing (`scheduled-tests.yml`)
 
@@ -106,7 +106,7 @@ All test runs generate artifacts that are stored in GitHub Actions:
 
 ### Automatic Deployment
 
-The main branch automatically deploys to GitHub Pages when:
+The main branch automatically deploys to Cloudflare when:
 1. All tests pass
 2. Build completes successfully
 3. Push event (not pull request)
@@ -128,14 +128,12 @@ No environment variables required for basic operation.
 
 ### Secrets
 
-No secrets required for public repository deployment.
+The deploy needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (see [docs/cloudflare/operations.md](docs/cloudflare/operations.md)). If either is missing, the deploy job fails.
 
 ### Permissions
 
 The workflows require these permissions:
 - `contents: read` - Read repository content
-- `pages: write` - Deploy to GitHub Pages
-- `id-token: write` - GitHub Pages authentication
 
 ## Monitoring
 
@@ -162,7 +160,7 @@ Add this badge to your README:
    - Verify file paths (case-sensitive on Linux)
 
 2. **Deployment fails**
-   - Check GitHub Pages is enabled in settings
+   - Check the Cloudflare secrets exist and the token has not expired
    - Verify branch protection rules
    - Ensure build outputs are correct
 
