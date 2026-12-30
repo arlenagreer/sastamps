@@ -296,6 +296,7 @@ async function handleFormSubmission(event) {
   }
 
   // Show loading state
+  let sent = false;
   submitButton.disabled = true;
   // If Cloudflare is already asking for the check, say that instead.
   submitButton.textContent = turnstile && turnstile.isInteractive() ? CHECK_BUTTON : 'Sending...';
@@ -313,6 +314,7 @@ async function handleFormSubmission(event) {
     const { outcome, message, error } = result;
 
     if (outcome === 'sent') {
+      sent = true;
       showFormMessage(SUCCESS_MESSAGES.FORM_SUBMITTED, CSS_CLASSES.SUCCESS);
       form.reset();
 
@@ -335,7 +337,7 @@ async function handleFormSubmission(event) {
   } finally {
     // A token is good once: get a fresh one for the next send (only if this
     // send used one; a check the visitor is still doing is left alone).
-    if (turnstile) {turnstile.reset();}
+    if (turnstile) {turnstile.reset({ quiet: sent });}
     // Restore button state
     submitButton.disabled = false;
     submitButton.innerHTML = originalButtonHTML;
