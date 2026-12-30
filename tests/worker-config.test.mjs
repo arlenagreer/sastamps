@@ -79,8 +79,9 @@ test('run_worker_first lists no route unless announcements and home injection ar
   }
 });
 
-test('feature flags exist and are off until their go-live tasks', () => {
-  assert.equal(vars.ANNOUNCEMENTS_ENABLED, 'false');
+test('feature flags are what has gone live', () => {
+  // On since release 2's go-live (docs/cloudflare/announcements-go-live.md).
+  assert.equal(vars.ANNOUNCEMENTS_ENABLED, 'true');
   // On since release 3's cutover (plan Task 17): the pages post to /api/*.
   assert.equal(vars.FORMS_ENABLED, 'true');
   assert.equal(vars.HOME_INJECTION, 'false');

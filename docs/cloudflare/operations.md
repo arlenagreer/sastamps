@@ -124,10 +124,12 @@ So do the security headers in `_headers`: Pages ignores that file.
 
 ### Release 2: announcements
 
-Ships dark behind two flags that must agree (a test checks): `ANNOUNCEMENTS_ENABLED` in
+On, behind two flags that must agree (a test checks): `ANNOUNCEMENTS_ENABLED` in
 `wrangler.jsonc`, and `data-enabled` on `<div id="announcements">` in `index.html`, without
-which the homepage never asks for announcements. To roll back, open a PR setting both back
-to `"false"` and merge it. The Worker then serves exactly what release 1 does and
+which the homepage never asks for announcements. Sign-in is the Cloudflare Access application
+"Homepage announcements" (Zero Trust, Access controls); to add or remove an editor, change
+both its policy "Homepage announcement editors" and the `ADMIN_EMAILS` secret. To roll
+back, open a PR setting both flags back to `"false"` and merge it. The Worker then serves exactly what release 1 does and
 `/api/admin/*` and `/announcements/*` return 404, including links already emailed.
 Existing announcements stay in D1 and reappear when the switch is turned on again.
 
