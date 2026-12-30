@@ -194,6 +194,8 @@ run_section --exit2-not-verified "test:search-page (search.html loads its index 
 # address (fail closed). Offline: Turnstile's script is a local stand-in.
 run_section --exit2-not-verified "test:contact-journey (contact form -> /api/contact on a local Worker, real clicks)" node scripts/test-forms-journey.js contact
 run_section --exit2-not-verified "test:rsvp-journey (meeting RSVP dialog -> /api/rsvp on a local Worker, real clicks)" node scripts/test-forms-journey.js rsvp
+# pa11y 10 (axe, WCAG 2 AA, colour contrast included) over every built page.
+run_section --exit2-not-verified "test:a11y (accessibility errors on every page in _site/)" npm run --silent test:a11y
 
 # _headers on every kind of response from the local Worker, and Chrome refusing
 # to show the site inside another site's frame.
@@ -216,9 +218,6 @@ echo "▸ declared OUTSIDE this local gate (each needs something this runner doe
 echo "  - external links  -- third-party sites change and time out on their own schedule;"
 echo "                       the weekly workflow crawls them (npm run report:links:external)."
 echo "                       Links on this site, relative or absolute, are checked by test:site-build."
-echo "  - test:a11y        -- pa11y 10 over every built page (scripts/a11y-check.js). Its first"
-echo "                       real run found 5 link-in-text-block errors in today's pages;"
-echo "                       it joins this gate once those pages are fixed."
 echo "  - audit:lighthouse -- needs npm run serve answering on localhost first."
 echo "  - audit:security   -- npm audit depends on the registry's advisory feed; an advisory"
 echo "                       published overnight would redden this every push in a repo whose"

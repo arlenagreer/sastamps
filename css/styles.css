@@ -2307,6 +2307,12 @@ tr:hover {
 /* Meeting days on the meetings-page calendar (marked by meetings.js via
    onCreateDateEls). A meeting day is filled navy; a cancelled Friday is
    struck through on a pale red tint, so the two differ by more than colour. */
+
+/* Today on a weekend: the library's red is too pale on its grey (WCAG AA). */
+#calendar-container .vc-date[data-vc-date-today][data-vc-date-weekend]:not(.sapa-day-meeting, .sapa-day-cancelled) [data-vc-date-btn] {
+    color: #be123c;
+}
+
 .vc-date.sapa-day-meeting [data-vc-date-btn] {
     background-color: var(--primary);
     color: var(--white);
@@ -2707,7 +2713,7 @@ tr:hover {
     min-height: 44px;
 }
 
-.calendar-subscribe-url {
+.calendar-subscribe p a {
     overflow-wrap: anywhere;
 }
 
