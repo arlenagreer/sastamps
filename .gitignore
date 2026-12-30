@@ -55,7 +55,7 @@ graphify-out/
 .planning/reviews/*-qc/
 
 # Build output: npm run build writes dist/ and css/*.min.css, and assembles the
-# deployable site in _site/ (what GitHub Pages serves). Never committed.
+# deployable site in _site/ (what Cloudflare serves). Never committed.
 _site/
 css/*.min.css
 

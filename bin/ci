@@ -174,7 +174,7 @@ run_section "test:font-loading (fonts load even with storage blocked)"      npm 
 run_section "test:unit (node --test tests/)"                  npm run --silent test:unit
 # Runs the build itself: checks that it writes no tracked file, that _site/
 # holds every page and nothing private, and that every local reference in
-# _site/ resolves. _site/ is exactly what the Pages deploy uploads.
+# _site/ resolves. _site/ is exactly what the deploy uploads.
 run_section "test:site-build (npm run build -> _site/, sources untouched)" npm run --silent test:site-build
 # Runs AFTER the build on purpose, against _site/, which is what deploys.
 # html-validate and eslint (js/**) never parse the JavaScript inside HTML

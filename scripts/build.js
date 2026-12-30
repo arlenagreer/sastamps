@@ -3,7 +3,7 @@
  *
  * The build never writes a tracked file. Generated assets go to the
  * untracked dist/ and css/*.min.css; the site itself is assembled in _site/
- * from an explicit allowlist, and _site/ is exactly what the Pages deploy
+ * from an explicit allowlist, and _site/ is exactly what the deploy
  * uploads (scripts/check-site-build.js verifies all of this).
  *
  * Before this, the build rewrote committed pages and dist/ in place, every

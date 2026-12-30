@@ -46,9 +46,8 @@ To renew: create a new token with the same scopes, update the GitHub secret, the
 all jobs of the latest `main` run, or push a commit. Re-running only the
 `deploy-cloudflare` job fails once the build artifact is gone (7-day retention).
 
-Until both secrets exist, `deploy-cloudflare` passes with a notice and deploys nothing.
-That is expected before setup. After setup, a notice saying credentials are missing means
-a secret was deleted or renamed.
+If either secret is missing, `deploy-cloudflare` fails and names it: it was deleted or
+renamed.
 
 ## Cost guard
 
@@ -107,21 +106,19 @@ Each rollback is cheap. Prefer the first option listed.
 
 ### Release 1: hosting move (Cloudflare serves the site)
 
-Full steps are in the "Rollback in phase 3" part of the
-[cutover runbook](cutover-runbook.md). In short:
+GitHub Pages is retired, so going back to it is a rebuild, not a switch. For a bad
+change to the site, use "If a deploy itself is bad" below instead. To leave Cloudflare:
 
-- **Fastest:** delete the Worker custom domain `www.sastamps.org` and recreate the `www`
-  CNAME to `arlenagreer.github.io` (DNS only, grey cloud), plus the four apex `A`
-  records (DNS only) in place of the placeholder. GitHub Pages serves again within the
-  record TTL, if Pages is still deploying.
-- **Last resort:** set the Gandi nameservers back. This takes hours, not minutes.
-- **After Pages is retired** (the Pages deploy job removed and the Pages setting turned
-  off; see the retirement step in the plan under `.superpowers/sdd/`): first turn Pages
-  on again in the GitHub repo settings and revert that change to
-  `.github/workflows/ci.yml` so a Pages artifact is built, then do the DNS steps above.
-- **Certificate caveat.** The fast rollback holds only while GitHub's Pages certificate
-  is still valid. It currently expires 2027-02-11 and will not renew once DNS has left
-  Pages. A later rollback has an HTTPS gap (browser warnings) while GitHub reissues it.
+1. Turn Pages on again in the GitHub repo settings (source: GitHub Actions, domain
+   `www.sastamps.org`), revert the PR that retired it, and let `main` deploy.
+2. Delete the Worker custom domain `www.sastamps.org` and recreate the `www` CNAME to
+   `arlenagreer.github.io` (DNS only, grey cloud), plus the four apex `A` records (DNS
+   only) in place of the placeholder. The addresses are in the table in the
+   [cutover runbook](cutover-runbook.md).
+3. Expect browser warnings until GitHub issues a new certificate.
+
+The contact form and RSVPs run only on Cloudflare and stop working on Pages.
+Do not set the Gandi nameservers back while DNSSEC is on.
 
 ### Release 2: announcements
 
