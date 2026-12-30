@@ -123,10 +123,11 @@ Do not set the Gandi nameservers back while DNSSEC is on.
 
 ### Release 2: announcements
 
-Ships dark behind `ANNOUNCEMENTS_ENABLED`. To roll back, open a one-line PR setting it
-back to `"false"` in `wrangler.jsonc` and merge it. The Worker then serves exactly what
-release 1 does and `/api/admin/*` returns 404. If edge injection was chosen, the
-same PR sets `HOME_INJECTION` back to `"false"` and removes `run_worker_first`.
+Ships dark behind two flags that must agree (a test checks): `ANNOUNCEMENTS_ENABLED` in
+`wrangler.jsonc`, and `data-enabled` on `<div id="announcements">` in `index.html`, without
+which the homepage never asks for announcements. To roll back, open a PR setting both back
+to `"false"` and merge it. The Worker then serves exactly what release 1 does and
+`/api/admin/*` and `/announcements/*` return 404, including links already emailed.
 Existing announcements stay in D1 and reappear when the switch is turned on again.
 
 ### Release 3: contact form and RSVPs
@@ -177,7 +178,8 @@ Production uses `sastamps-announcements`, staging `sastamps-staging` (ids in
 **The daily cron runs even while the forms are switched off** (`FORMS_ENABLED: "false"`),
 so every migration in `worker/migrations/` must be applied to production before the code
 that uses it is deployed. Otherwise the cron fails every night. (0001 was applied to both
-databases on 2026-12-06; 0002 adds `digested_at`.)
+databases on 2026-12-06; 0002 adds `digested_at`. 0003 adds `announcements`: the cron does
+not use it, so it is needed only before `ANNOUNCEMENTS_ENABLED` is turned on.)
 
 ```sh
 npx wrangler d1 migrations apply sastamps-announcements --remote

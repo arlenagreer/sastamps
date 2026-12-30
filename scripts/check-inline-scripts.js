@@ -18,7 +18,8 @@
  * Non-JS script types (application/ld+json, etc.) and src= scripts are skipped.
  *
  * Scope: every *.html at the repo root -- the HTML the Pages
- * deploy copies -- minus test-*.html, matching test:html's exclusion.
+ * deploy copies -- minus test-*.html, matching test:html's exclusion -- and
+ * admin/, which the Worker serves.
  *
  * Usage: node scripts/check-inline-scripts.js [dir]   (dir defaults to repo root)
  * Exit: 0 all parse, 1 at least one inline script fails to parse.
@@ -32,7 +33,7 @@ const vm = require('vm');
 const { isSitePage } = require('./lib/site');
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const SCAN_DIRS = ['.'];
+const SCAN_DIRS = ['.', 'admin'];
 const JS_TYPES = new Set(['', 'text/javascript', 'application/javascript', 'module']);
 
 function htmlFiles() {

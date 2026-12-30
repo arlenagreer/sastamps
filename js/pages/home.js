@@ -9,6 +9,7 @@ import { safeQuerySelector, escapeHTML } from '../utils/safe-dom.js';
 import { normaliseNewsletter } from '../modules/newsletter-normalise.js';
 import { fetchJSON } from '../utils/fetch-json.js';
 import { createLogger } from '../utils/logger.js';
+import { showAnnouncements } from '../modules/announcements.js';
 
 const logger = createLogger('HomePage');
 
@@ -207,8 +208,10 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     initializeHomeFunctionality();
     initializeHomeCalendar();
+    showAnnouncements();
   });
 } else {
   initializeHomeFunctionality();
   initializeHomeCalendar();
+  showAnnouncements();
 }

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Served at /admin/ by the Worker (worker/src/index.js), which bundles this
+     file. It is not copied into _site/: a file there is served without the
+     Worker, so the page could not be switched off. Its script is
+     js/pages/admin.js. No inline script: the policy below does not allow one. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Post announcements on the San Antonio Philatelic Association homepage.">
+    <meta name="robots" content="noindex, nofollow">
+
+    <!-- Security Headers -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+
+    <title>Homepage Announcements - San Antonio Philatelic Association</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&amp;family=Open+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+
+    <!-- Critical CSS -->
+    <link rel="stylesheet" href="/css/critical.min.css">
+
+    <!-- Full CSS -->
+    <link rel="stylesheet" href="/css/styles.min.css">
+
+    <!-- Favicon and Web App -->
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="theme-color" content="#1a5276">
+</head>
+<body class="page-admin">
+    <!-- Skip to content link for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <!-- Header -->
+    <header>
+        <div class="container header-container">
+            <h1 class="site-title"><a href="/index.html">San Antonio Philatelic Association</a></h1>
+            <nav class="flex-center" aria-label="Main navigation">
+                <!-- CSS-only mobile menu checkbox -->
+                <input type="checkbox" id="menu-toggle-checkbox" class="menu-toggle-checkbox" />
+                <label for="menu-toggle-checkbox" class="menu-toggle" aria-label="Toggle menu">
+                    <i class="fas fa-bars" aria-hidden="true"></i><span class="sr-only">Menu</span>
+                </label>
+                <ul class="nav-menu" id="nav-menu">
+                    <li><a href="/index.html"><i class="fas fa-home nav-icon" aria-hidden="true"></i>Home</a></li>
+                    <li><a href="/about.html"><i class="fas fa-info-circle nav-icon" aria-hidden="true"></i>About</a></li>
+                    <li><a href="/meetings.html"><i class="fas fa-calendar nav-icon" aria-hidden="true"></i>Meetings</a></li>
+                    <li><a href="/newsletter.html"><i class="fas fa-newspaper nav-icon" aria-hidden="true"></i>Newsletter</a></li>
+                    <li><a href="/archive.html"><i class="fas fa-archive nav-icon" aria-hidden="true"></i>Archive</a></li>
+                    <li><a href="/membership.html"><i class="fas fa-users nav-icon" aria-hidden="true"></i>Membership</a></li>
+                    <li><a href="/resources.html"><i class="fas fa-book nav-icon" aria-hidden="true"></i>Resources</a></li>
+                    <li><a href="/glossary.html"><i class="fas fa-spell-check nav-icon" aria-hidden="true"></i>Glossary</a></li>
+                    <li><a href="/contact.html"><i class="fas fa-envelope nav-icon" aria-hidden="true"></i>Contact</a></li>
+                    <li><a href="/search.html"><i class="fas fa-search nav-icon" aria-hidden="true"></i>Search</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" tabindex="-1">
+        <section class="section">
+            <div class="container admin-container">
+                <h1>Homepage announcements</h1>
+                <p>Write a short notice here and it appears on the club's homepage on the days you choose. It comes down by itself.</p>
+                <p><a href="#posted">See what is already posted</a> &bull; <a href="/cdn-cgi/access/logout">Sign out</a></p>
+                <noscript><p class="admin-message admin-message-problem">This page needs JavaScript. Please turn it on in your browser and open the page again.</p></noscript>
+                <div class="admin-message" id="message" role="status" tabindex="-1" hidden></div>
+
+                <h2 id="form-title">Write a new announcement</h2>
+                <form id="announcement-form" class="admin-form" novalidate>
+                    <div class="form-group">
+                        <label for="headline">Headline</label>
+                        <p class="admin-hint" id="headline-hint"></p>
+                        <input type="text" id="headline" name="headline" autocomplete="off" aria-describedby="headline-hint headline-error">
+                        <p class="admin-error" id="headline-error" hidden></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="body">One or two lines of text</label>
+                        <button type="button" class="btn btn-light btn-sm admin-bold" data-bold="body"><strong>B</strong> Make bold</button>
+                        <p class="admin-hint" id="body-hint"></p>
+                        <textarea id="body" name="body" rows="4" aria-describedby="body-hint body-error"></textarea>
+                        <p class="admin-error" id="body-error" hidden></p>
+                    </div>
+
+                    <fieldset class="admin-choices">
+                        <legend>Do you want a button?</legend>
+                        <label><input type="radio" name="kind" value="none" checked> No button</label>
+                        <label><input type="radio" name="kind" value="link"> Yes, it opens another website</label>
+                        <label><input type="radio" name="kind" value="details"> Yes, it opens a page with more details that I write here</label>
+                    </fieldset>
+
+                    <div data-for="link details" hidden>
+                    <div class="form-group">
+                        <label for="button_label">Words on the button</label>
+                        <p class="admin-hint" id="button_label-hint"></p>
+                        <input type="text" id="button_label" name="button_label" autocomplete="off" aria-describedby="button_label-hint button_label-error">
+                        <p class="admin-error" id="button_label-error" hidden></p>
+                    </div>
+                    </div>
+                    <div data-for="link" hidden>
+                    <div class="form-group">
+                        <label for="button_url">Web address the button opens</label>
+                        <p class="admin-hint" id="button_url-hint">Copy it from the top of your browser. It starts with https://</p>
+                        <input type="text" inputmode="url" id="button_url" name="button_url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="button_url-hint button_url-error">
+                        <p class="admin-error" id="button_url-error" hidden></p>
+                    </div>
+                    </div>
+                    <div data-for="details" hidden>
+                    <div class="form-group">
+                        <label for="details">The details page</label>
+                        <button type="button" class="btn btn-light btn-sm admin-bold" data-bold="details"><strong>B</strong> Make bold</button>
+                        <p class="admin-hint" id="details-hint"></p>
+                        <textarea id="details" name="details" rows="10" aria-describedby="details-hint details-error"></textarea>
+                        <p class="admin-error" id="details-error" hidden></p>
+                    </div>
+                    </div>
+
+                    <div class="admin-dates">
+                    <div class="form-group">
+                        <label for="show_from">First day to show it</label>
+                        <p class="admin-hint" id="show_from-hint">It appears just after midnight.</p>
+                        <input type="date" id="show_from" name="show_from" aria-describedby="show_from-hint show_from-error">
+                        <p class="admin-error" id="show_from-error" hidden></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="show_until">Last day to show it</label>
+                        <p class="admin-hint" id="show_until-hint">It comes down at midnight that night.</p>
+                        <input type="date" id="show_until" name="show_until" aria-describedby="show_until-hint show_until-error">
+                        <p class="admin-error" id="show_until-error" hidden></p>
+                    </div>
+                    </div>
+
+                    <h2 id="preview-title">How it will look</h2>
+                    <p class="admin-hint">This changes as you type. Nobody else can see it until you publish.</p>
+                    <section class="admin-preview" id="preview" aria-labelledby="preview-title"></section>
+
+                    <div class="admin-message admin-message-problem" id="problem" role="alert" tabindex="-1" hidden></div>
+                    <div class="admin-actions">
+                        <button type="submit" class="btn btn-primary btn-lg" id="publish">Publish</button>
+                        <button type="button" class="btn btn-outline btn-lg" id="save-draft">Save draft</button>
+                        <button type="button" class="btn btn-light btn-lg" id="start-over">Clear the form</button>
+                    </div>
+                </form>
+
+                <h2 id="posted" tabindex="-1">Already posted</h2>
+                <div id="list"><p>Loading&hellip;</p></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>San Antonio Philatelic Association</h3>
+                    <p>Founded in 1896</p>
+                    <p>Chapter #3 of the Texas Philatelic Association</p>
+                    <p>Chapter 53-0388 of the American Philatelic Society</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="/index.html">Home</a></li>
+                        <li><a href="/about.html">About</a></li>
+                        <li><a href="/meetings.html">Meetings</a></li>
+                        <li><a href="/newsletter.html">Newsletter</a></li>
+                        <li><a href="/resources.html">Resources</a></li>
+                        <li><a href="/glossary.html">Glossary</a></li>
+                        <li><a href="/membership.html">Membership</a></li>
+                        <li><a href="/contact.html">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact Us</h3>
+                    <p><i class="fas fa-envelope"></i> Email: <a href="mailto:loz33@hotmail.com">loz33@hotmail.com</a></p>
+                    <p><i class="fas fa-map-marker-alt"></i> Meeting Location: MacArthur Park Lutheran Church, Building 1</p>
+                    <p><i class="fas fa-clock"></i> Meetings: Most Friday nights, doors open at 6:30 PM</p>
+                    <p><i class="fab fa-facebook"></i> Facebook: <a href="https://www.facebook.com/groups/305765941949570" target="_blank" rel="noopener">SAPA Group</a></p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 San Antonio Philatelic Association. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/dist/js/admin.min.js" defer></script>
+</body>
+</html>
