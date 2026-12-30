@@ -29,14 +29,53 @@ const SITE = path.join(REPO, '_site');
 // Chrome: tabs sharing one are throttled in the background, so their fade-ins
 // never finish and half-faded text is reported as poor contrast.
 const AT_ONCE = 4;
-// axe cannot measure text over a photo, so it asks for a human look at each
-// page's hero heading and intro. The hero's overlay keeps white text readable
-// over ANY photo, and tests/a11y-hero.test.mjs proves it from the CSS, so this
-// exact finding, and nothing else, is allowed.
-const HERO_TEXT = /^#main-content > section:nth-child\(1\) > div > (h1|p)$/;
-const isHeroPhoto = (i) => i.code === 'color-contrast' && i.runnerExtras?.needsFurtherReview === true && HERO_TEXT.test(i.selector);
+// The calendar marks today, so meetings.html looks different by date: a weekend
+// "today" once failed on weekends only. It is checked on fixed days instead: a
+// meeting Friday, a Saturday, a Sunday and a plain weekday.
+const PAGE_DAYS = { 'meetings.html': ['2027-01-08', '2027-01-09', '2027-01-10', '2027-01-12'] };
 
 const CONFIG = JSON.parse(fs.readFileSync(path.join(REPO, '.pa11yrc.json'), 'utf8')).defaults || {};
+
+// In the page, before its scripts: the clock starts at noon in San Antonio on `day`.
+function startClockOn(day) {
+  const RealDate = Date;
+  const shift = RealDate.parse(`${day}T18:00:00Z`) - RealDate.now();
+  globalThis.Date = class extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [RealDate.now() + shift]));
+    }
+    static now() {
+      return RealDate.now() + shift;
+    }
+  };
+}
+
+// In the page: axe cannot measure text over a photo, so it asks for a human look
+// at the hero's text. Measure what it cannot: is this text at least 4.5:1 through
+// the hero's overlay over ANY photo? Contrast is worst over a white or a black
+// one. Anything unexpected (no overlay, no readable colours) is false.
+function readableOverAnyPhoto(selector) {
+  const el = document.querySelector(selector);
+  const hero = el && el.closest('.hero-overlay');
+  if (!hero) {return false;}
+  const rgba = (css) => [...css.matchAll(/rgba?\(([^)]*)\)/g)].map((m) => m[1].split(/[\s,/]+/).filter(Boolean).map(Number));
+  const luminance = (rgb) => rgb.map((c) => c / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const overlay = getComputedStyle(hero, '::before');
+  const text = getComputedStyle(el);
+  const [color] = rgba(text.color);
+  const stops = rgba(overlay.backgroundImage);
+  const covers = overlay.position === 'absolute' && overlay.opacity === '1' && ['top', 'right', 'bottom', 'left'].every((side) => overlay[side] === '0px');
+  if (!covers || !stops.length || !color) {return false;}
+  const solid = (color[3] ?? 1) * Number(text.opacity); // see-through text takes on what is behind it
+  return stops.every(([red, green, blue, alpha = 1]) => [0, 255].every((photo) => {
+    const back = [red, green, blue].map((c) => c * alpha + photo * (1 - alpha));
+    const ink = luminance(back.map((c, i) => color[i] * solid + c * (1 - solid)));
+    const behind = luminance(back);
+    return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05) >= 4.5;
+  }));
+}
 
 async function main() {
   if (!fs.existsSync(SITE)) {
@@ -44,7 +83,12 @@ async function main() {
     return 2;
   }
   const all = sitePages(REPO, deployableFiles(REPO)).filter((p) => fs.existsSync(path.join(SITE, p)));
-  const pages = process.argv.length > 2 ? process.argv.slice(2) : all;
+  const pages = (process.argv.length > 2 ? process.argv.slice(2) : all)
+    .flatMap((file) => (PAGE_DAYS[file] || [null]).map((day) => ({ file, day, label: day ? `${file} on ${day}` : file })));
+  if (!pages.length) {
+    console.error('a11y-check: found no pages to check');
+    return 1;
+  }
 
   const browsers = [];
   try {
@@ -70,9 +114,13 @@ async function main() {
     for (let page = queue.shift(); page; page = queue.shift()) {
       const lines = [];
       reports.set(page, lines);
+      let tab;
       try {
-        const result = await pa11y(base + page, {
+        tab = await browser.newPage();
+        if (page.day) {await tab.evaluateOnNewDocument(startClockOn, page.day);}
+        const result = await pa11y(base + page.file, {
           browser,
+          page: tab,
           runners: CONFIG.runners,
           standard: CONFIG.standard,
           timeout: CONFIG.timeout,
@@ -80,10 +128,17 @@ async function main() {
           ignore
         });
         const found = result.issues.filter((i) => i.type === 'error');
-        const issues = found.filter((i) => !isHeroPhoto(i));
-        heroes += found.length - issues.length;
+        const issues = [];
+        for (const issue of found) {
+          const unsure = issue.code === 'color-contrast' && issue.runnerExtras?.needsFurtherReview === true;
+          if (unsure && await tab.evaluate(readableOverAnyPhoto, issue.selector)) {
+            heroes++;
+          } else {
+            issues[issues.length] = issue;
+          }
+        }
         errors += issues.length;
-        lines.push(`  ${issues.length ? 'FAIL' : 'ok  '} ${page}: ${issues.length} error(s)`);
+        lines.push(`  ${issues.length ? 'FAIL' : 'ok  '} ${page.label}: ${issues.length} error(s)`);
         const byCode = {};
         for (const i of issues) {(byCode[i.code] ||= []).push(i);}
         for (const [code, list] of Object.entries(byCode)) {
@@ -95,7 +150,9 @@ async function main() {
         }
       } catch (err) {
         broken++;
-        lines.push(`  FAIL ${page}: pa11y could not test it (${err.message.split('\n')[0]})`);
+        lines.push(`  FAIL ${page.label}: pa11y could not test it (${err.message.split('\n')[0]})`);
+      } finally {
+        await tab?.close().catch(() => {});
       }
     }
   };
@@ -106,11 +163,11 @@ async function main() {
     await Promise.all(browsers.map((b) => b.close()));
     server.close();
   }
-  console.log(`a11y-check: ${pages.length} pages, ${errors} accessibility error(s), ${broken} page(s) not testable (${heroes} hero texts over a photo: covered by tests/a11y-hero.test.mjs)`);
+  console.log(`a11y-check: ${pages.length} page checks, ${errors} accessibility error(s), ${broken} page(s) not testable (${heroes} texts over a photo measured here instead of by axe)`);
   return errors || broken ? 1 : 0;
 }
 
 main().then((code) => process.exit(code), (err) => {
   console.error(err);
-  process.exit(2);
+  process.exit(1);
 });
