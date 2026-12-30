@@ -76,8 +76,8 @@
     "pa11y": "^10.0.0",
     "pdf-lib": "1.17.1",
     "puppeteer": "26.1.0",
-    "stylelint": "^17.14.1",
-    "stylelint-config-standard": "^40.0.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
     "wrangler": "4.177.0"
   },
   "overrides": {
