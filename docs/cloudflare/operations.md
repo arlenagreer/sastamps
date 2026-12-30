@@ -118,6 +118,7 @@ change to the site, use "If a deploy itself is bad" below instead. To leave Clou
 3. Expect browser warnings until GitHub issues a new certificate.
 
 The contact form and RSVPs run only on Cloudflare and stop working on Pages.
+So do the security headers in `_headers`: Pages ignores that file.
 Do not set the Gandi nameservers back while DNSSEC is on.
 
 ### Release 2: announcements
