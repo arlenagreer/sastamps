@@ -30,3 +30,9 @@ In every case, correct the misleading comment in contact.html.
 ## Update (2026-10-01)
 
 Option (a) shipped in #167: contact.html hides itself when framed (verified: a cross-origin frame shows a blank page) and the misleading comment is corrected. Options (b)/(c) (CDN or a host that can send X-Frame-Options / frame-ancestors) remain the owner's decision; moving to Cloudflare Pages or Netlify would also give the contact form a real server-side handler (owner reminder set for 2026-10-08).
+
+## Resolved (2026-12-29)
+
+The site moved to Cloudflare, so `_headers` now sends `X-Frame-Options: DENY`
+and `frame-ancestors 'none'` on every response. The script guard in
+contact.html is gone. `scripts/test-security-headers.js` checks it in `bin/ci`.

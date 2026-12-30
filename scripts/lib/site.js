@@ -12,7 +12,8 @@ const { execFileSync } = require('child_process');
 // from browsers that still hold it (see the comment at the top of sw.js).
 const SITE_DIRS = ['css', 'dist', 'images', 'public', 'downloads', 'data'];
 // sitemap.xml is not here: the build generates it in _site/ (build-sitemap.js).
-const SITE_FILES = ['favicon.ico', 'site.webmanifest', 'robots.txt', 'sw.js'];
+// _headers is configuration Cloudflare reads at deploy, not a page.
+const SITE_FILES = ['favicon.ico', 'site.webmanifest', 'robots.txt', 'sw.js', '_headers'];
 
 // Never public, wherever it sits: the build leaves these out and the check
 // fails if one reaches _site/. robots.txt is the one .txt that deploys.
