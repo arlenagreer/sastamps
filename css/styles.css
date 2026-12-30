@@ -5330,6 +5330,11 @@ body.resource-dialog-open {
     font-size: 1.125rem;
 }
 
+/* .btn's own display would keep a hidden button on screen. */
+.admin-container [hidden] {
+    display: none;
+}
+
 /* Not the preview's own heading: the banner must look as it will. */
 .admin-container > h2,
 .admin-form > h2 {

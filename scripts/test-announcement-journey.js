@@ -256,6 +256,7 @@ async function journey(browser, worker) {
   await goto('/admin/');
   await click(page, '[data-edit="1"]', 'Edit');
   check(await textOf(page, '#publish') === 'Save changes', 'the button says Save changes');
+  check(!await page.$eval('#save-draft', (el) => el.checkVisibility()), 'it cannot go back to being a draft: no Save draft button');
   await retype(page, '#headline', 'Autumn Bourse');
   await snap('editing');
   await click(page, '#publish', 'Save changes');
