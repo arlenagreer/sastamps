@@ -5291,3 +5291,17 @@ body.resource-dialog-open {
     background-color: var(--accent);
     color: var(--dark);
 }
+
+/* Homepage announcements (worker/src/announcements/render.js). White links:
+   the site's link colour is the banner's own navy. */
+.announcement-text {
+    flex: 1 1 20rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.announcement-text a,
+.announcement-text a:hover {
+    color: var(--white);
+    text-decoration: underline;
+}

@@ -87,6 +87,15 @@ test('feature flags exist and are off until their go-live tasks', () => {
   assert.equal(vars.SITE_ORIGIN, 'https://www.sastamps.org');
 });
 
+// The homepage asks for announcements only when its own flag says so (a request
+// to the switched-off endpoint would log a 404 in every visitor's console).
+// Go-live and rollback change both, in one PR.
+test('the homepage flag and ANNOUNCEMENTS_ENABLED agree', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const [, flag] = html.match(/<div id="announcements" data-enabled="([^"]*)"/) ?? [];
+  assert.equal(flag, vars.ANNOUNCEMENTS_ENABLED);
+});
+
 // Cutover runbook step 12: after the move to www.sastamps.org, the Worker must
 // not also answer on workers.dev or on preview URLs.
 test('workers.dev and preview URLs are off (reachable only through the zone)', () => {

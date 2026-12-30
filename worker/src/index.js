@@ -1,5 +1,6 @@
 import { serveSite } from './routes.js';
 import { handleForm, runDaily } from './forms/handler.js';
+import { handleCurrent } from './announcements/current.js';
 
 const FORM_ROUTES = { '/api/contact': 'contact', '/api/rsvp': 'rsvp' };
 
@@ -14,12 +15,25 @@ async function emailDeps() {
   return { EmailMessage };
 }
 
+// Release 2. Returns null for a path it does not own. Called only while
+// ANNOUNCEMENTS_ENABLED is "true"; until then these paths fall through to the
+// site like any other unknown path.
+async function announcementsRoute(request, env) {
+  const { pathname } = new URL(request.url);
+  if (pathname === '/api/announcements/current') {return handleCurrent(request, env);}
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const kind = FORM_ROUTES[new URL(request.url).pathname];
     if (kind) {
       if (env.FORMS_ENABLED !== 'true') {return new Response('Not found', { status: 404 });}
       return handleForm(kind, request, env, await emailDeps());
+    }
+    if (env.ANNOUNCEMENTS_ENABLED === 'true') {
+      const response = await announcementsRoute(request, env);
+      if (response) {return response;}
     }
     return serveSite(request, env);
   },
