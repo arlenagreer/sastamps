@@ -69,7 +69,7 @@
     "globals": "^17.15.1",
     "html-validate": "^11.30.0",
     "http-server": "^14.1.1",
-    "js-yaml": "^4.3.3",
+    "js-yaml": "^5.6.0",
     "lighthouse": "^13.9.1",
     "linkinator": "^8.1.0",
     "markdownlint-cli": "^0.50.1",
@@ -81,9 +81,6 @@
     "wrangler": "4.177.0"
   },
   "overrides": {
-    "glob": "^13.0.7",
-    "markdownlint-cli": {
-      "js-yaml": "^5.4.1"
-    }
+    "glob": "^13.0.7"
   }
 }
