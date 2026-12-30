@@ -15,6 +15,7 @@ import { LIMITS } from '../../worker/src/announcements/validate.js';
 const API = '/api/admin/announcements';
 const KEPT = 'sapa-announcement-draft';
 const TEXT_FIELDS = Object.keys(EMPTY).filter((name) => name !== 'kind');
+const PUBLISH_LABEL = { draft: 'Publish', published: 'Save changes', taken_down: 'Publish again' };
 const SIGN_IN = '<a href="/admin/">Sign in again</a>';
 const WHY = {
   signin: `Your sign-in expired. Your text is kept. ${SIGN_IN}, and carry on where you stopped.`,
@@ -156,7 +157,7 @@ function fillForm(fields, item) {
   showErrors({});
   const status = editing ? editing.status : 'draft';
   $('form-title').textContent = editing ? 'Change this announcement' : 'Write a new announcement';
-  $('publish').textContent = { draft: 'Publish', published: 'Save changes', taken_down: 'Publish again' }[status];
+  $('publish').textContent = PUBLISH_LABEL[status];
   $('save-draft').hidden = status !== 'draft';
   $('start-over').textContent = editing ? 'Cancel' : 'Clear the form';
   refresh();
@@ -209,7 +210,7 @@ function showChanged(item) {
   onTyping();
   const what = item.status === 'taken_down' ? 'taken down' : 'changed';
   say('problem', `Not saved. This announcement was ${what} by ${escapeHtml(item.updated_by)} after you opened it. Your text is still in the form. `
-    + `To use it anyway, press ${$('publish').textContent}. To leave the announcement as it is now, press Cancel.`);
+    + `To use it anyway, press ${PUBLISH_LABEL[item.status]}. To leave the announcement as it is now, press Cancel.`);
 }
 
 let busy = false;

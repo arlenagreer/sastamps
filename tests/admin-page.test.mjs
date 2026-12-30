@@ -26,7 +26,7 @@ const html = read('admin/index.html');
 // ── the page ────────────────────────────────────────────────────────────────
 
 test('no inline script or handler, and a policy that allows none', () => {
-  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)];
   assert.deepEqual(scripts.map((m) => [m[1].trim(), m[2]]), [['src="/dist/js/admin.min.js" defer', '']]);
   assert.doesNotMatch(html, /<[^>]+\son[a-z]+=/i);
   assert.match(html, /script-src 'self';/);
