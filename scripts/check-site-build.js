@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync, execFileSync } = require('child_process');
+const { upcomingEvents } = require('./build-event-data');
 const { SITE_DIRS, SITE_FILES, isSitePage, sitePages, isPrivate, deployableFiles } = require('./lib/site');
 const { HOST, ORIGIN, EXCLUDE, pageUrl, isShallow } = require('./build-sitemap');
 const ics = require('./lib/ics');
@@ -318,6 +319,19 @@ if (fs.existsSync(SITE)) {
     }
   }
   check(!existsExact(path.join(REPO, 'sitemap.xml')) || !DEPLOYABLE.has('sitemap.xml'), 'a committed sitemap.xml would go stale: the build generates it');
+}
+
+// Search engines read the coming meetings from meetings.html (build-event-data.js).
+console.log('▸ _site/meetings.html describes the upcoming meetings for search engines');
+{
+  const { meetings } = JSON.parse(fs.readFileSync(path.join(REPO, 'data/meetings/meetings.json'), 'utf8'));
+  const page = path.join(SITE, 'meetings.html');
+  const html = fileExact(page) ? fs.readFileSync(page, 'utf8') : '';
+  // "Upcoming" as of when the build wrote the page, so midnight cannot fall between.
+  const want = upcomingEvents(meetings, html ? fs.statSync(page).mtime : undefined);
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const got = blocks.flatMap((b) => b['@graph'] || []).filter((e) => e['@type'] === 'Event');
+  check(JSON.stringify(got) === JSON.stringify(want), `_site/meetings.html describes ${got.length} upcoming meeting(s), want ${want.length} matching meetings.json`);
 }
 
 // Pages that use the font-loading CSS, and therefore need the script.

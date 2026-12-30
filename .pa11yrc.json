@@ -8,7 +8,6 @@
       "headless": true
     },
     "ignore": [
-      "color-contrast",
       "frame-tested"
     ]
   }

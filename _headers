@@ -1,0 +1,14 @@
+# Response headers Cloudflare adds to every file and page it serves.
+# (Syntax: a path pattern, then indented "Name: value" lines. This file is
+# read at deploy time and is never served itself.)
+#
+# frame-ancestors / X-Frame-Options: no other site may show ours in a frame,
+# so nobody can overlay the contact form (clickjacking). They do not affect
+# the Google map we embed; they govern who may frame US. A <meta> tag cannot
+# set either one. Each page's own <meta> Content-Security-Policy still applies
+# as well: a browser enforces both.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

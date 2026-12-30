@@ -90,18 +90,13 @@ jobs:
         sleep 5
 
     # pa11y 10 (axe, WCAG2AA) over every built page in _site/, served by the
-    # script itself on a free port. Until 2026-10 this step called pa11y-ci,
-    # which was never installed, so it had never run. It does not block yet:
-    # on its first real run it found 5 link-in-text-block errors in
-    # index/glossary/membership/newsletter. Drop continue-on-error once those
-    # pages are fixed (and add test:a11y to bin/ci in the same change).
+    # script itself on a free port. An error blocks, here and in bin/ci.
     - name: Run accessibility tests
       shell: bash  # explicit: -o pipefail, so tee cannot hide the exit status
       run: npm run test:a11y 2>&1 | tee reports/accessibility-report.txt
-      continue-on-error: true
       
     - name: Run Lighthouse audit
-      uses: treosh/lighthouse-ci-action@v12
+      uses: treosh/lighthouse-ci-action@v13
       with:
         urls: |
           http://localhost:3000

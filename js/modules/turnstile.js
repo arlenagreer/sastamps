@@ -99,18 +99,21 @@ export const CHECK_BUTTON = 'Complete the check above';
  * its button, and getToken waits up to INTERACTIVE_WAIT_MS instead of
  * TOKEN_WAIT_MS. reset() acts only after getToken has handed a token to a
  * send, so a check the visitor is still doing, or a token nobody used, is
- * never thrown away.
+ * never thrown away. After a send that went through, reset({ quiet: true })
+ * also keeps the hint hidden until the next getToken: a visitor who has just
+ * been thanked has nothing left to complete.
  *
  * @param {HTMLElement} container - an empty element inside the form
  * @param {{action?: string, onInteractive?: (active: boolean) => void}} [options]
  *   action: shown in Turnstile analytics
- * @returns {{getToken: (timeoutMs?: number, interactiveMs?: number) => Promise<string>, isInteractive: () => boolean, reset: () => void}}
+ * @returns {{getToken: (timeoutMs?: number, interactiveMs?: number) => Promise<string>, isInteractive: () => boolean, reset: (options?: {quiet?: boolean}) => void}}
  */
 export function mountTurnstile(container, { action, onInteractive } = {}) {
   let token = '';
   let broken = false; // the script did not load, or the widget errored
   let interactive = false; // the visitor is being asked to do the check
   let handedOut = false; // getToken gave the current token to a send
+  let quiet = false; // the last send went through and no other has started
   let widgetId = null;
   let api = null;
   let hint = null;
@@ -118,10 +121,13 @@ export function mountTurnstile(container, { action, onInteractive } = {}) {
   const settle = () => {
     for (const wake of waiters.splice(0)) {wake();}
   };
+  const showHint = () => {
+    if (hint) {hint.hidden = !interactive || quiet;}
+  };
   const setInteractive = (active) => {
     if (interactive === active) {return;}
     interactive = active;
-    if (hint) {hint.hidden = !active;}
+    showHint();
     if (typeof onInteractive === 'function') {
       try {
         onInteractive(active);
@@ -184,6 +190,8 @@ export function mountTurnstile(container, { action, onInteractive } = {}) {
      * time). A non-empty answer counts as handed to a send.
      */
     getToken(timeoutMs = TOKEN_WAIT_MS, interactiveMs = INTERACTIVE_WAIT_MS) {
+      quiet = false;
+      showHint();
       const give = () => {
         if (token) {handedOut = true;}
         return token;
@@ -214,9 +222,14 @@ export function mountTurnstile(container, { action, onInteractive } = {}) {
     isInteractive() {
       return interactive;
     },
-    /** After a send used the token: discard it and ask for a fresh one. */
-    reset() {
+    /**
+     * After a send used the token: discard it and ask for a fresh one.
+     * quiet: the send went through, so do not prompt for the next check yet.
+     */
+    reset({ quiet: sent = false } = {}) {
       if (!handedOut) {return;}
+      quiet = sent;
+      showHint();
       handedOut = false;
       token = '';
       if (!api || widgetId === null || widgetId === undefined) {return;}
