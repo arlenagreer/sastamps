@@ -41,6 +41,7 @@ const path = require('path');
 const { serve, chromeArgs } = require('./lib/serve');
 
 const DEFAULT_BASE = 'https://www.sastamps.org/';
+const ACCESS_HOST = 'sastamps.cloudflareaccess.com';
 const CLUB_TIME_ZONE = 'America/Chicago';
 const FRESHNESS_DAYS = 21;
 const SEARCH_QUERIES = ['auction', '2009'];
@@ -201,6 +202,20 @@ async function checkSecurityHeaders() {
     const { headers } = await fetchUrl(bust(rel));
     const wrong = Object.keys(want).filter((h) => headers.get(h) !== want[h]);
     check(!wrong.length, `security-headers-${rel}`, 'all four sent', `missing or changed: ${wrong.join(', ')}`);
+  }
+}
+
+// The announcements admin page and its API sit behind a Cloudflare Access
+// sign-in, set up in the dashboard, where no test in this repo can see it. A
+// signed-out request must be sent to that sign-in, never answered by the site.
+async function checkAdminSignIn() {
+  for (const rel of ['admin/', 'api/admin/announcements']) {
+    const res = await fetchUrl(bust(rel), { redirect: 'manual' });
+    const to = res.headers.get('location') || '';
+    const host = URL.canParse(to, BASE) ? new URL(to, BASE).host : '';
+    check(res.status === 302 && host === ACCESS_HOST, `admin-sign-in-${rel.replace(/\W+/g, '-').replace(/-$/, '')}`,
+      `/${rel} asks for the sign-in`,
+      `/${rel} answered HTTP ${res.status}${host ? ` to ${host}` : ''}, not the ${ACCESS_HOST} sign-in: check the Access application "Homepage announcements"`);
   }
 }
 
@@ -740,6 +755,10 @@ async function main() {
     await journey('pages', () => checkPages(browser));
     if (!server) {
       await journey('security-headers', checkSecurityHeaders);
+    }
+    // Access covers only the real hostname, not workers.dev or a local Worker.
+    if (new URL(BASE).host === new URL(DEFAULT_BASE).host) {
+      await journey('admin-sign-in', checkAdminSignIn);
     }
     await journey('phone-menu', () => checkPhoneMenu(browser));
     await journey('contact', () => checkContact(browser, opts));

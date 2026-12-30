@@ -182,6 +182,8 @@ cache-buster on every request, and checks outcomes:
   `archive.html` links it.
 - A glossary `#term-<id>` link lands with the term on screen and open; a
   resource guide opens and renders without raw Markdown.
+- `/admin/` and `/api/admin/announcements` send a signed-out visitor to the
+  Cloudflare Access sign-in (on `www.sastamps.org` only).
 - `/sw.js` is the kill switch (it unregisters and has no fetch handler).
 
 It prints PASS/FAIL/WARN lines and writes a JSON report. It exits 1 on any
