@@ -148,7 +148,7 @@ See [TESTING.md](TESTING.md) for detailed testing procedures.
 
 ## 🚢 Deployment
 
-The site automatically deploys to GitHub Pages when pushing to the `main` branch. All tests must pass before deployment.
+The site automatically deploys to Cloudflare when pushing to the `main` branch. All tests must pass before deployment.
 
 For manual deployment or other hosting options, see [CI-CD.md](CI-CD.md).
 

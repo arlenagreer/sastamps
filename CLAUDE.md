@@ -77,7 +77,7 @@ sastamps/
 │   ├── glossary/        # Philatelic terminology
 │   └── schemas/         # JSON validation schemas
 ├── dist/               # Generated assets (git-ignored)
-└── _site/              # Built, deployable site (git-ignored; what Pages serves)
+└── _site/              # Built, deployable site (git-ignored; what Cloudflare serves)
 ```
 
 ## Data Architecture
@@ -205,7 +205,7 @@ npm run test:a11y         # Accessibility (requires server)
 ## Deployment
 
 ### Static Site Deployment
-- **GitHub Pages**: Currently deployed configuration
+- **Cloudflare Workers** (free plan): a push to `main` that passes CI deploys `_site/` (`docs/cloudflare/operations.md`). `CNAME` no longer drives hosting, but the build reads it as the site's address: keep it
 - **Netlify**: Serverless functions for form handling
 - **CDN Ready**: Optimized assets for CDN distribution
 

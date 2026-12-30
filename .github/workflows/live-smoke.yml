@@ -13,7 +13,7 @@ name: Live Site Smoke Check
 # on its own (not the whole devDependency tree) and its Chrome cached.
 
 on:
-  # After each deploy: "CI Testing Pipeline" (ci.yml) deploys Pages on a push to main.
+  # After each deploy: "CI Testing Pipeline" (ci.yml) deploys on a push to main.
   workflow_run:
     workflows: ["CI Testing Pipeline"]
     types: [completed]
@@ -78,9 +78,9 @@ jobs:
         npm install --prefix "$RUNNER_TEMP/smoke" --no-save --no-package-lock --no-audit --no-fund "puppeteer@$PPTR_VERSION"
         echo "NODE_PATH=$RUNNER_TEMP/smoke/node_modules" >> "$GITHUB_ENV"
 
-    # The deploy job has just finished: give Pages ~2 minutes (with the
+    # The deploy job has just finished: give it ~2 minutes (with the
     # install above) to serve the new build before the first attempt.
-    - name: Wait for Pages to propagate
+    - name: Wait for the deploy to propagate
       if: github.event_name == 'workflow_run'
       run: sleep 90
 

@@ -1398,15 +1398,15 @@
     {
       "id": "C-13",
       "page": "contact.html",
-      "element": "Anti-framing script (hides page when framed)",
+      "element": "Anti-framing headers (_headers)",
       "goal": "Page is not clickjacked.",
-      "outcome_check": "Page renders normally top-level; when framed it hides and breaks out.",
+      "outcome_check": "Page renders normally top-level; the browser refuses to show it in a frame.",
       "personas": [
         "CC"
       ],
       "risk": "low",
       "status": "verify",
-      "evidence": "contact.html inline script"
+      "evidence": "scripts/test-security-headers.js"
     },
     {
       "id": "S-01",

@@ -26,8 +26,8 @@ Everything known to be wrong or unfinished after PRs #164-#171, in one place, mo
 
 9. Dormant code: home.js sections (countdown, quick stats, newsletter preview) have no containers on index.html (~80 KB calendar code in home.min.js); search.js #search-interface path treats results as an array; search-engine filters drop years/dateRange; home findNextMeeting day-of comparison; parseLocalDate accepts impossible dates; newsletter normaliser sorts empty dates unpredictably.
 10. Unreachable [data-theme=dark] CSS (light-only site): remove.
-11. Event JSON-LD for the next meeting, generated from meetings.json at build.
-12. Make test:a11y blocking and enable color-contrast in .pa11yrc.json (0 true violations as of #170).
+11. DONE 2026-12-29 (#246): Event JSON-LD for the upcoming meetings (scripts/build-event-data.js).
+12. DONE 2026-12-29 (#245): test:a11y blocks, colour contrast included.
 13. Audit the inline <script> blocks inside HTML pages for XSS (search.html result rendering).
 14. Calendar picnic colour #f39c12 on #fef9e7 (~2.08:1) if shown as text.
 15. check-site-build same-site regex edge cases (percent-encoded userinfo, ports) and a pinned-hash check for the Font Awesome SRI across 11 pages.

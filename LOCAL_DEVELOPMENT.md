@@ -51,4 +51,4 @@ When opening files directly (file:// protocol), you'll see:
 
 These are normal and expected when viewing files directly. The site will work properly when:
 1. Served through a local development server
-2. Deployed to a web server (like GitHub Pages)
+2. Deployed to a web server (like the live site, on Cloudflare)
