@@ -197,6 +197,10 @@ run_section --exit2-not-verified "test:rsvp-journey (meeting RSVP dialog -> /api
 # pa11y 10 (axe, WCAG 2 AA, colour contrast included) over every built page.
 run_section --exit2-not-verified "test:a11y (accessibility errors on every page in _site/)" npm run --silent test:a11y
 
+# _headers on every kind of response from the local Worker, and Chrome refusing
+# to show the site inside another site's frame.
+run_section --exit2-not-verified "test:security-headers (_headers applied; framing refused)" node scripts/test-security-headers.js
+
 # ── Declared exclusions -- outside this local gate, each with its own reason ──
 #
 # Every line below is worded to avoid the phrases hooks/local-ci-gate.sh's

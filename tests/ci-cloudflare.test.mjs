@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 
-const ci = yaml.load(readFileSync('.github/workflows/ci.yml', 'utf8'));
-const dependabot = yaml.load(readFileSync('.github/dependabot.yml', 'utf8'));
+const ci = load(readFileSync('.github/workflows/ci.yml', 'utf8'));
+const dependabot = load(readFileSync('.github/dependabot.yml', 'utf8'));
 const job = ci.jobs['deploy-cloudflare'];
 
 test('deploy-cloudflare runs after test, on the same condition as Pages', () => {
