@@ -100,7 +100,11 @@ function setup(over = {}) {
   return { ENVIRONMENT: 'production', SITE_ORIGIN: SITE, ANNOUNCEMENTS_ENABLED: 'true', DB: fakeD1(), ...over };
 }
 
+// An edit says which version it started from; here the latest, unless told otherwise.
 function call(env, method, path = '', body, { user = JIM, now = NOW, deps = {} } = {}) {
+  if (method === 'PUT' && !('updated_at' in body)) {
+    body = { ...body, updated_at: env.DB.rows('announcements').find((row) => `/${row.id}` === path)?.updated_at };
+  }
   const request = new Request(API + path, {
     method,
     headers: { Origin: SITE, 'Content-Type': 'application/json' },
@@ -230,6 +234,33 @@ test('taking down twice changes nothing the second time', async () => {
   const again = await call(env, 'POST', `/${id}/takedown`, {}, { user: OWNER, now: NOW + 5000 });
   assert.equal(again.status, 200);
   assert.equal((await again.json()).item.updated_by, JIM.email);
+});
+
+test('an edit of a version that has changed since is 409 and changes nothing', async () => {
+  const env = setup();
+  const item = await created(env);
+  await call(env, 'POST', `/${item.id}/takedown`, {}, { user: OWNER, now: NOW + 1000 });
+  for (const updated_at of [item.updated_at, undefined, null, {}]) {
+    const res = await call(env, 'PUT', `/${item.id}`, { ...input(), updated_at });
+    assert.equal(res.status, 409);
+    const answer = await res.json();
+    assert.deepEqual([answer.item.status, answer.item.updated_by], ['taken_down', OWNER.email]);
+  }
+  assert.equal(env.DB.rows('announcements')[0].status, 'taken_down');
+});
+
+test('a take-down that lands while an edit is being saved wins', async () => {
+  const env = setup();
+  const item = await created(env);
+  const { prepare } = env.DB;
+  env.DB.prepare = (sql) => {
+    if (/^UPDATE/.test(sql)) {env.DB.db.exec("UPDATE announcements SET status = 'taken_down', updated_at = 'later'");}
+    return prepare(sql);
+  };
+  const res = await call(env, 'PUT', `/${item.id}`, input());
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).item.status, 'taken_down');
+  assert.equal(env.DB.rows('announcements')[0].status, 'taken_down');
 });
 
 test('unknown ids, paths and methods', async () => {

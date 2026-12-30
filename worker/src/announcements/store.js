@@ -47,11 +47,11 @@ export async function insert(db, a, actor, now = Date.now()) {
   }
 }
 
-/** Rewrites the typed fields and the status. The slug never changes. */
-export const update = (db, id, a, actor, now = Date.now()) =>
+/** Rewrites the typed fields and the status, or gives null if the row is no longer as it was at `seen`. The slug never changes. */
+export const update = (db, id, a, actor, now, seen) =>
   db.prepare(
-    `UPDATE announcements SET ${SEEN}, ${FIELDS.map((field) => `${field} = ?`).join(', ')}, updated_by = ?, updated_at = ? WHERE id = ? RETURNING *`
-  ).bind(chicagoDate(now), ...FIELDS.map((field) => a[field]), actor, iso(now), id).first();
+    `UPDATE announcements SET ${SEEN}, ${FIELDS.map((field) => `${field} = ?`).join(', ')}, updated_by = ?, updated_at = ? WHERE id = ? AND updated_at = ? RETURNING *`
+  ).bind(chicagoDate(now), ...FIELDS.map((field) => a[field]), actor, iso(now), id, seen).first();
 
 /** Sets the status alone. */
 export const setStatus = (db, id, status, actor, now = Date.now()) =>

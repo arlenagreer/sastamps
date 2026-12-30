@@ -262,6 +262,20 @@ async function journey(browser, worker) {
   check(await waitForText(page, '#message', /Changes saved: Autumn Bourse/), 'the page says it is saved');
   check(/Autumn Bourse/.test(await homepage()), 'the homepage shows the change');
 
+  console.log('▸ someone else takes it down while it is open in the form');
+  await goto('/admin/');
+  await click(page, '[data-edit="1"]', 'Edit');
+  const down = await fetch(`${base}/api/admin/announcements/1/takedown`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: '{}' });
+  check(down.status === 200, `the other person's take-down is saved (${down.status})`);
+  await click(page, '#publish', 'Save changes');
+  check(await waitForText(page, '#problem', /Not saved\. This announcement was taken down by .*press Publish again/), 'the page says so instead of putting it back up');
+  check(await page.$eval('#headline', (el) => el.value) === 'Autumn Bourse', 'the text is still in the form');
+  await snap('changed-by-someone');
+  s.problems = s.problems.filter((text) => !/status of 409/.test(text)); // the browser logs every 409
+  await click(page, '#publish', 'Publish again');
+  check(await waitForText(page, '#message', /Published: Autumn Bourse/), 'a second press puts it back up');
+  check(/Autumn Bourse/.test(await homepage()), 'and the homepage shows it');
+
   console.log('▸ details page');
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), click(page, '#announcement-1 .btn', 'the banner\'s button')]);
   check(new URL(page.url()).pathname === '/announcements/spring-b-bourse-b', 'the address did not change with the headline');
@@ -281,9 +295,9 @@ async function journey(browser, worker) {
   check(/This event has passed\./.test(await textOf(page, 'main')), 'the emailed link still works, and says the event has passed');
   await snap('details-passed');
 
-  for (let i = 0; i < 50 && emails.length < 3; i++) {await sleep(100);}
+  for (let i = 0; i < 50 && emails.length < 5; i++) {await sleep(100);}
   const subjects = emails.map((file) => (fs.readFileSync(file, 'utf8').match(/^Subject: (.*)$/m) || [])[1].trim());
-  check(subjects.length === 3 && /published/.test(subjects[0]) && /edited/.test(subjects[1]) && /took down/.test(subjects[2])
+  check(subjects.length === 5 && [/published/, /edited/, /took down/, /published/, /took down/].every((want, i) => want.test(subjects[i]))
     && subjects.every((x) => x.includes(EDITOR)), `the owner was emailed each time: ${subjects.join(' | ')}`);
 
   if (SHOTS) {

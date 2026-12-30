@@ -113,16 +113,21 @@ test('the keys are cached', async () => {
   assert.equal(fetchJwks.calls, 1);
 });
 
-test('an unknown kid refetches the keys exactly once, so a rotation does not lock anyone out', async () => {
+test('an unknown kid refetches the keys, so a rotation does not lock anyone out, but at most every 30 s', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const rotated = jwks([key.jwk], [key.jwk, other.jwk]);
   await verify(await sign(key, claims()), { fetchJwks: rotated });
+  assert.equal(await verify(await sign(other, claims()), { fetchJwks: rotated }), null);
+  assert.equal(rotated.calls, 1, 'just asked');
+  t.mock.timers.tick(31_000);
   assert.deepEqual(await verify(await sign(other, claims()), { fetchJwks: rotated }), { email: 'editor@example.com' });
   assert.equal(rotated.calls, 2);
 
   clearJwksCache();
   const unchanged = jwks([key.jwk]);
   await verify(await sign(key, claims()), { fetchJwks: unchanged });
-  assert.equal(await verify(await sign(other, claims()), { fetchJwks: unchanged }), null);
+  t.mock.timers.tick(31_000);
+  for (let i = 0; i < 3; i++) {assert.equal(await verify(await sign(other, claims()), { fetchJwks: unchanged }), null);}
   assert.equal(unchanged.calls, 2);
 });
 

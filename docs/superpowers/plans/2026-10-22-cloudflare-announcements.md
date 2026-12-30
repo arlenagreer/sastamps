@@ -779,7 +779,7 @@ as follows:
 - [ ] **Step 1:** Write the doc:
   - **Access:** a Zero Trust free team; a self-hosted application on
     `www.sastamps.org/admin/*` and `/api/admin/*`; the One-time PIN login method; a policy
-    allowing only Jim's and Arlen's emails. Set the application's cookie to SameSite=Strict
+    allowing only Jim's and Arlen's emails. Set the application's cookie to SameSite=Lax
     and HttpOnly.
   - **Payment method.** Activating the Zero Trust free plan asks for one. It is not
     charged. Tell the owner before he starts.

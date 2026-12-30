@@ -4,6 +4,7 @@
  * bypassed. Only a verified token counts, never a header's word alone.
  */
 const JWKS_MS = 10 * 60 * 1000;
+const REFETCH_MS = 30 * 1000;
 const SKEW_S = 60;
 const RS256 = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 
@@ -26,12 +27,13 @@ function decode(part) {
 const decodeJson = (part) => JSON.parse(new TextDecoder().decode(decode(part)));
 
 // The signing key for `kid`. A kid the cached set lacks means Cloudflare may
-// have rotated its keys: ask once more before giving up.
+// have rotated its keys: ask again, but not more than every 30 s, or made-up
+// tokens could cause a request each.
 async function findKey(kid, teamDomain, fetchJwks) {
   const now = Date.now();
   const fresh = jwksCache && jwksCache.teamDomain === teamDomain && now - jwksCache.at < JWKS_MS;
   const pick = () => jwksCache.keys.find((k) => k.kid === kid && k.kty === 'RSA');
-  if (fresh && pick()) {return pick();}
+  if (fresh && (pick() || now - jwksCache.at < REFETCH_MS)) {return pick();}
   const { keys } = await fetchJwks(teamDomain);
   jwksCache = { teamDomain, keys, at: now };
   return pick();

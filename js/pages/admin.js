@@ -27,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 const form = $('announcement-form');
 
 let items = [];
-let editing = null; // {id, status} of the announcement in the form, or null for a new one
+let editing = null; // {id, status, updated_at} of the announcement in the form, or null for a new one
 let typed = false; // the form holds something not saved yet
 let checked = false; // errors are showing, so keep them up to date
 
@@ -37,10 +37,11 @@ const longDate = (day) => new Date(`${day}T00:00:00Z`)
 // ── talking to the server ───────────────────────────────────────────────────
 
 class Refused extends Error {
-  constructor(why, errors) {
+  constructor(why, { errors, item } = {}) {
     super(why);
     this.why = why;
     this.errors = errors;
+    this.item = item;
   }
 }
 
@@ -59,7 +60,8 @@ async function call(path = '', method = 'GET', body) {
   }
   if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) {throw new Refused('signin');}
   const answer = await res.json().catch(() => null);
-  if (res.status === 400 && answer && answer.errors) {throw new Refused('invalid', answer.errors);}
+  if (res.status === 400 && answer && answer.errors) {throw new Refused('invalid', answer);}
+  if (res.status === 409 && answer && answer.item) {throw new Refused('changed', answer);}
   if (res.status === 404) {throw new Refused('gone');}
   if (!res.ok || !answer) {throw new Refused('server');}
   return answer;
@@ -147,7 +149,7 @@ function refresh() {
 }
 
 function fillForm(fields, item) {
-  editing = item && { id: item.id, status: item.status };
+  editing = item && { id: item.id, status: item.status, updated_at: item.updated_at };
   form.elements.kind.value = fields.kind;
   for (const name of TEXT_FIELDS) {$(name).value = fields[name];}
   checked = false;
@@ -199,6 +201,17 @@ function savedMessage(item, before) {
   return `${done}: ${name}. It shows on the homepage ${when} until the end of ${longDate(item.show_until)}. <a href="/">See the homepage</a>`;
 }
 
+/** Someone else got there first. Nothing was saved; the next press is a decision, not an accident. */
+function showChanged(item) {
+  items = items.map((other) => (other.id === item.id ? item : other));
+  showList();
+  fillForm(readForm(), item);
+  onTyping();
+  const what = item.status === 'taken_down' ? 'taken down' : 'changed';
+  say('problem', `Not saved. This announcement was ${what} by ${escapeHtml(item.updated_by)} after you opened it. Your text is still in the form. `
+    + `To use it anyway, press ${$('publish').textContent}. To leave the announcement as it is now, press Cancel.`);
+}
+
 let busy = false;
 /** One request at a time: a second press must not publish twice. */
 async function whileBusy(work) {
@@ -209,7 +222,13 @@ async function whileBusy(work) {
     await work();
   } catch (error) {
     if (!(error instanceof Refused)) {throw error;}
-    if (error.why === 'invalid') {showInvalid(error.errors);} else {say('problem', WHY[error.why]);}
+    if (error.why === 'invalid') {
+      showInvalid(error.errors);
+    } else if (error.why === 'changed') {
+      showChanged(error.item);
+    } else {
+      say('problem', WHY[error.why]);
+    }
   } finally {
     busy = false;
     document.body.removeAttribute('aria-busy');
@@ -225,7 +244,8 @@ const save = (status) => whileBusy(async () => {
     return;
   }
   const before = editing && editing.status;
-  const { item } = await call(editing ? `/${editing.id}` : '', editing ? 'PUT' : 'POST', toPayload(fields, status));
+  const { item } = await call(editing ? `/${editing.id}` : '', editing ? 'PUT' : 'POST',
+    { ...toPayload(fields, status), ...(editing && { updated_at: editing.updated_at }) });
   if (item.status !== 'draft') {await freshen(item);}
   items = [item, ...items.filter((other) => other.id !== item.id)];
   newForm();
@@ -280,7 +300,8 @@ async function loadList() {
     // down since, and "Save changes" would quietly put it back up.
     const open = editing && items.find(({ id }) => id === editing.id);
     if (open && open.status !== editing.status) {
-      fillForm(readForm(), open);
+      // Its old updated_at stays, so saving still says who changed it.
+      fillForm(readForm(), { ...open, updated_at: editing.updated_at });
       onTyping();
     }
   } catch (error) {

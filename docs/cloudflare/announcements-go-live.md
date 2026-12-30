@@ -23,7 +23,9 @@ The dry run is step 5 below.
    - `www.sastamps.org/admin/*`
    - `www.sastamps.org/api/admin/*`
 4. Give it one **Allow** policy that lists exactly two email addresses, Jim's and Arlen's.
-5. In the application's cookie settings, set **SameSite** to `Strict` and turn on **HttpOnly**.
+5. In the application's cookie settings, set **SameSite** to `Lax` and turn on **HttpOnly**.
+   (`Strict` could ask for a new sign-in when `/admin/` is opened from an email link. The
+   Worker itself refuses changes sent from other sites.)
 6. Note the application's **AUD tag** and the team domain (`<team>.cloudflareaccess.com`).
 
 Sign-in codes come from `noreply@notify.cloudflare.com`. Ask Jim to add it to his contacts,
@@ -59,13 +61,17 @@ browser console and nowhere else.
 Use a cache-busted address (`https://www.sastamps.org/?x=1`) for the homepage.
 
 - [ ] `/admin/` in a private window goes to the Cloudflare sign-in page.
-- [ ] A POST without a sign-in is refused, by Access (a redirect to its sign-in page) or by
-  the Worker (403), and nothing is saved:
+- [ ] Neither reading the list nor posting works without a sign-in. Each answers with a
+  redirect to the Access sign-in page (302) or a 403, and nothing is saved:
 
   ```bash
-  curl -i -X POST -H 'Content-Type: application/json' -d '{}' https://www.sastamps.org/api/admin/announcements
+  curl -i https://www.sastamps.org/api/admin/announcements
+  curl -i -X POST -H 'Origin: https://www.sastamps.org' -H 'Content-Type: application/json' -d '{}' https://www.sastamps.org/api/admin/announcements
   ```
 
+  A 302 to `<team>.cloudflareaccess.com` proves Access is in front. A 403 means only the
+  Worker refused: check the Access application's paths before going on.
+- [ ] `/admin/` opened from a link in an email works for someone already signed in.
 - [ ] The same on the apex, `https://sastamps.org/`, does not reach the admin either, and
   the `sastamps-site` `workers.dev` address does not resolve to the site.
 - [ ] Arlen signs in, publishes a test announcement, sees it on the homepage, edits it,

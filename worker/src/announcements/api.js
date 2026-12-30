@@ -5,7 +5,8 @@
  *
  *   GET  /api/admin/announcements               -> {items}
  *   POST /api/admin/announcements               -> 201 {item}
- *   PUT  /api/admin/announcements/:id           -> {item}   (every field, as in POST)
+ *   PUT  /api/admin/announcements/:id           -> {item}   (every field, as in POST, plus
+ *        the updated_at the editor was looking at; 409 {item} if it has changed since)
  *   POST /api/admin/announcements/:id/takedown  -> {item}
  *
  * Errors are {error}, plus {errors: {field: message}} for a 400 'invalid'.
@@ -28,7 +29,7 @@ export const json = (status, body) => new Response(JSON.stringify(body), {
 
 const invalid = (errors) => json(400, { error: 'invalid', errors });
 
-// {fields} or {refusal: Response}
+// {fields, seen} or {refusal: Response}; seen is the updated_at sent with an edit
 async function readFields(request, now) {
   const bytes = await readBodyBounded(request, MAX_JSON);
   if (!bytes) {return { refusal: json(413, { error: 'too_large' }) };}
@@ -39,7 +40,7 @@ async function readFields(request, now) {
     return { refusal: json(400, { error: 'bad_json' }) };
   }
   const { ok, errors, value } = validate(input, now);
-  return ok ? { fields: value } : { refusal: invalid(errors) };
+  return ok ? { fields: value, seen: input.updated_at } : { refusal: invalid(errors) };
 }
 
 /**
@@ -99,13 +100,16 @@ export async function handleAdmin(request, env, user, deps = {}) {
       return json(200, { item: existing.status === 'draft' ? item : await tellOwner(env, 'takedown', item, user.email, deps) });
     }
 
-    const { fields, refusal } = await readFields(request, now);
+    const { fields, seen, refusal } = await readFields(request, now);
     if (refusal) {return refusal;}
+    // Otherwise a form left open would undo someone else's take-down or edit.
+    if (seen !== existing.updated_at) {return json(409, { error: 'changed', item: existing });}
     const status = fields.status ?? existing.status;
     if (status === 'draft' && existing.status !== 'draft') {
       return invalid({ status: 'It has been published, so it cannot go back to being a draft. Take it down instead.' });
     }
-    const item = await store.update(env.DB, existing.id, { ...fields, status }, user.email, now);
+    const item = await store.update(env.DB, existing.id, { ...fields, status }, user.email, now, seen);
+    if (!item) {return json(409, { error: 'changed', item: await store.getById(env.DB, existing.id) });}
     clearCurrentCache();
     if (status === 'draft') {return json(200, { item });}
     const change = status === 'published' && existing.status !== 'published' ? 'publish' : 'edit';
