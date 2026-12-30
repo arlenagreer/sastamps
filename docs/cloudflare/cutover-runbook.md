@@ -236,3 +236,5 @@ Fill in during execution.
     of the cutover and set to "Enable, excluding visitor data in the EU". Cloudflare was
     adding its script to pages and the site's CSP was blocking it (a console error on each
     load). Set to **Disable**; checked again after a reload and on the live pages.
+  - 2026-12-30: GitHub Pages turned off, then DNSSEC turned on (Cloudflare signs, key added
+    at Gandi). See "DNSSEC" in [operations.md](operations.md).
