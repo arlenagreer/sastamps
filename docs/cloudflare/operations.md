@@ -129,7 +129,8 @@ On, behind two flags that must agree (a test checks): `ANNOUNCEMENTS_ENABLED` in
 which the homepage never asks for announcements. Sign-in is the Cloudflare Access application
 "Homepage announcements" (Zero Trust, Access controls); to add or remove an editor, change
 both its policy "Homepage announcement editors" and the `ADMIN_EMAILS` secret. To roll
-back, open a PR setting both flags back to `"false"` and merge it. The Worker then serves exactly what release 1 does and
+back, revert the go-live PR (#251) and merge that. Setting the two flags to `"false"` by hand is
+not enough: the tests and the browser journey that PR changed would fail. The Worker then serves exactly what release 1 does and
 `/api/admin/*` and `/announcements/*` return 404, including links already emailed.
 Existing announcements stay in D1 and reappear when the switch is turned on again.
 
