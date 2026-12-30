@@ -50,6 +50,14 @@ function startClockOn(day) {
   };
 }
 
+// In the page, before its scripts: this visitor has been here before. On a first
+// visit js/font-loading.js dims the page until the web fonts arrive, for up to 3
+// seconds, so with slow fonts the check would measure dimmed text (.pa11yrc.json
+// waits 2) and report poor contrast that is gone a moment later.
+function rememberFonts() {
+  localStorage.setItem('fonts-loaded', 'true');
+}
+
 // In the page: axe cannot measure text over a photo, so it asks for a human look
 // at the hero's text. Measure what it cannot: is this text at least 4.5:1 through
 // the hero's overlay over ANY photo? Contrast is worst over a white or a black
@@ -117,6 +125,7 @@ async function main() {
       let tab;
       try {
         tab = await browser.newPage();
+        await tab.evaluateOnNewDocument(rememberFonts);
         if (page.day) {await tab.evaluateOnNewDocument(startClockOn, page.day);}
         const result = await pa11y(base + page.file, {
           browser,

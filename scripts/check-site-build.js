@@ -321,6 +321,17 @@ if (fs.existsSync(SITE)) {
   check(!existsExact(path.join(REPO, 'sitemap.xml')) || !DEPLOYABLE.has('sitemap.xml'), 'a committed sitemap.xml would go stale: the build generates it');
 }
 
+// A page without its own policy lets any injected script run (search.html had
+// none until 2026-12-30). The policy must come before anything it governs.
+console.log('▸ every page sets its own Content-Security-Policy');
+for (const page of sitePages(REPO, DEPLOYABLE)) {
+  const html = fs.existsSync(path.join(SITE, page)) ? fs.readFileSync(path.join(SITE, page), 'utf8') : '';
+  const at = html.search(/<meta http-equiv="Content-Security-Policy" content="[^"]*default-src 'self';[^"]*script-src [^"]*"/);
+  check(at !== -1, `_site/${page} has no Content-Security-Policy <meta> tag with default-src 'self' and a script-src`);
+  const governed = html.search(/<(?:script|style|link)\b/i);
+  check(at === -1 || governed === -1 || at < governed, `_site/${page}: the Content-Security-Policy <meta> tag must come before the first script, style or link`);
+}
+
 // Search engines read the coming meetings from meetings.html (build-event-data.js).
 console.log('▸ _site/meetings.html describes the upcoming meetings for search engines');
 {

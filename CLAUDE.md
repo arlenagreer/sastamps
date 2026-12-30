@@ -105,7 +105,7 @@ import { safeQuerySelector } from '../utils/safe-dom.js';
 Page bundles are single files (`splitting: false`), so a dynamic `import()` does not make a bundle smaller.
 
 ### Security
-- Pages set their Content Security Policy in a `<meta>` tag (`search.html` has none yet). A new outside script, font or frame needs an entry there.
+- Pages set their Content Security Policy in a `<meta>` tag, which `test:site-build` checks. A new outside script, font or frame needs an entry there.
 - `_headers` adds the headers a `<meta>` tag cannot set, such as those that stop other sites framing ours.
 - Validate every visitor input in the Worker. Browser checks are only a convenience.
 
