@@ -3,5 +3,6 @@
 
 User-agent: *
 Allow: /
+Disallow: /admin/
 
 Sitemap: https://www.sastamps.org/sitemap.xml

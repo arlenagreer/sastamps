@@ -5322,3 +5322,161 @@ body.resource-dialog-open {
     margin-top: 2rem;
     color: var(--medium);
 }
+
+/* The announcements admin page (admin/index.html). Larger text and controls
+   than the public pages, and a focus ring that is easy to see. */
+.admin-container {
+    max-width: 860px;
+    font-size: 1.125rem;
+}
+
+/* Not the preview's own heading: the banner must look as it will. */
+.admin-container > h2,
+.admin-form > h2 {
+    margin-top: 2.5rem;
+    font-size: 1.6rem;
+}
+
+.admin-container h3 {
+    margin: 1.5rem 0 0.75rem;
+    font-size: 1.35rem;
+}
+
+.admin-container a:not(.btn) {
+    text-decoration: underline;
+}
+
+.admin-form input,
+.admin-form textarea {
+    border: 2px solid var(--medium);
+    font: inherit;
+}
+
+.admin-container :is(a, input, textarea, button, summary):focus-visible {
+    outline: 3px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+.admin-form [aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+.admin-form > :not(.admin-preview) .btn,
+.admin-item .btn {
+    min-height: 44px;
+    font-family: inherit;
+    font-size: 1.125rem;
+}
+
+.admin-hint {
+    margin-bottom: 0.5rem;
+    color: var(--medium);
+    font-size: 1rem;
+}
+
+.admin-hint:empty {
+    display: none;
+}
+
+.admin-error {
+    margin-top: 0.5rem;
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.admin-bold {
+    margin-bottom: 0.5rem;
+}
+
+.admin-choices {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    border: 0;
+}
+
+.admin-choices legend {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.admin-choices label {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    font-weight: 400;
+}
+
+.admin-choices input {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+.admin-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0 1.5rem;
+}
+
+.admin-preview {
+    margin-bottom: 2rem;
+    padding: 0 0 1.5rem;
+    border: 2px dashed var(--medium);
+    border-radius: var(--radius-lg);
+}
+
+.admin-preview-details {
+    padding: 1.5rem 1.5rem 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-message {
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    border-left: 5px solid var(--success);
+    background-color: #e8f5e9;
+    color: #1b5e20;
+}
+
+.admin-message-problem {
+    border-left-color: var(--danger);
+    background-color: #fdf5f5;
+    color: #8e2b20;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.admin-item {
+    margin-bottom: 1rem;
+    padding: 1.25rem;
+    border: 1px solid #ccc;
+    border-radius: var(--radius-lg);
+    overflow-wrap: anywhere;
+}
+
+.admin-item h4 {
+    margin-bottom: 0.25rem;
+    font-size: 1.2rem;
+}
+
+.admin-item .btn {
+    margin: 0 0.75rem 0.5rem 0;
+}
+
+.admin-container summary {
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+@media (width <= 480px) {
+    .admin-actions .btn {
+        width: 100%;
+    }
+}

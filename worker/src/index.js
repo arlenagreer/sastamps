@@ -3,7 +3,7 @@ import { handleForm, runDaily } from './forms/handler.js';
 import { handleCurrent } from './announcements/current.js';
 import { handleAdmin, json } from './announcements/api.js';
 import { handleDetails } from './announcements/details.js';
-import { verifyAccess } from './auth.js';
+import { devUser, verifyAccess } from './auth.js';
 
 const FORM_ROUTES = { '/api/contact': 'contact', '/api/rsvp': 'rsvp' };
 
@@ -28,11 +28,27 @@ function isOwnJsonWrite(request, env) {
 
 async function adminApi(request, env) {
   if (request.method !== 'GET' && !isOwnJsonWrite(request, env)) {return json(403, { error: 'forbidden' });}
-  const user = await verifyAccess(request, env);
+  const user = devUser(request, env) ?? await verifyAccess(request, env);
   if (!user) {return json(403, { error: 'forbidden' });}
   // Without the email module a change is still saved; its notice is recorded as failed.
   const deps = request.method === 'GET' ? {} : await emailDeps().catch(() => ({}));
   return handleAdmin(request, env, user, deps);
+}
+
+// The page is bundled into the Worker, not deployed as a file: files are served
+// without the Worker, which would leave it reachable with the switch off. It
+// holds nothing private; the API above is what checks who is asking.
+async function adminPage() {
+  const { default: page } = await import('../../admin/index.html');
+  return new Response(page, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, nofollow',
+      'x-frame-options': 'DENY',
+      'content-security-policy': "frame-ancestors 'none'"
+    }
+  });
 }
 
 // Release 2. Returns null for a path it does not own. Called only while
@@ -42,9 +58,11 @@ async function announcementsRoute(request, env) {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/announcements/current') {return handleCurrent(request, env);}
   if (pathname.startsWith('/api/admin/')) {return adminApi(request, env);}
+  if (request.method !== 'GET' && request.method !== 'HEAD') {return null;}
+  if (pathname === '/admin/') {return adminPage();}
+  if (pathname === '/admin') {return Response.redirect(new URL('/admin/', request.url), 302);}
   const [, slug] = pathname.match(/^\/announcements\/([a-z0-9-]+)$/) || [];
-  if (slug && (request.method === 'GET' || request.method === 'HEAD')) {return handleDetails(request, env, slug);}
-  return null;
+  return slug ? handleDetails(request, env, slug) : null;
 }
 
 export default {

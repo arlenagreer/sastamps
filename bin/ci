@@ -194,6 +194,9 @@ run_section --exit2-not-verified "test:search-page (search.html loads its index 
 # address (fail closed). Offline: Turnstile's script is a local stand-in.
 run_section --exit2-not-verified "test:contact-journey (contact form -> /api/contact on a local Worker, real clicks)" node scripts/test-forms-journey.js contact
 run_section --exit2-not-verified "test:rsvp-journey (meeting RSVP dialog -> /api/rsvp on a local Worker, real clicks)" node scripts/test-forms-journey.js rsvp
+# An editor posts an announcement on /admin/ (Access is stood in for locally):
+# publish, homepage, edit, details page, take down, and an expired sign-in.
+run_section --exit2-not-verified "test:announcement-journey (/admin/ -> homepage on a local Worker, real clicks)" node scripts/test-announcement-journey.js
 
 # ── Declared exclusions -- outside this local gate, each with its own reason ──
 #

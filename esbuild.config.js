@@ -53,6 +53,11 @@ const pageConfigs = [
     entryPoint: 'js/pages/search.js',
     outfile: 'dist/js/search.min.js',
     globalName: 'SAPA_SEARCH'
+  },
+  {
+    entryPoint: 'js/pages/admin.js',
+    outfile: 'dist/js/admin.min.js',
+    globalName: 'SAPA_ADMIN'
   }
 ];
 

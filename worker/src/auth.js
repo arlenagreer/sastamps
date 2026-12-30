@@ -76,3 +76,14 @@ export async function verifyAccess(request, env, fetchJwks = defaultFetchJwks) {
     return null;
   }
 }
+
+/**
+ * The stand-in sign-in for `wrangler dev`, where there is no Access. Both the
+ * ENVIRONMENT and the address must say this is a developer's own machine; the
+ * deployed configurations fail the first, and any real host fails the second.
+ * @returns {{email: string}|null}
+ */
+export function devUser(request, env) {
+  const local = ['localhost', '127.0.0.1'].includes(new URL(request.url).hostname);
+  return env.ENVIRONMENT === 'dev' && local && env.DEV_FAKE_ACCESS_EMAIL ? { email: env.DEV_FAKE_ACCESS_EMAIL } : null;
+}
