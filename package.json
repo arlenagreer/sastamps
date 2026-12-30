@@ -82,6 +82,9 @@
   },
   "overrides": {
     "glob": "^14.0.6",
+    "pa11y": {
+      "puppeteer": "$puppeteer"
+    },
     "micromark-extension-math": {
       "katex": "^0.18.2"
     }
