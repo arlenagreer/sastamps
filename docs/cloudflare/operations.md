@@ -119,7 +119,8 @@ change to the site, use "If a deploy itself is bad" below instead. To leave Clou
 
 The contact form and RSVPs run only on Cloudflare and stop working on Pages.
 So do the security headers in `_headers`: Pages ignores that file.
-Do not set the Gandi nameservers back while DNSSEC is on.
+**Before changing nameservers, turn DNSSEC off.** See
+[DNSSEC](#dnssec-on-since-2026-12-30).
 
 ### Release 2: announcements
 
@@ -209,6 +210,25 @@ each form promises. One that was never sent and never reported is first listed i
 night's digest, marked "EXPIRING, being deleted now". If that digest fails, it is deleted
 anyway and the Worker log records how many. Rate-limit counters go after a day,
 and daily-cap counters after two days. Nothing else stores visitors' details.
+
+## DNSSEC (on since 2026-12-30)
+
+Cloudflare signs the domain's DNS records, and Gandi (the registrar) publishes the matching
+key, so forged DNS answers are rejected. Key tag 2371, algorithm 13, flag 257 (KSK). DS:
+
+```text
+2371 13 2 78582255553E61C400D1D25EAA792F2681AD50386A1B1CEC61BA41805CF03C5C
+```
+
+- **Check:** `dig +short DS sastamps.org` prints that record, and
+  `dig +dnssec A www.sastamps.org @1.1.1.1` shows the `ad` flag.
+- **To turn it off** (needed before any move to other nameservers), in this order:
+  1. At Gandi: `sastamps.org`, Nameservers, DNSSEC, delete the key.
+  2. Wait until `dig +short DS sastamps.org` prints nothing, then a further 24 hours.
+  3. In Cloudflare: DNS, Settings, turn DNSSEC off.
+- Doing it the other way round, or changing nameservers with the key still at Gandi, takes
+  the domain offline for the many visitors whose DNS checks signatures, and can stop mail
+  to the club's addresses.
 
 ## Uptime check (set up 2026-12-06)
 
