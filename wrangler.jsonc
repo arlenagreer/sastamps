@@ -32,7 +32,7 @@
   // public, so the recipient lives in the NOTIFY_TO secret, never here. On the
   // Free plan Cloudflare still delivers only to verified destination addresses.
   "send_email": [{ "name": "NOTIFY" }],
-  // D1 (release 3 forms; release 2 announcements later). The ids are not
+  // D1 (release 3 forms and release 2 announcements). The ids are not
   // secret. Migrations are applied by hand, never from CI:
   //   npx wrangler d1 migrations apply sastamps-announcements --remote
   "d1_databases": [
@@ -50,7 +50,9 @@
   // avoids the top-of-hour crowd. Free plan: 5 cron triggers per account.
   "triggers": { "crons": ["17 9 * * *"] },
   // Secrets (wrangler secret put, per environment; never in this public file):
-  // NOTIFY_TO (the owner's verified address), TURNSTILE_SECRET, IP_SALT.
+  // NOTIFY_TO (the owner's verified address), TURNSTILE_SECRET, IP_SALT, and for
+  // the announcements admin ADMIN_EMAILS. Its ACCESS_AUD and ACCESS_TEAM_DOMAIN
+  // are not secret: they join "vars" when it goes live.
   "vars": {
     "ANNOUNCEMENTS_ENABLED": "false",
     "ENVIRONMENT": "production",

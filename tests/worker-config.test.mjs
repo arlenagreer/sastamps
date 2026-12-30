@@ -96,6 +96,13 @@ test('the homepage flag and ANNOUNCEMENTS_ENABLED agree', () => {
   assert.equal(flag, vars.ANNOUNCEMENTS_ENABLED);
 });
 
+// Without these every admin request is refused.
+test('announcements are switched on only with the Access settings in place', () => {
+  if (vars.ANNOUNCEMENTS_ENABLED !== 'true') {return;}
+  assert.match(vars.ACCESS_TEAM_DOMAIN ?? '', /^[a-z0-9-]+\.cloudflareaccess\.com$/);
+  assert.match(vars.ACCESS_AUD ?? '', /^[0-9a-f]{64}$/);
+});
+
 // Cutover runbook step 12: after the move to www.sastamps.org, the Worker must
 // not also answer on workers.dev or on preview URLs.
 test('workers.dev and preview URLs are off (reachable only through the zone)', () => {
@@ -134,7 +141,7 @@ test('production: D1 binding DB, the daily cron, ENVIRONMENT and the Turnstile s
 
 test('no secret is a plain var (they are set with wrangler secret put)', () => {
   for (const scope of [vars, config.env.staging.vars]) {
-    for (const name of ['NOTIFY_TO', 'TURNSTILE_SECRET', 'IP_SALT']) {
+    for (const name of ['NOTIFY_TO', 'TURNSTILE_SECRET', 'IP_SALT', 'ADMIN_EMAILS']) {
       assert.equal(scope[name], undefined, name);
     }
   }

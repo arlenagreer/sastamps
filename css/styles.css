@@ -5305,3 +5305,20 @@ body.resource-dialog-open {
     color: var(--white);
     text-decoration: underline;
 }
+
+/* Announcement details pages (worker/src/announcements/details.js). */
+.announcement-page {
+    max-width: 800px;
+    overflow-wrap: anywhere;
+}
+
+.announcement-past {
+    padding: 1rem 1.5rem;
+    background-color: var(--light);
+    border-left: 4px solid var(--accent);
+}
+
+.announcement-dates {
+    margin-top: 2rem;
+    color: var(--medium);
+}

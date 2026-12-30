@@ -2,6 +2,7 @@ import { serveSite } from './routes.js';
 import { handleForm, runDaily } from './forms/handler.js';
 import { handleCurrent } from './announcements/current.js';
 import { handleAdmin, json } from './announcements/api.js';
+import { handleDetails } from './announcements/details.js';
 import { verifyAccess } from './auth.js';
 
 const FORM_ROUTES = { '/api/contact': 'contact', '/api/rsvp': 'rsvp' };
@@ -41,6 +42,8 @@ async function announcementsRoute(request, env) {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/announcements/current') {return handleCurrent(request, env);}
   if (pathname.startsWith('/api/admin/')) {return adminApi(request, env);}
+  const [, slug] = pathname.match(/^\/announcements\/([a-z0-9-]+)$/) || [];
+  if (slug && (request.method === 'GET' || request.method === 'HEAD')) {return handleDetails(request, env, slug);}
   return null;
 }
 
