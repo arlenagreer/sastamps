@@ -167,11 +167,11 @@ async function startWorker(turnstile, assets) {
 // A stand-in for Turnstile's api.js: render() and reset() each issue the next
 // numbered token through the widget's callback, as the real one does.
 const FAKE_TURNSTILE = `(function () {
-  var issued = 0, widgets = {};
+  var issued = 0, widgets = {}, pending = {};
   var state = window.__fakeTurnstile = { renders: 0, resets: 0, sitekeys: [] };
   function issue(id) {
     var token = 'lane-token-' + (++issued);
-    setTimeout(function () { widgets[id].callback(token); }, 30);
+    pending[id] = setTimeout(function () { widgets[id].callback(token); }, 30);
   }
   window.turnstile = {
     render: function (el, opts) {
@@ -198,6 +198,7 @@ const FAKE_TURNSTILE = `(function () {
     expireThenAsk: function (delayMs) {
       Object.keys(widgets).forEach(function (id) {
         var w = widgets[id];
+        clearTimeout(pending[id]); // on a busy machine the last token may still be on its way
         w['expired-callback']();
         w['before-interactive-callback']();
         setTimeout(function () {
