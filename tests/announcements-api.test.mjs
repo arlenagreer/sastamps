@@ -265,6 +265,74 @@ test('handleAdmin without a user is 403', async () => {
   assert.equal(env.DB.rows('announcements').length, 0);
 });
 
+// ── notices to the owner ────────────────────────────────────────────────────
+
+class FakeEmailMessage {
+  constructor(from, to, raw) {
+    Object.assign(this, { from, to, raw });
+  }
+}
+
+function notifying({ fail = () => false, ...over } = {}) {
+  const sent = [];
+  const env = setup({
+    NOTIFY_TO: 'owner@example.com',
+    NOTIFY: { async send(message) { if (fail()) {throw new Error('destination not verified');} sent.push(message); } },
+    ...over
+  });
+  return { env, sent, opts: { deps: { EmailMessage: FakeEmailMessage } } };
+}
+const subjects = (sent) => sent.map((m) => m.raw.match(/^Subject: (.*)$/m)[1].trim());
+
+test('the owner is told of a publish, an edit and a take-down, by whom, but not of drafts', async () => {
+  const { env, sent, opts } = notifying();
+  const { id } = await created(env, { status: 'draft' }, opts);
+  await call(env, 'PUT', `/${id}`, input({ status: 'draft', body: 'Still writing' }), opts);
+  assert.equal(sent.length, 0);
+  await call(env, 'PUT', `/${id}`, input({ details: 'Long text' }), opts);
+  await call(env, 'PUT', `/${id}`, input({ body: 'Better' }), { ...opts, user: OWNER });
+  await call(env, 'POST', `/${id}/takedown`, {}, opts);
+  await call(env, 'POST', `/${id}/takedown`, {}, opts); // changes nothing, says nothing
+  assert.deepEqual(subjects(sent), [
+    'SAPA site: editor@example.com published "Spring bourse"',
+    'SAPA site: owner@example.com edited "Spring bourse"',
+    'SAPA site: editor@example.com took down "Spring bourse"'
+  ]);
+  assert.match(sent[0].raw, /Details: https:\/\/www\.sastamps\.org\/announcements\/spring-bourse/);
+  assert.doesNotMatch(sent[1].raw, /Details:/);
+  assert.equal(sent[0].to, 'owner@example.com');
+
+  // Throwing away a draft is not news either.
+  const draft = await created(env, { status: 'draft' }, opts);
+  await call(env, 'POST', `/${draft.id}/takedown`, {}, opts);
+  assert.equal(sent.length, 3);
+});
+
+test('a notice that fails does not stop the publish; the row says so until one succeeds', async () => {
+  let down = true;
+  const { env, opts } = notifying({ fail: () => down });
+  const item = await created(env, {}, opts);
+  assert.equal(item.last_notice_error, 'destination not verified');
+  assert.equal(env.DB.rows('announcements')[0].last_notice_error, 'destination not verified');
+  down = false;
+  const res = await call(env, 'PUT', `/${item.id}`, input(), opts);
+  assert.equal((await res.json()).item.last_notice_error, null);
+  assert.equal(env.DB.rows('announcements')[0].last_notice_error, null);
+});
+
+test('a line break in the headline cannot add a mail header', async () => {
+  const { env, sent, opts } = notifying();
+  await created(env, { headline: 'Hi\r\nBcc: x@example.net' }, opts);
+  assert.deepEqual(subjects(sent), ['SAPA site: editor@example.com published "Hi Bcc: x@example.net"']);
+  assert.doesNotMatch(sent[0].raw, /^Bcc:/m);
+});
+
+test('a notice from staging is marked as a test', async () => {
+  const { env, sent, opts } = notifying({ ENVIRONMENT: 'staging' });
+  await created(env, {}, opts);
+  assert.match(subjects(sent)[0], /^\[SAPA UAT test\] SAPA site: /);
+});
+
 // ── through index.js: switch, CSRF, sign-in ─────────────────────────────────
 
 const key = await makeKey('k1');

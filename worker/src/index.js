@@ -28,7 +28,10 @@ function isOwnJsonWrite(request, env) {
 async function adminApi(request, env) {
   if (request.method !== 'GET' && !isOwnJsonWrite(request, env)) {return json(403, { error: 'forbidden' });}
   const user = await verifyAccess(request, env);
-  return user ? handleAdmin(request, env, user) : json(403, { error: 'forbidden' });
+  if (!user) {return json(403, { error: 'forbidden' });}
+  // Without the email module a change is still saved; its notice is recorded as failed.
+  const deps = request.method === 'GET' ? {} : await emailDeps().catch(() => ({}));
+  return handleAdmin(request, env, user, deps);
 }
 
 // Release 2. Returns null for a path it does not own. Called only while

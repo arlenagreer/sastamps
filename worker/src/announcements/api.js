@@ -11,6 +11,7 @@
  * Errors are {error}, plus {errors: {field: message}} for a 400 'invalid'.
  */
 import { readBodyBounded } from '../forms/handler.js';
+import { buildNotice, notifyOwner } from '../notify.js';
 import { clearCurrentCache } from './current.js';
 import { validate, makeSlug } from './validate.js';
 import * as store from './store.js';
@@ -42,10 +43,30 @@ async function readFields(request, now) {
 }
 
 /**
+ * Email the owner about a change that is already saved. A failure is kept on
+ * the row, for the admin page to show, and cleared by the next notice that goes.
+ * @returns {Promise<Object>} the item, with last_notice_error up to date
+ */
+async function tellOwner(env, action, item, actor, deps) {
+  const notice = buildNotice({
+    action,
+    actor,
+    item: { ...item, details_url: item.details ? `/announcements/${item.slug}` : undefined },
+    siteUrl: env.SITE_ORIGIN
+  });
+  if (env.ENVIRONMENT === 'staging') {notice.subject = `[SAPA UAT test] ${notice.subject}`;}
+  const sent = await notifyOwner(env, notice, (message) => store.setNoticeError(env.DB, item.id, message), deps);
+  if (sent.ok && item.last_notice_error) {
+    await store.setNoticeError(env.DB, item.id, null).catch((error) => console.error('announcements: notice error not cleared', error));
+  }
+  return { ...item, last_notice_error: sent.ok ? null : sent.error };
+}
+
+/**
  * @param {Request} request
  * @param {Object} env
  * @param {{email: string}|null} user - from verifyAccess
- * @param {{now?: () => number}} [deps]
+ * @param {{EmailMessage?: Function, now?: () => number}} [deps]
  * @returns {Promise<Response>}
  */
 export async function handleAdmin(request, env, user, deps = {}) {
@@ -64,7 +85,7 @@ export async function handleAdmin(request, env, user, deps = {}) {
       if (refusal) {return refusal;}
       const item = await store.insert(env.DB, { ...fields, status: fields.status ?? 'draft' }, user.email, now);
       clearCurrentCache();
-      return json(201, { item });
+      return json(201, { item: item.status === 'draft' ? item : await tellOwner(env, 'publish', item, user.email, deps) });
     }
 
     if (action !== 'PUT item' && action !== 'POST takedown') {return json(405, { error: 'method_not_allowed' });}
@@ -75,7 +96,7 @@ export async function handleAdmin(request, env, user, deps = {}) {
       if (existing.status === 'taken_down') {return json(200, { item: existing });}
       const item = await store.setStatus(env.DB, existing.id, 'taken_down', user.email, now);
       clearCurrentCache();
-      return json(200, { item });
+      return json(200, { item: existing.status === 'draft' ? item : await tellOwner(env, 'takedown', item, user.email, deps) });
     }
 
     const { fields, refusal } = await readFields(request, now);
@@ -86,7 +107,9 @@ export async function handleAdmin(request, env, user, deps = {}) {
     }
     const item = await store.update(env.DB, existing.id, { ...fields, status }, user.email, now);
     clearCurrentCache();
-    return json(200, { item });
+    if (status === 'draft') {return json(200, { item });}
+    const change = status === 'published' && existing.status !== 'published' ? 'publish' : 'edit';
+    return json(200, { item: await tellOwner(env, change, item, user.email, deps) });
   } catch (error) {
     console.error('announcements: admin request failed', error);
     return json(500, { error: 'server_error' });
