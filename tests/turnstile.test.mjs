@@ -246,3 +246,17 @@ test('after a send that went through, a new check shows no hint until the next s
     assert.equal(hint.hidden, true);
   }
 });
+
+test('a check that began while the send was in flight is hidden once the send has gone through', async () => {
+  const ts = fakeTurnstile();
+  ts.reset = () => {};
+  let hint = null;
+  globalThis.window = { location: { hostname: 'www.sastamps.org' }, turnstile: ts };
+  globalThis.document = { ...fakeDocument(), createElement: () => ({ setAttribute() {} }) };
+  const widget = mountTurnstile({ isConnected: true, insertAdjacentElement: (_where, el) => { hint = el; } }, { action: 'rsvp' });
+  await widget.getToken(1000);
+  ts.opts['before-interactive-callback']();
+  assert.equal(hint.hidden, false);
+  widget.reset({ quiet: true });
+  assert.equal(hint.hidden, true);
+});

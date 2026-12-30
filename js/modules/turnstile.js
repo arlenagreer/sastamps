@@ -229,6 +229,7 @@ export function mountTurnstile(container, { action, onInteractive } = {}) {
     reset({ quiet: sent = false } = {}) {
       if (!handedOut) {return;}
       quiet = sent;
+      showHint();
       handedOut = false;
       token = '';
       if (!api || widgetId === null || widgetId === undefined) {return;}
