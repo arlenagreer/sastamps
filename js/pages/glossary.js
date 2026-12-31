@@ -802,8 +802,16 @@ async function loadGlossaryStats() {
 /**
  * Utility functions
  */
+// Category ids that join two subjects; the rest read well word by word.
+const CATEGORY_NAMES = {
+  'condition-grading': 'Condition & Grading',
+  'equipment-tools': 'Equipment & Tools',
+  'paper-printing': 'Paper & Printing',
+  'varieties-errors': 'Varieties & Errors'
+};
+
 function formatCategory(category) {
-  return category.split('-').map(word =>
+  return CATEGORY_NAMES[category] || category.split('-').map(word =>
     word.charAt(0).toUpperCase() + word.slice(1)
   ).join(' ');
 }
@@ -813,7 +821,8 @@ function formatDifficulty(difficulty) {
 }
 
 function formatTermId(termId) {
-  return termId.split('-').map(word =>
+  const known = (window.glossaryTerms || []).find(term => term.id === termId);
+  return known ? known.term : termId.split('-').map(word =>
     word.charAt(0).toUpperCase() + word.slice(1)
   ).join(' ');
 }
