@@ -2,18 +2,18 @@
   "resources": [
     {
       "id": "beginners-guide",
-      "title": "Complete Beginner's Guide to Stamp Collecting", 
+      "title": "Complete Beginner's Guide to Stamp Collecting",
       "slug": "beginners-guide",
       "type": "guide",
       "category": "getting-started",
       "difficulty": "beginner",
       "summary": "Everything you need to know to start your stamp collecting journey, from basic terminology to building your first collection.",
-      "content": "# Complete Beginner's Guide to Stamp Collecting\n\nWelcome to the fascinating world of philately! Whether you've inherited a collection or are starting fresh, this guide will help you begin your stamp collecting journey.\n\n## What is Stamp Collecting?\n\nStamp collecting, also known as philately, is the study and collection of postage stamps and related postal items. It's one of the world's most popular hobbies, enjoyed by millions of people worldwide.\n\n## Getting Started\n\n### Basic Supplies You'll Need\n\n1. **Album or Stock Book** - A place to organize and store your stamps\n2. **Stamp Hinges or Mounts** - To attach stamps to album pages safely\n3. **Magnifying Glass** - To examine stamps closely\n4. **Stamp Tongs** - Special tweezers for handling stamps\n5. **Watermark Detector** - To identify watermarks on stamps\n\n### Where to Find Stamps\n\n- Local post offices (new issues)\n- Stamp dealers and shops\n- Stamp shows and exhibitions\n- Online marketplaces\n- Estate sales and auctions\n- Trading with other collectors\n\n## Basic Terminology\n\n**Mint** - An unused stamp in original condition\n**Used** - A stamp that has been cancelled and used for postage\n**Perforations** - The small holes around stamp edges\n**Watermark** - A design pressed into paper during manufacture\n**Overprint** - Text or design printed on top of existing stamp\n\n## Condition and Grading\n\nStamp condition significantly affects value:\n\n- **Superb** - Perfect centering and condition\n- **Very Fine** - Well-centered with minor imperfections\n- **Fine** - Acceptable condition with noticeable flaws\n- **Poor** - Major damage or defects\n\n## Building Your Collection\n\n### Choose a Focus\n\n1. **Country Collections** - Focus on stamps from specific countries\n2. **Topical Collections** - Collect by subject (animals, space, sports)\n3. **Postal History** - Focus on covers and postal markings\n4. **Specialized Collections** - Deep study of specific issues\n\n### Organization Tips\n\n- Use a systematic approach (chronological, alphabetical)\n- Keep detailed records\n- Store stamps in acid-free materials\n- Handle stamps carefully with tongs\n\n## Joining the Community\n\nConsider joining:\n- Local stamp clubs (like SAPA!)\n- National philatelic societies\n- Online forums and communities\n- Attend stamp shows and exhibitions\n\n## Resources for Learning\n\n- Stamp catalogs (Scott, Michel, etc.)\n- Philatelic literature and magazines\n- Online databases and websites\n- Experienced collectors and mentors\n\nRemember, stamp collecting should be enjoyable! Start small, learn as you go, and don't be afraid to ask questions.",
+      "content": "# Complete Beginner's Guide to Stamp Collecting\n\nWhether you've inherited a collection or are starting fresh, this guide will help you begin. You don't need much money or special skill, and there is no wrong way to collect.\n\n## What is Stamp Collecting?\n\nPeople collect postage stamps, envelopes that went through the mail, and other postal items. Philately (say \"fi-LAT-uh-lee\") is the wider study of stamps, postage and postal history.\n\n## Getting Started\n\n### Basic Supplies\n\nYou need only the first two to begin:\n\n1. **Stamp tongs** - Flat-tipped tweezers made for stamps. They keep oil and dirt from your fingers off the paper.\n2. **Stock book or album** - A stock book holds stamps in pockets, so it's easy to rearrange. An album has a set place for each stamp.\n3. **Magnifying glass** - For small details, damage and dates in postmarks.\n4. **Hinges or mounts** - To attach stamps to album pages. Hinges leave a mark on gum, so use mounts for unused stamps.\n5. **Perforation gauge** - Measures the holes along a stamp's edges, which can tell apart stamps that look the same.\n\nA watermark detector can wait until you collect older stamps.\n\n### Where to Find Stamps\n\n- Your own mail, and envelopes saved by friends and family\n- The post office, for new issues\n- Stamp clubs and stamp shows\n- Stamp dealers, in person or online\n- Auctions and estate sales\n\n## Basic Terminology\n\n- **Mint** - An unused stamp with its original gum. Many collectors also expect that it has never been hinged.\n- **Used** - A stamp that has been through the mail or has been canceled\n- **Perforations** - The rows of small holes that let stamps be torn apart\n- **Watermark** - A faint design made in the paper during manufacture\n- **Cover** - An envelope or other mailed item with its stamps and markings\n\nOur [stamp glossary](glossary.html) explains many more.\n\n## Condition\n\nCondition makes a big difference to what a stamp is worth. Look for good color, a design that sits evenly between the edges, complete perforations, and no tears, creases or thin spots. Our guide to stamp grading explains more.\n\nMost older stamps are common, and many are worth very little. Collect what you enjoy, not what you hope will rise in price.\n\n## Building Your Collection\n\n### Choose a Focus\n\n- **By country** - One country, or one period of its history\n- **By topic** - Animals, space, sports, trains or anything else you like\n- **Postal history** - Covers, postmarks, and how the mail traveled\n- **One issue in depth** - Every variety of a single stamp or series\n\nYou can change your mind at any time.\n\n### Good Habits\n\n- Handle stamps with tongs\n- Don't use tape or glue on stamps\n- Keep stamps on their envelopes until you know whether the envelope is worth keeping whole\n- Write down what you have, so that you don't buy it twice\n\n## Joining the Community\n\nThe quickest way to learn is from other collectors. SAPA welcomes visitors: see our [meeting schedule](meetings.html). The American Philatelic Society offers help for beginners across the country.\n\n## Learning More\n\n- Stamp catalogs, such as Scott, list and picture stamps by country. Many public libraries have them.\n- Catalog values are a guide. The price you pay or receive is often lower, especially for common stamps.\n- Bring your questions to a meeting. Every collector started with the same ones.",
       "sections": [
         {
           "id": "what-is-collecting",
           "title": "What is Stamp Collecting?",
-          "content": "Stamp collecting, also known as philately, is the study and collection of postage stamps and related postal items. It's one of the world's most popular hobbies, enjoyed by millions of people worldwide.",
+          "content": "What people collect, and what philately means.",
           "order": 1
         },
         {
@@ -24,19 +24,40 @@
         },
         {
           "id": "terminology",
-          "title": "Basic Terminology", 
+          "title": "Basic Terminology",
           "content": "Essential terms every stamp collector should know.",
           "order": 3
+        },
+        {
+          "id": "condition",
+          "title": "Condition",
+          "content": "What to look for in a stamp.",
+          "order": 4
+        },
+        {
+          "id": "building",
+          "title": "Building Your Collection",
+          "content": "Choosing a focus, and good habits from the start.",
+          "order": 5
         }
       ],
-      "tags": ["beginner", "basics", "getting-started", "supplies", "terminology"],
+      "tags": [
+        "beginner",
+        "basics",
+        "getting-started",
+        "supplies",
+        "terminology"
+      ],
       "prerequisites": [],
-      "relatedResources": ["stamp-grading-guide", "storage-tips"],
+      "relatedResources": [
+        "stamp-grading-guide",
+        "storage-preservation-guide"
+      ],
       "externalLinks": [
         {
-          "title": "American Philatelic Society",
-          "url": "https://stamps.org",
-          "description": "National organization for stamp collectors"
+          "title": "American Philatelic Society: Getting Started",
+          "url": "https://stamps.org/learn/getting-started",
+          "description": "Help for new collectors from the national society"
         },
         {
           "title": "Scott Catalogue (Scott Stamp LLC)",
@@ -45,14 +66,13 @@
         }
       ],
       "author": {
-        "name": "SAPA Education Committee",
-        "title": "San Antonio Philatelic Association"
+        "name": "San Antonio Philatelic Association"
       },
-      "estimatedReadTime": 15,
+      "estimatedReadTime": 4,
       "featured": true,
       "dateCreated": "2025-06-28",
-      "dateUpdated": "2025-06-28",
-      "version": "1.0",
+      "dateUpdated": "2026-12-31",
+      "version": "2.0",
       "status": "published"
     },
     {
@@ -62,21 +82,45 @@
       "type": "guide",
       "category": "grading-condition",
       "difficulty": "intermediate",
-      "summary": "Learn how to properly assess stamp condition and understand grading standards used by collectors and dealers.",
-      "content": "# Understanding Stamp Grading and Condition\n\nStamp condition is crucial for determining value and collectibility. This guide explains the standard grading system used by collectors worldwide.\n\n## Grading Scale\n\n### Mint Stamps\n- **Superb (98-100)** - Perfect centering, full original gum, no defects\n- **Extremely Fine (90-95)** - Excellent centering, minor gum disturbance allowed\n- **Very Fine (80-89)** - Good centering, light gum disturbance\n- **Fine (70-79)** - Average centering, gum problems acceptable\n- **Very Good (60-69)** - Poor centering, significant gum issues\n\n### Used Stamps\n- **Superb** - Light, unobtrusive cancellation, perfect centering\n- **Extremely Fine** - Clean cancellation, excellent centering\n- **Very Fine** - Readable cancellation, good centering\n- **Fine** - Heavy cancellation acceptable, average centering\n- **Poor** - Damaged or heavily cancelled\n\n## Factors Affecting Grade\n\n### Centering\nHow well the stamp design is positioned within the perforations.\n\n### Perforations\n- Should be intact and evenly spaced\n- Missing or damaged perfs lower grade significantly\n\n### Gum Condition (Mint stamps)\n- **Never Hinged (NH)** - Original gum, never mounted\n- **Lightly Hinged (LH)** - Minimal hinge remnant\n- **Heavily Hinged (HH)** - Significant hinge damage\n- **No Gum** - Gum removed or never present\n\n### Cancellations (Used stamps)\n- Light, readable cancellations preferred\n- Avoid pen cancellations when possible\n- \"Socked-on-the-nose\" (SON) cancels can be desirable\n\n## Common Defects to Avoid\n\n- **Creases** - Folds in the stamp paper\n- **Tears** - Rips or cuts in the stamp\n- **Thin spots** - Areas where paper has been damaged\n- **Stains** - Discoloration from various sources\n- **Pin holes** - Small holes from mounting\n- **Short perfs** - Damaged or missing perforations\n\n## Grading Tools\n\n- **Perforation gauge** - Measures perf size\n- **Watermark detector** - Reveals watermarks\n- **UV light** - Detects repairs and paper types\n- **Color guide** - Identifies color varieties\n- **Magnifying glass** - Essential for close examination\n\n## Professional Grading Services\n\nFor valuable stamps, consider professional grading:\n- PSE (Philatelic Foundation)\n- PSA/DNA\n- Independent third-party authentication\n\nRemember: Condition is everything in philately. A common stamp in superb condition can be worth more than a rare stamp in poor condition.",
-      "tags": ["grading", "condition", "mint", "used", "centering", "gum", "perforations"],
-      "prerequisites": ["Basic stamp terminology"],
-      "relatedResources": ["beginners-guide", "valuation-basics"],
+      "summary": "Learn how collectors judge a stamp's condition, what the common grades mean, and when to ask an expert.",
+      "content": "# Understanding Stamp Grading and Condition\n\nCondition can change a stamp's value a great deal. This guide explains the grades you'll see in catalogs, auctions and dealers' listings, and what to check for yourself.\n\n## What a Grade Means\n\nA grade mostly describes **centering**: how evenly the design sits between the edges of the stamp. Faults such as tears, and the state of the gum, are described as well.\n\n### The Grading Scale\n\nThese are the names and point scores used by the Philatelic Foundation, an expert body in New York. The names are common throughout the hobby. The numbers are used mainly on certificates.\n\n- **Superb (98)**, or **Superb Gem (100)** - The best centering\n- **Extremely Fine, or XF (90)**\n- **Very Fine, or VF (80)**\n- **Fine (70)**\n- **Very Good, or VG (50)**\n- **Good (30)**, **Fair (20)** and **Poor (10)**\n\nScores in between have names such as VF-XF (85). Small faults, such as a short perforation or a natural gum bend, take points off. The Foundation doesn't grade stamps with serious faults or repairs.\n\nGrading takes judgment. Two people may give the same stamp different grades, and older stamps were often poorly centered when new.\n\n## What to Check\n\n### Centering\n\nCompare the margins on opposite sides. On a perforated stamp, check whether the perforations cut into the design.\n\n### Perforations\n\nLook for short, missing or creased perforations along every edge.\n\n### Gum, on Unused Stamps\n\n- **Never hinged (NH)** - The original gum has never been touched by a hinge\n- **Lightly hinged (LH)** - Only a faint hinge mark\n- **Heavily hinged (HH)** - Clear hinge marks, or pieces of hinge still attached\n- **No gum (NG)** - The gum is gone. Some stamps were issued without any.\n\nNew gum is sometimes added to make a stamp look better than it is. This is called regumming, and it can be hard to spot.\n\n### Cancellation, on Used Stamps\n\n- A light, clear cancel that leaves the design easy to see is usually preferred\n- A heavy, smudged cancel usually lowers the grade\n- Some collectors look for \"socked on the nose\" cancels, with the place and date centered on the stamp\n- A rare or unusual cancel can make a stamp more desirable\n\n### Common Faults\n\n- **Tears and creases**\n- **Thin spots** - Places on the back where some paper has been lost, often from removing a hinge\n- **Stains and toning** - Brown spots or yellowed paper\n- **Pinholes**\n- **Fading** - Often from light\n\n## Useful Tools\n\n- **Magnifying glass** - For small faults\n- **Perforation gauge** - Measures the number of holes in 2 centimeters\n- **Watermark detector** - Shows watermarks, and can also reveal thin spots and creases\n- **Ultraviolet lamp** - Shows tagging, and can reveal some repairs. Never look into the lamp.\n\n## When to Ask an Expert\n\nBefore you buy or sell a valuable stamp, consider a certificate from an expertizing service. The service gives an opinion on whether the stamp is genuine and describes any faults. Some also give a grade. Well-known services in the United States are:\n\n- American Philatelic Expertizing Service (APEX), run by the American Philatelic Society\n- The Philatelic Foundation\n- Professional Stamp Experts (PSE)\n\nFees vary, so check that the stamp is worth the cost first. SAPA members can often help you decide.\n\n## Keep It in Proportion\n\nA top grade matters most for valuable stamps. For common ones, choose a clean, attractive example that you'll enjoy looking at.",
+      "tags": [
+        "grading",
+        "condition",
+        "mint",
+        "used",
+        "centering",
+        "gum",
+        "perforations"
+      ],
+      "prerequisites": [
+        "Basic stamp terminology"
+      ],
+      "relatedResources": [
+        "beginners-guide",
+        "storage-preservation-guide"
+      ],
       "author": {
-        "name": "Expert Grading Committee",
-        "title": "SAPA"
+        "name": "San Antonio Philatelic Association"
       },
-      "estimatedReadTime": 20,
+      "estimatedReadTime": 4,
       "featured": false,
       "dateCreated": "2025-06-28",
-      "dateUpdated": "2025-06-28", 
-      "version": "1.0",
-      "status": "published"
+      "dateUpdated": "2026-12-31",
+      "version": "2.0",
+      "status": "published",
+      "externalLinks": [
+        {
+          "title": "Philatelic Foundation: Manual of Grading",
+          "url": "https://www.philatelicfoundation.org/expertizing-process/grading/",
+          "description": "The scale used in the grading guide, with pictures of each grade"
+        },
+        {
+          "title": "American Philatelic Society: Stamp Authentication",
+          "url": "https://stamps.org/services/stamp-authentication",
+          "description": "About APEX certificates"
+        }
+      ]
     },
     {
       "id": "storage-preservation-guide",
@@ -85,13 +129,13 @@
       "type": "guide",
       "category": "storage-preservation",
       "difficulty": "beginner",
-      "summary": "Learn proper techniques for storing and preserving your stamp collection to maintain its condition and value over time.",
-      "content": "# Stamp Storage and Preservation Guide\n\nProper storage is essential for maintaining the condition and value of your stamp collection. This guide covers the best practices for preserving your stamps for generations.\n\n## Environment Control\n\n### Temperature and Humidity\n- **Ideal temperature**: 65-70°F (18-21°C)\n- **Relative humidity**: 45-55%\n- Avoid extreme fluctuations\n- Use dehumidifiers in humid climates\n- Consider climate-controlled storage for valuable collections\n\n### Light Protection\n- Store stamps away from direct sunlight\n- Use UV-filtering materials when possible\n- Avoid fluorescent lighting for extended periods\n- Display copies rather than originals when possible\n\n## Storage Materials\n\n### Albums and Stock Books\n- **Acid-free materials only** - Prevents chemical damage\n- **PVC-free plastics** - Avoid vinyl that can off-gas\n- **Archival quality** - Museum-grade materials preferred\n- **Proper ventilation** - Allow air circulation\n\n### Mounting Options\n\n#### Stamp Hinges\n- Use peelable, acid-free hinges\n- Apply to top back edge only\n- Avoid permanent adhesive hinges\n- Best for less valuable stamps\n\n#### Stamp Mounts\n- Clear, acid-free plastic pockets\n- No adhesive touches the stamp\n- Preferred for valuable stamps\n- Available in various sizes\n\n#### Glassine Envelopes\n- Temporary storage solution\n- Acid-free, transparent paper\n- Good for sorting and organization\n- Not suitable for long-term storage\n\n## Handling Best Practices\n\n### Using Stamp Tongs\n- **Always use tongs** - Never touch stamps with fingers\n- **Smooth-tipped tongs** - Avoid serrated edges\n- **Gentle pressure** - Don't squeeze too hard\n- **Support the stamp** - Hold edges, not the center\n\n### What to Avoid\n- Rubber cement or tape\n- Paper clips or staples\n- Exposure to food or drinks\n- Smoking near stamps\n- Storing in basements or attics\n\n## Organization Systems\n\n### Catalog Numbering\n- Use standard catalog numbers (Scott, Michel)\n- Maintain consistent numbering system\n- Create detailed inventory lists\n- Include condition notes\n\n### Digital Documentation\n- Photograph valuable stamps\n- Create digital inventory\n- Backup files regularly\n- Include purchase information\n\n## Storage Solutions by Collection Size\n\n### Small Collections (under 1,000 stamps)\n- Stock books or small albums\n- Desktop storage boxes\n- Simple organization by country\n\n### Medium Collections (1,000-10,000 stamps)\n- Multiple specialized albums\n- File cabinet storage\n- Detailed catalog system\n\n### Large Collections (10,000+ stamps)\n- Professional storage systems\n- Climate-controlled rooms\n- Insurance documentation\n- Professional appraisals\n\n## Pest Prevention\n\n### Common Threats\n- **Silverfish** - Eat paper and gum\n- **Cockroaches** - Damage stamps and albums\n- **Mice** - Nest in storage materials\n- **Mold/Mildew** - Thrives in humid conditions\n\n### Prevention Strategies\n- Regular inspection\n- Clean storage areas\n- Proper ventilation\n- Pest control measures\n- Quick response to problems\n\n## Disaster Preparedness\n\n### Protection from:\n- **Fire** - Fireproof safes for most valuable items\n- **Water** - Elevated storage, waterproof containers\n- **Theft** - Security systems, insurance\n- **Natural disasters** - Emergency evacuation plans\n\n### Insurance Considerations\n- Document collection value\n- Professional appraisals\n- Specialized philatelic insurance\n- Regular updates to coverage\n\n## Maintenance Schedule\n\n### Monthly\n- Check storage environment\n- Inspect for pest activity\n- Verify security measures\n\n### Quarterly\n- Review and update inventory\n- Check condition of storage materials\n- Rotate displayed items\n\n### Annually\n- Professional assessment of valuable items\n- Update insurance coverage\n- Review and improve storage systems\n\n## When to Seek Professional Help\n\n- Valuable collections (over $10,000)\n- Inherited collections of unknown value\n- Damage assessment and restoration\n- Insurance appraisals\n- Estate planning\n\nRemember: Prevention is always better and cheaper than restoration. Invest in proper storage from the beginning to protect your investment and preserve philatelic history for future generations.",
+      "summary": "How to store and handle stamps so that they last: the right place, safe materials and a few good habits.",
+      "content": "# Stamp Storage and Preservation Guide\n\nMost damage to stamps comes from damp, light, poor materials and careless handling. All four are easy to avoid at home.\n\n## Environment Control\n\n### Temperature and Humidity\n\n- Choose a room that is comfortable for you all year. In San Antonio, that means one with air conditioning.\n- **Steady is best.** Large or frequent changes make paper and gum expand and shrink.\n- **Damp is the biggest danger.** It leads to mold, curling and stamps stuck together by their own gum.\n- Very dry air is harmful too. It can make paper brittle and crack gum.\n- Experts give different figures for the ideal humidity. Around 50 percent is a sensible aim, and an inexpensive humidity gauge will show you how close you are.\n- Keep stamps out of attics, basements, garages and sheds, and away from vents, heaters and pipes.\n\n### Light\n\n- Light fades stamps, and the damage is permanent\n- Keep albums closed and out of the sun\n- If you frame something, hang it away from sunlight, change it from time to time, or display a copy instead\n\n## Storage Materials\n\n### Albums and Stock Books\n\n- Look for paper described as acid-free and lignin-free\n- **Avoid PVC and vinyl.** They can stick to stamps and lift the printing.\n- For clear plastic, polyester (sold as Mylar or Melinex) is the safest choice\n- Store albums upright and not packed tightly, so that pages aren't pressed together\n- If pages turn yellow, or plastic becomes sticky or brittle, move the stamps to something new\n\n### Mounting Options\n\n#### Stamp Hinges\n\n- Choose peelable hinges\n- Moisten only lightly, and attach the hinge at the very top of the stamp\n- Let a hinge dry completely before you peel it off\n- Hinges leave a mark on gum, which lowers the value of a never-hinged stamp. Use them for used stamps.\n\n#### Stamp Mounts\n\n- Clear holders that keep adhesive away from the stamp\n- The better choice for unused or valuable stamps\n- Moisten only the back of the mount, and let it dry before you put the stamp in\n\n#### Glassine Envelopes\n\n- Good for sorting, and for short-term storage\n- Not for long-term storage, because glassine becomes acidic with age\n\n## Handling Best Practices\n\n- Use tongs with smooth tips, and hold the stamp gently\n- When you handle covers, use clean, dry hands\n- Keep food, drinks and smoke away from your stamps\n- **Never use tape, glue, paper clips or staples.** Tape stains paper, and the stain is almost impossible to remove.\n- Don't try to clean, bleach or repair a stamp. It often does harm, and an undisclosed repair can mislead a buyer.\n\n## Organization Systems\n\n- Arrange your stamps in a way that makes sense to you: by country, by date or by topic\n- Catalog numbers, such as Scott numbers, make it easy to list what you have\n- Keep a list with a note of condition and what you paid\n- Photograph your better items, and keep a copy of the list and photos somewhere else\n\n## Pests and Mold\n\n- Silverfish and cockroaches eat paper and gum\n- Keep the area clean, and look through your albums a few times a year\n- If you find mold, move the affected items away from the rest and ask a paper conservator what to do\n\n## Fire, Water and Theft\n\n- Keep albums off the floor and away from plumbing\n- A fire-resistant safe can hold moisture, so check the humidity inside it regularly\n- Homeowner's insurance often limits what it pays for collections. Ask your insurer what is covered. Separate stamp insurance is also available.\n\n## When to Seek Help\n\n- **Damaged or moldy items** - Ask a professional paper conservator before you do anything\n- **An inherited collection** - Leave it as it is, and get advice before you sort, clean or sell it\n- **A valuable collection** - Ask about an appraisal for insurance, and tell your family where your list is\n\nYou're welcome to bring questions to a [SAPA meeting](meetings.html).",
       "sections": [
         {
           "id": "environment-control",
           "title": "Environment Control",
-          "content": "Temperature, humidity, and light control for optimal storage conditions.",
+          "content": "Temperature, humidity and light.",
           "order": 1
         },
         {
@@ -113,30 +157,40 @@
           "order": 4
         }
       ],
-      "tags": ["storage", "preservation", "albums", "mounts", "environment", "handling", "organization"],
-      "prerequisites": ["Basic stamp handling knowledge"],
-      "relatedResources": ["beginners-guide", "stamp-grading-guide"],
+      "tags": [
+        "storage",
+        "preservation",
+        "albums",
+        "mounts",
+        "environment",
+        "handling",
+        "organization"
+      ],
+      "prerequisites": [],
+      "relatedResources": [
+        "beginners-guide",
+        "stamp-grading-guide"
+      ],
       "externalLinks": [
         {
-          "title": "Library of Congress Preservation",
-          "url": "https://www.loc.gov/preservation/",
-          "description": "Professional preservation guidelines"
+          "title": "American Philatelic Society: A Librarian's Guide to Basic Preservation",
+          "url": "https://stamps.org/News/News-Archives/c/news/cat/library-resources/post/a-librarian-s-guide-to-basic-preservation",
+          "description": "How to protect stamps, covers and documents at home"
         },
         {
-          "title": "American Philatelic Society Storage Tips",
-          "url": "https://stamps.org/learn/stamp-collecting-basics",
-          "description": "Expert advice on stamp storage"
+          "title": "How to Look After Your Collection, by David R. Beech (PDF)",
+          "url": "https://www.rpsl.org.uk/Portals/0/RPSL/BeechDavid_HowToLookAfterACollection.pdf",
+          "description": "Advice from a former head of the British Library's philatelic collections"
         }
       ],
       "author": {
-        "name": "SAPA Preservation Committee",
-        "title": "San Antonio Philatelic Association"
+        "name": "San Antonio Philatelic Association"
       },
-      "estimatedReadTime": 25,
+      "estimatedReadTime": 4,
       "featured": false,
       "dateCreated": "2025-06-29",
-      "dateUpdated": "2025-06-29",
-      "version": "1.0",
+      "dateUpdated": "2026-12-31",
+      "version": "2.0",
       "status": "published"
     }
   ],
@@ -148,21 +202,21 @@
       "order": 1
     },
     {
-      "id": "grading-condition", 
+      "id": "grading-condition",
       "name": "Grading & Condition",
       "description": "Understanding stamp quality and valuation",
       "order": 2
     },
     {
       "id": "storage-preservation",
-      "name": "Storage & Preservation", 
+      "name": "Storage & Preservation",
       "description": "Protecting your collection",
       "order": 3
     }
   ],
   "metadata": {
-    "lastUpdated": "2025-06-29T18:30:00.000Z",
+    "lastUpdated": "2026-12-31T00:00:00.000Z",
     "totalResources": 3,
-    "version": "1.1"
+    "version": "2.0"
   }
 }
