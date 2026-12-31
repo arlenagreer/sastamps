@@ -336,7 +336,7 @@ The two ICS formats anchor on DIFFERENT times. Getting this wrong was a real bug
 
 Read each HTML page, identify the relevant section by looking at adjacent existing entries, and write targeted updates following the same markup pattern. Do NOT rewrite entire HTML files -- use the Edit tool for surgical changes.
 
-**A page may have MULTIPLE dated sections -- update ALL of them, not just the meeting schedule.** A section left on the prior quarter's content is a defect. (The 2026-Q3 run shipped a stale home-page "Club News & Announcements" + "Upcoming TSDA Stamp Shows" section because this step only updated the meeting table.) After editing each page, grep it for the prior quarter's markers (old months, last quarter's caption like "for Q2 2026", removed events) and confirm none remain.
+**A page may have MULTIPLE dated sections -- update ALL of them, not just the meeting schedule.** A section left on the prior quarter's content is a defect. (The 2026-Q3 run shipped a stale home-page "Club News & Announcements" + "Upcoming TSDA Stamp Shows" section because this step only updated the meeting table.) After editing each page, grep it for the prior quarter's markers (old months, last quarter's caption like "for Q2 2026", removed events) and confirm none remain. The stamp show lists are the exception: they cover the whole year, so keep their rows.
 
 ### newsletter.html
 - Update the "Current Issue" section to feature the new edition (title, description, PDF link, cover details)

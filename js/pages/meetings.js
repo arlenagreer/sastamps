@@ -18,7 +18,7 @@ import {
 } from '../constants/index.js';
 import MeetingLoader, { meetingsInQuarter, selectScheduleQuarter } from '../modules/meeting-loader.js';
 import { meetingCalendarUrl, hasTime, formatLongDate, isClubUpcoming } from '../utils/meeting-calendar.js';
-import { hidePastShows } from '../modules/stamp-shows.js';
+import { showUpcomingShows } from '../modules/stamp-shows.js';
 import { openRsvpDialog, renderRsvpButton, rsvpButtonHTML } from '../modules/rsvp-dialog.js';
 
 const logger = createLogger('MeetingsPage');
@@ -645,11 +645,16 @@ function bindMeetingActions(container) {
 }
 
 async function start() {
-  hidePastShows();
+  showUpcomingShows();
+  let visitorMoved = false;
+  for (const type of ['wheel', 'touchstart', 'keydown']) {
+    window.addEventListener(type, () => { visitorMoved = true; }, { once: true, passive: true });
+  }
   await initializeMeetingsPage();
   // The home page links to #stamp-shows, below the meeting list. The list has
-  // just grown and pushed that section down, so go to it again.
-  if (window.location.hash === '#stamp-shows') {
+  // just grown and pushed that section down, so go to it again, unless the
+  // visitor has already moved on.
+  if (window.location.hash === '#stamp-shows' && !visitorMoved) {
     scrollBelowHeaderOnLoad(document.getElementById('stamp-shows'));
   }
 }

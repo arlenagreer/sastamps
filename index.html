@@ -352,11 +352,11 @@
 
                 <!-- TSDA Stamp Shows -->
                 <h3 class="text-center" style="color: var(--primary); margin-top: 2.5rem; margin-bottom: 1.5rem; font-size: 1.4rem;"><i class="fas fa-store" style="margin-right: 0.5rem;"></i>Upcoming Stamp Shows</h3>
-                <p class="text-center mb-3">Hours: Friday 10 AM – 5 PM, Saturday 9 AM – 4 PM</p>
+                <p class="text-center mb-3">Hours: Friday 10 AM – 5 PM, Saturday 9 AM – 4 PM, unless listed otherwise</p>
                 <div class="card">
                     <div class="card-content" style="padding: 0;">
-                        <table data-stamp-shows style="width: 100%; border-collapse: collapse;">
-                            <caption class="sr-only">Upcoming Texas Stamp Shows in 2027</caption>
+                        <table data-stamp-shows data-limit="5" style="width: 100%; border-collapse: collapse;">
+                            <caption class="sr-only">Upcoming Stamp Shows in 2027</caption>
                             <thead>
                                 <tr class="table-header-primary">
                                     <th scope="col" style="padding: 0.75rem; text-align: left;">Dates</th>
@@ -380,13 +380,53 @@
                                     <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Houston TSDA</td>
                                     <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Hilton Garden Inn &ndash; Energy Corridor, 12245 Katy Freeway (I-10 and Dairy Ashford Exit), Houston, TX 77079</td>
                                 </tr>
-                                <tr data-ends="2027-05-01" style="background-color: rgba(255, 255, 255, 0.6);">
+                                <tr data-local data-ends="2027-05-01" style="background-color: rgba(255, 255, 255, 0.6);">
                                     <td style="padding: 0.75rem; border-bottom: 1px solid #ddd; font-weight: bold; color: var(--primary);">April 30&ndash;May 1</td>
                                     <td style="padding: 0.75rem; border-bottom: 1px solid #ddd; font-weight: bold; color: var(--primary);">San Antonio TSDA</td>
                                     <td style="padding: 0.75rem; border-bottom: 1px solid #ddd; font-weight: bold; color: var(--primary);">Norris Conference Center, 618 Northwest Freeway Loop 410 (across San Pedro from North Star Mall), San Antonio, TX 78216</td>
                                 </tr>
                                 <tr data-ends="2027-06-19" style="background-color: rgba(255, 255, 255, 0.8);">
-                                    <td style="padding: 0.75rem;">June 18&ndash;19</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">June 18&ndash;19</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Dallas TSDA</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Holiday Inn &amp; Suites, 3220 Craig Drive, McKinney, TX 75070</td>
+                                </tr>
+                                <tr hidden data-ends="2027-06-26" style="background-color: rgba(255, 255, 255, 0.6);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">June 25&ndash;26</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Oklahoma City Stamp Expo</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Rose State College Student Union, 1910 Hudiburg Drive, Midwest City, OK 73110. Hours: Friday 10 AM &ndash; 6 PM, Saturday 10 AM &ndash; 4 PM</td>
+                                </tr>
+                                <tr hidden data-ends="2027-07-10" style="background-color: rgba(255, 255, 255, 0.8);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">July 9&ndash;10</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Houston TSDA</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Hilton Garden Inn &ndash; Energy Corridor, 12245 Katy Freeway (I-10 and Dairy Ashford Exit), Houston, TX 77079</td>
+                                </tr>
+                                <tr hidden data-ends="2027-08-07" style="background-color: rgba(255, 255, 255, 0.6);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">August 6&ndash;7</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Dallas TSDA</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Holiday Inn &amp; Suites, 3220 Craig Drive, McKinney, TX 75070</td>
+                                </tr>
+                                <tr hidden data-ends="2027-09-19" style="background-color: rgba(255, 255, 255, 0.8);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">September 17&ndash;19</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Greater Houston Stamp Show</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Humble Civic Center, 8233 Will Clayton Parkway, Humble, TX 77338. Hours: Friday 10 AM &ndash; 6 PM, Saturday 10 AM &ndash; 5 PM, Sunday 10 AM &ndash; 4 PM</td>
+                                </tr>
+                                <tr hidden data-local data-ends="2027-10-09" style="background-color: rgba(255, 255, 255, 0.6);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd; font-weight: bold; color: var(--primary);">October 8&ndash;9</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd; font-weight: bold; color: var(--primary);">San Antonio TSDA</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd; font-weight: bold; color: var(--primary);">Norris Conference Center, 618 Northwest Freeway Loop 410 (across San Pedro from North Star Mall), San Antonio, TX 78216</td>
+                                </tr>
+                                <tr hidden data-ends="2027-10-30" style="background-color: rgba(255, 255, 255, 0.8);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">October 29&ndash;30</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Houston TSDA</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Hilton Garden Inn &ndash; Energy Corridor, 12245 Katy Freeway (I-10 and Dairy Ashford Exit), Houston, TX 77079</td>
+                                </tr>
+                                <tr hidden data-ends="2027-11-13" style="background-color: rgba(255, 255, 255, 0.6);">
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">November 12&ndash;13</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Mid-Cities Stamp Club Expo</td>
+                                    <td style="padding: 0.75rem; border-bottom: 1px solid #ddd;">Grapevine Convention Center, 1209 Main St., Grapevine, TX 76051 (Highway 114 at Main Street exit, just north of DFW Airport)</td>
+                                </tr>
+                                <tr hidden data-ends="2027-12-11" style="background-color: rgba(255, 255, 255, 0.8);">
+                                    <td style="padding: 0.75rem;">December 10&ndash;11</td>
                                     <td style="padding: 0.75rem;">Dallas TSDA</td>
                                     <td style="padding: 0.75rem;">Holiday Inn &amp; Suites, 3220 Craig Drive, McKinney, TX 75070</td>
                                 </tr>

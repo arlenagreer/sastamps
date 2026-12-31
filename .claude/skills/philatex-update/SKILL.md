@@ -267,7 +267,7 @@ Run this after the operator has pushed, merged and deployed. It verifies the rea
    - the PDF URL returns 200, and its size equals `public/SAPA-PHILATEX-…pdf` on `origin/main`;
    - the meeting calendar shows the new edition's dates;
    - each aggregate and individual `.ics` link returns 200;
-   - the homepage's dated sections (announcements, TSDA shows) show this edition;
+   - the homepage's announcements show this edition, and the stamp show list still covers the whole year and includes this edition's shows;
    - there are no **new** console errors (compare against the previous edition's pages; errors that predate this edition are reported but don't block).
 
    Report each check with its evidence. A 404 or stale page is **not** a pass.

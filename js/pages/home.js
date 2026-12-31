@@ -10,7 +10,7 @@ import { normaliseNewsletter } from '../modules/newsletter-normalise.js';
 import { fetchJSON } from '../utils/fetch-json.js';
 import { createLogger } from '../utils/logger.js';
 import { showAnnouncements } from '../modules/announcements.js';
-import { hidePastShows } from '../modules/stamp-shows.js';
+import { showUpcomingShows } from '../modules/stamp-shows.js';
 
 const logger = createLogger('HomePage');
 
@@ -210,11 +210,11 @@ if (document.readyState === 'loading') {
     initializeHomeFunctionality();
     initializeHomeCalendar();
     showAnnouncements();
-    hidePastShows();
+    showUpcomingShows();
   });
 } else {
   initializeHomeFunctionality();
   initializeHomeCalendar();
   showAnnouncements();
-  hidePastShows();
+  showUpcomingShows();
 }

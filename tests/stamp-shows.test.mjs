@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hidePastShows } from '../js/modules/stamp-shows.js';
+import { showUpcomingShows } from '../js/modules/stamp-shows.js';
 
 const read = (page) => readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
 
@@ -30,21 +30,39 @@ for (const page of ['index.html', 'meetings.html']) {
             assert.equal(ends, day, name);
         }
         assert.deepEqual(list.map((s) => s.ends), list.map((s) => s.ends).sort());
+        for (const { year, dates, name } of list) {
+            const first = new Date(`${dates.split('&ndash;')[0]}, ${year} 12:00 UTC`);
+            assert.equal(first.getUTCDay(), 5, `${name} should start on a Friday`);
+        }
     });
 }
 
-test('the home page repeats shows from the meetings page exactly', () => {
-    const all = shows('meetings.html').map((s) => JSON.stringify(s));
-    for (const show of shows('index.html')) {
-        assert.ok(all.includes(JSON.stringify(show)), show.name);
-    }
+test('both pages list the same shows', () => {
+    assert.deepEqual(shows('index.html'), shows('meetings.html'));
 });
 
-test('a show stays through its last day in San Antonio, then is hidden', () => {
-    const row = { dataset: { ends: '2027-01-09' }, hidden: false };
-    const root = { querySelectorAll: () => [row] };
-    hidePastShows(root, new Date('2027-01-10T05:30:00Z')); // 11:30 PM on the 9th
-    assert.equal(row.hidden, false);
-    hidePastShows(root, new Date('2027-01-10T06:30:00Z')); // 12:30 AM on the 10th
-    assert.equal(row.hidden, true);
+for (const script of ['home', 'meetings']) {
+    test(`js/pages/${script}.js puts the lists in order when the page starts`, () => {
+        assert.match(read(`js/pages/${script}.js`), /^\s+showUpcomingShows\(\);$/m);
+    });
+}
+
+function upcoming(rows, limit, now) {
+    const list = rows.map(([ends, local]) => ({ dataset: local ? { ends, local: '' } : { ends }, hidden: false }));
+    const table = { dataset: limit ? { limit } : {}, hidden: false, querySelectorAll: () => list };
+    showUpcomingShows({ querySelectorAll: () => [table] }, new Date(now));
+    return { table, shown: list.filter((r) => !r.hidden).map((r) => r.dataset.ends) };
+}
+
+test('a show stays through its last day in San Antonio, then goes', () => {
+    const rows = [['2027-01-09'], ['2027-04-10']];
+    assert.deepEqual(upcoming(rows, null, '2027-01-10T05:30:00Z').shown, ['2027-01-09', '2027-04-10']); // 11:30 PM on the 9th
+    assert.deepEqual(upcoming(rows, null, '2027-01-10T06:30:00Z').shown, ['2027-04-10']); // 12:30 AM on the 10th
+    assert.equal(upcoming(rows, null, '2027-04-12T12:00:00Z').table.hidden, true);
+});
+
+test('a short list shows the next few, and always the next San Antonio show', () => {
+    const rows = [['2027-01-09'], ['2027-04-10'], ['2027-06-19'], ['2027-10-09', true], ['2027-10-30'], ['2027-12-01', true]];
+    assert.deepEqual(upcoming(rows, '2', '2027-02-01T12:00:00Z').shown, ['2027-04-10', '2027-06-19', '2027-10-09']);
+    assert.deepEqual(upcoming(rows, '2', '2027-10-01T12:00:00Z').shown, ['2027-10-09', '2027-10-30']);
 });
