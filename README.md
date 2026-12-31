@@ -51,7 +51,6 @@ Visit `http://localhost:3000` to view the site.
 - [CI/CD Pipeline](CI-CD.md) - Automated testing and deployment
 - [Local Development](LOCAL_DEVELOPMENT.md) - Local server setup options
 - [Tree-Shaking Guide](TREE_SHAKING_GUIDE.md) - Bundle optimization details
-- [Server Validation](SERVER_VALIDATION_SETUP.md) - Form validation options
 
 ### User Documentation
 - [User Guide](docs/USER-GUIDE.md) - How to use the website features
@@ -121,10 +120,9 @@ sastamps/
 - **Service Worker**: Intelligent caching strategy
 
 ### Security Features
-- **Content Security Policy**: Comprehensive CSP headers
-- **Input sanitization**: XSS prevention
-- **Rate limiting**: 3 submissions per hour
-- **CSRF protection**: Token-based validation
+- **Content Security Policy**: A `<meta>` tag on every page
+- **Input checks**: Every form field is validated in the Worker
+- **Form abuse protection**: Same-site posts only, 5 per 10 minutes, and Cloudflare Turnstile
 
 ### Bundle Analysis
 Total optimized size: ~191KB across 7 bundles
