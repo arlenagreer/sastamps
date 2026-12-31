@@ -102,9 +102,11 @@ export class Modal {
       }
     });
 
-    // Tab key (focus trap)
-    this.modal.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab' && this.isOpen) {
+    // Tab key (focus trap). On the document, not the dialog: clicking plain
+    // text moves focus to the page, and the next Tab must come back here.
+    document.addEventListener('keydown', (e) => {
+      // The RSVP form, opened over this one, keeps focus to itself.
+      if (e.key === 'Tab' && this.isOpen && !document.querySelector('dialog[open]')) {
         this.trapFocus(e);
       }
     });
@@ -449,10 +451,17 @@ export class Modal {
      * @param {Event} e - Keyboard event
      */
   trapFocus(e) {
+    this.setFocusableElements();
     if (this.focusableElements.length === 0) { return; }
 
     const firstElement = this.focusableElements[0];
     const lastElement = this.focusableElements[this.focusableElements.length - 1];
+
+    if (!this.modal.contains(document.activeElement)) {
+      (e.shiftKey ? lastElement : firstElement).focus();
+      e.preventDefault();
+      return;
+    }
 
     if (e.shiftKey) {
       if (document.activeElement === firstElement) {

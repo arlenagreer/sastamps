@@ -5492,3 +5492,68 @@ body.resource-dialog-open {
         width: 100%;
     }
 }
+
+
+/* ===== TAP TARGETS =====
+   Controls that stand on their own are at least 44px tall on phones and other
+   touch screens. Links inside a sentence keep the text's own height. */
+@media (width <= 768px), (pointer: coarse) {
+    .menu-toggle {
+        min-width: 44px;
+        text-align: center;
+    }
+
+    .footer-section li {
+        margin-bottom: 0;
+    }
+
+    .footer-section li > a:only-child,
+    .external-links li > a,
+    .result-title a,
+    .card-content .contact-link,
+    .text-center.mt-3 > a:only-child:not(.btn) {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .modal-close {
+        width: 44px;
+        height: 44px;
+    }
+
+    .alphabet-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .form-control,
+    .filter-group :is(input, select),
+    .page-resources :is(.btn-primary, .btn-secondary, .btn-outline) {
+        min-height: 44px;
+    }
+
+    .page-resources a:is(.btn-primary, .btn-secondary, .btn-outline) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Seven days share the width of a phone, so a day can be under 44px wide
+       there. Trim the gap, not the column: a wider day would push the dates
+       out of line with the weekday names. */
+    .vc .vc-date {
+        padding: 0.25rem 1px;
+    }
+
+    .vc .vc-date__btn {
+        min-width: 36px;
+        min-height: 44px;
+    }
+
+    .vc :is(.vc-arrow, .vc-month, .vc-year) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
