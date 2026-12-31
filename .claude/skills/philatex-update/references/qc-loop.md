@@ -26,7 +26,7 @@ Every verified finding and every RED contract assertion gets exactly one class.
   - **browser-uat.** Uses the `browse` skill. Serve the worktree's built site: `cd "$WORKTREE" && npm start`, which runs `npm run build` and serves `_site/` on port 3000. `_site/` is a copy, so re-run `npm run build` after every fix round before reviewing again. If that port is taken, don't stop whatever holds it (it is a shared resource). Run `npm run build`, then `npx http-server "$WORKTREE/_site" -p <free port>`. Load `index.html`, `meetings.html` and `newsletter.html`. Verify the thing this edition changed, not just that pages return 200:
     - the new newsletter banner and its PDF link open;
     - the calendar shows the new quarter;
-    - the homepage's dated sections (announcements, TSDA) are this quarter's;
+    - the homepage's announcements are this edition's, and the stamp show list still covers the whole year and includes this edition's shows;
     - the `.ics` links resolve;
     - site search finds the new newsletter;
     - there are no console errors.
