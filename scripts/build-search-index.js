@@ -30,7 +30,7 @@ const ROOT = path.resolve(__dirname, '..');
  */
 const SITE_PAGES = [
     { file: 'index.html', title: 'Home', keywords: ['home', 'welcome'] },
-    { file: 'about.html', keywords: ['history', 'officers', 'club'] },
+    { file: 'about.html', title: 'About Us', keywords: ['history', 'officers', 'club'] },
     { file: 'membership.html', keywords: ['join', 'joining', 'dues', 'application', 'member', 'members', 'renew', 'renewal'] },
     { file: 'meetings.html', keywords: ['schedule', 'calendar', 'location', 'directions', 'when', 'where'] },
     { file: 'newsletter.html', keywords: ['philatex', 'subscribe', 'subscription', 'editor', 'current issue'] },
