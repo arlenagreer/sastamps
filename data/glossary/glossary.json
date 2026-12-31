@@ -23,10 +23,6 @@
         {
           "termId": "philatelist",
           "relationship": "related"
-        },
-        {
-          "termId": "deltiology",
-          "relationship": "broader"
         }
       ],
       "etymology": {
@@ -44,19 +40,15 @@
       "importance": "essential",
       "dateAdded": "2025-06-28",
       "dateUpdated": "2025-06-28",
-      "contributor": {
-        "name": "SAPA Education Committee",
-        "credentials": "San Antonio Philatelic Association"
-      },
       "status": "published"
     },
     {
       "id": "mint",
       "term": "Mint",
       "slug": "mint",
-      "alternateNames": ["Mint Condition", "Unused"],
+      "alternateNames": ["Mint Condition"],
       "definition": "A stamp that has never been used for postage and retains its original gum.",
-      "detailedDescription": "A mint stamp is in the same condition as when it left the post office, with original gum intact on the back. The quality of mint stamps can vary - some may be 'never hinged' (NH) meaning they've never been mounted in an album, while others may show evidence of having been hinged. Mint stamps are generally more valuable than used stamps, especially in superior condition.",
+      "detailedDescription": "A mint stamp is in the same condition as when it left the post office, with original gum intact on the back. The quality of mint stamps can vary - some may be 'never hinged' (NH) meaning no hinge has ever been stuck to them, while others may show evidence of having been hinged. The American Philatelic Society uses \"mint\" only for stamps with full gum that have never been hinged. Others include hinged stamps, so ask what a seller means by it.",
       "category": "condition-grading",
       "subcategory": "stamp-condition",
       "examples": [
@@ -68,7 +60,7 @@
           "description": "Modern commemorative stamps purchased from the post office"
         }
       ],
-      "relatedTerms": ["never-hinged", "original-gum", "used", "hinged"],
+      "relatedTerms": ["never-hinged", "original-gum", "unused", "used", "hinged"],
       "seeAlso": [
         {
           "termId": "never-hinged",
@@ -93,10 +85,6 @@
       "importance": "essential",
       "dateAdded": "2025-06-28", 
       "dateUpdated": "2025-06-28",
-      "contributor": {
-        "name": "SAPA Grading Committee",
-        "credentials": "Certified philatelic experts"
-      },
       "status": "published"
     },
     {
@@ -110,7 +98,7 @@
       "subcategory": "production-methods",
       "examples": [
         {
-          "description": "Standard line perforations on most modern stamps"
+          "description": "Line perforations on many older stamps"
         },
         {
           "description": "Compound perforations where different sides have different gauges"
@@ -144,10 +132,6 @@
       "importance": "essential",
       "dateAdded": "2025-06-28",
       "dateUpdated": "2025-06-28",
-      "contributor": {
-        "name": "Technical Committee",
-        "credentials": "SAPA"
-      },
       "status": "published"
     },
     {
@@ -169,12 +153,8 @@
           "description": "Multiple watermarks showing different crown designs over time"
         }
       ],
-      "relatedTerms": ["watermark-detector", "paper", "security-features"],
+      "relatedTerms": ["watermark-detector"],
       "seeAlso": [
-        {
-          "termId": "paper",
-          "relationship": "broader"
-        },
         {
           "termId": "watermark-detector",
           "relationship": "related"
@@ -190,10 +170,6 @@
       "importance": "important",
       "dateAdded": "2025-06-28",
       "dateUpdated": "2025-06-28",
-      "contributor": {
-        "name": "Paper Studies Group",
-        "credentials": "SAPA Research Committee"
-      },
       "status": "published"
     },
     {
@@ -202,7 +178,7 @@
       "slug": "first-day-cover",
       "alternateNames": ["FDC"],
       "definition": "An envelope bearing a stamp cancelled on its first day of issue.",
-      "detailedDescription": "First Day Covers are envelopes with stamps that have been cancelled with postmarks dated the first day the stamps were officially released. They're popular collectibles that commemorate new stamp issues. Many FDCs feature special cachets (decorative designs) that relate to the stamp's subject. Official FDCs are typically cancelled at the designated first day city, often where the stamp dedication ceremony takes place.",
+      "detailedDescription": "First Day Covers are envelopes with stamps that have been cancelled with postmarks dated the first day the stamps were officially released. They're popular collectibles that commemorate new stamp issues. Many FDCs feature special cachets (decorative designs) that relate to the stamp's subject. Many are cancelled in the designated first day city, often where the stamp dedication ceremony takes place.",
       "category": "postal-history",
       "subcategory": "covers-envelopes",
       "examples": [
@@ -213,7 +189,7 @@
           "description": "Presidential commemorative with cachet showing the president's portrait"
         }
       ],
-      "relatedTerms": ["cachet", "postmark", "cover", "first-day-ceremony"],
+      "relatedTerms": ["cachet", "postmark", "cover"],
       "seeAlso": [
         {
           "termId": "cover",
@@ -238,10 +214,1651 @@
       "importance": "important",
       "dateAdded": "2025-06-28",
       "dateUpdated": "2025-06-28",
-      "contributor": {
-        "name": "Cover Collectors Society",
-        "credentials": "SAPA Affiliate"
-      },
+      "status": "published"
+    },
+    {
+      "id": "album",
+      "term": "Album",
+      "slug": "album",
+      "alternateNames": [
+        "Stamp Album"
+      ],
+      "definition": "A book for keeping and displaying stamps.",
+      "detailedDescription": "Many albums have printed pictures showing where each stamp goes. Stamps are held in place with hinges or mounts.",
+      "category": "equipment-tools",
+      "relatedTerms": [
+        "hinge",
+        "mount",
+        "stock-book"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "approvals",
+      "term": "Approvals",
+      "slug": "approvals",
+      "definition": "Stamps that a dealer sends to a collector to look over before deciding whether to buy.",
+      "detailedDescription": "The collector pays for the stamps they keep and returns the rest within the time the dealer sets.",
+      "category": "collecting-terms",
+      "relatedTerms": [
+        "bourse"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "block",
+      "term": "Block",
+      "slug": "block",
+      "alternateNames": [
+        "Block of Four"
+      ],
+      "definition": "Four or more stamps still joined together, in at least two rows and two columns.",
+      "detailedDescription": "A block of four is the most familiar size.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "plate-block",
+        "pane",
+        "se-tenant"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "booklet-pane",
+      "term": "Booklet Pane",
+      "slug": "booklet-pane",
+      "definition": "One page of stamps from a stamp booklet.",
+      "detailedDescription": "Stamps from a booklet often have one or more straight edges. Many collectors keep a whole pane together.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "pane",
+        "coil"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "bourse",
+      "term": "Bourse",
+      "slug": "bourse",
+      "definition": "A gathering where dealers and collectors buy, sell and trade stamps.",
+      "detailedDescription": "Stamp shows usually include a bourse. SAPA also holds a bourse at some of its Friday meetings: see the Meetings page for dates.",
+      "category": "collecting-terms",
+      "relatedTerms": [
+        "approvals",
+        "topical-collecting"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "cachet",
+      "term": "Cachet",
+      "slug": "cachet",
+      "definition": "A printed, stamped or hand-drawn design on an envelope, often on a first day cover.",
+      "detailedDescription": "The design usually relates to the stamp or to the event being marked. The word is pronounced \"ka-SHAY\".",
+      "category": "postal-history",
+      "relatedTerms": [
+        "first-day-cover",
+        "cover"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "cancellation",
+      "term": "Cancellation",
+      "slug": "cancellation",
+      "alternateNames": [
+        "Cancel"
+      ],
+      "definition": "A mark applied in the mail so that a stamp cannot be used again.",
+      "detailedDescription": "Cancellations may be applied by hand or by machine. A cancellation can add interest to a stamp when it shows an unusual place, date or design.",
+      "category": "cancellations",
+      "relatedTerms": [
+        "postmark",
+        "used",
+        "precancel",
+        "tied"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "centering",
+      "term": "Centering",
+      "slug": "centering",
+      "definition": "How evenly a stamp's design sits between its edges.",
+      "detailedDescription": "On a perfectly centered stamp the margins opposite each other are equal. Centering is one of the main things collectors look at when judging condition.",
+      "category": "condition-grading",
+      "relatedTerms": [
+        "perforation",
+        "mint"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "cinderella",
+      "term": "Cinderella",
+      "slug": "cinderella",
+      "definition": "A label that looks like a stamp but has no official postal value.",
+      "detailedDescription": "Cinderellas are not issued as postage, though some people collect them for their designs and history.",
+      "category": "general",
+      "relatedTerms": [
+        "revenue-stamp",
+        "postage-stamp"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "coil",
+      "term": "Coil",
+      "slug": "coil",
+      "alternateNames": [
+        "Coil Stamp"
+      ],
+      "definition": "A stamp issued in a roll.",
+      "detailedDescription": "Coils were made for dispensers and vending machines. They usually have two straight edges opposite each other.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "definitive",
+        "booklet-pane",
+        "perforation"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "commemorative",
+      "term": "Commemorative",
+      "slug": "commemorative",
+      "definition": "A stamp that honors a person, event, anniversary or subject, sold for a limited time.",
+      "detailedDescription": "Commemoratives are often larger than definitives. They usually mark a significant anniversary or an aspect of national culture.",
+      "category": "general",
+      "relatedTerms": [
+        "definitive",
+        "souvenir-sheet",
+        "first-day-cover",
+        "topical-collecting"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "cover",
+      "term": "Cover",
+      "slug": "cover",
+      "definition": "An envelope or other mailed item with its stamps and postal markings.",
+      "detailedDescription": "Collectors keep covers whole because the address, markings and stamps together tell how the item traveled.",
+      "category": "postal-history",
+      "relatedTerms": [
+        "first-day-cover",
+        "postmark",
+        "postal-history",
+        "tied"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "definitive",
+      "term": "Definitive",
+      "slug": "definitive",
+      "alternateNames": [
+        "Regular Issue"
+      ],
+      "definition": "An everyday stamp, sold over a long period and printed in large quantities.",
+      "detailedDescription": "Definitives are often smaller and simpler than commemoratives, and may be reprinted many times. Those reprintings can differ slightly, which gives specialists something to study.",
+      "category": "general",
+      "relatedTerms": [
+        "commemorative",
+        "postage-stamp",
+        "coil"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "die-cutting",
+      "term": "Die Cutting",
+      "slug": "die-cutting",
+      "alternateNames": [
+        "Die Cut"
+      ],
+      "definition": "Cutting around self-adhesive stamps so that each can be peeled from its backing paper.",
+      "detailedDescription": "Many die-cut stamps have wavy edges that look like perforations, but no holes are punched.",
+      "category": "perforations",
+      "relatedTerms": [
+        "perforation",
+        "rouletting"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "error",
+      "term": "Error",
+      "slug": "error",
+      "definition": "A major mistake in a stamp's production, such as a missing color or an upside-down design.",
+      "detailedDescription": "The best-known United States example is the 24-cent Inverted Jenny of 1918, on which the airplane is printed upside down.",
+      "category": "varieties-errors",
+      "relatedTerms": [
+        "freak",
+        "imperforate",
+        "overprint"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        },
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "expertizing",
+      "term": "Expertizing",
+      "slug": "expertizing",
+      "alternateNames": [
+        "Expertization"
+      ],
+      "definition": "Having a specialist or committee examine a stamp or cover and give an opinion on whether it is genuine.",
+      "detailedDescription": "The result is usually a signed certificate, often with a photograph of the item. Collectors may ask for one before buying or selling a valuable stamp.",
+      "category": "collecting-terms",
+      "relatedTerms": [
+        "fake",
+        "forgery"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        },
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "face-value",
+      "term": "Face Value",
+      "slug": "face-value",
+      "alternateNames": [
+        "Denomination"
+      ],
+      "definition": "The postage value of a stamp, usually printed on it.",
+      "detailedDescription": "Face value is what the stamp pays, not what a collector would pay for it. Some stamps, such as U.S. Forever stamps, show no amount.",
+      "category": "general",
+      "relatedTerms": [
+        "surcharge",
+        "semipostal",
+        "postage-stamp"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "fake",
+      "term": "Fake",
+      "slug": "fake",
+      "definition": "A genuine stamp or cover that has been altered to seem more valuable.",
+      "detailedDescription": "Examples include adding new gum, or changing the perforations to imitate a scarcer stamp.",
+      "category": "varieties-errors",
+      "relatedTerms": [
+        "forgery",
+        "expertizing",
+        "original-gum"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "forgery",
+      "term": "Forgery",
+      "slug": "forgery",
+      "alternateNames": [
+        "Counterfeit"
+      ],
+      "definition": "An imitation of a stamp, overprint or cancellation, made to deceive.",
+      "detailedDescription": "Some forgeries were made to cheat the post office, and others to cheat collectors.",
+      "category": "varieties-errors",
+      "relatedTerms": [
+        "fake",
+        "expertizing"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "freak",
+      "term": "Freak",
+      "slug": "freak",
+      "definition": "A stamp with a one-off production fault, such as a paper fold, too much ink or shifted perforations.",
+      "detailedDescription": "A freak is a smaller mishap than an error and is usually worth less. Collectors often group errors, freaks and oddities together as \"EFOs\".",
+      "category": "varieties-errors",
+      "relatedTerms": [
+        "error",
+        "perforation"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        },
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "hinge",
+      "term": "Hinge",
+      "slug": "hinge",
+      "alternateNames": [
+        "Stamp Hinge"
+      ],
+      "definition": "A small piece of thin gummed paper used to attach a stamp to an album page.",
+      "detailedDescription": "A hinge is folded so that one part sticks to the stamp and the other to the page. Hinges leave a mark on the gum, so many collectors use mounts for unused stamps.",
+      "category": "equipment-tools",
+      "relatedTerms": [
+        "mount",
+        "hinged",
+        "never-hinged",
+        "album"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "hinged",
+      "term": "Hinged",
+      "slug": "hinged",
+      "alternateNames": [
+        "Mint Hinged",
+        "Mounted Mint"
+      ],
+      "definition": "An unused stamp that shows traces of a stamp hinge on its gum.",
+      "detailedDescription": "For many years hinges were the usual way to put stamps in an album, so many older stamps are found hinged.",
+      "category": "condition-grading",
+      "relatedTerms": [
+        "hinge",
+        "never-hinged",
+        "original-gum"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "imperforate",
+      "term": "Imperforate",
+      "slug": "imperforate",
+      "alternateNames": [
+        "Imperf"
+      ],
+      "definition": "A stamp with no perforations or other cuts for separating it.",
+      "detailedDescription": "Some stamps were issued this way and had to be cut apart with scissors. Others are errors, where the perforations were left out by mistake.",
+      "category": "perforations",
+      "relatedTerms": [
+        "perforation",
+        "error",
+        "rouletting"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "mount",
+      "term": "Mount",
+      "slug": "mount",
+      "alternateNames": [
+        "Stamp Mount"
+      ],
+      "definition": "A clear plastic holder used to attach a stamp to an album page.",
+      "detailedDescription": "The stamp sits inside the mount and only the mount is stuck to the page, so no adhesive touches the stamp.",
+      "category": "equipment-tools",
+      "relatedTerms": [
+        "hinge",
+        "album",
+        "never-hinged"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "never-hinged",
+      "term": "Never Hinged",
+      "slug": "never-hinged",
+      "alternateNames": [
+        "NH",
+        "Mint Never Hinged",
+        "MNH"
+      ],
+      "definition": "A stamp whose original gum has never been disturbed by a hinge.",
+      "detailedDescription": "Collectors often pay more for a never-hinged stamp than for the same stamp with hinge marks, especially among older issues.",
+      "category": "condition-grading",
+      "relatedTerms": [
+        "hinged",
+        "hinge",
+        "original-gum",
+        "mint"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        },
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "original-gum",
+      "term": "Original Gum",
+      "slug": "original-gum",
+      "alternateNames": [
+        "OG"
+      ],
+      "definition": "The gum that was on the back of a stamp when the post office issued it.",
+      "detailedDescription": "Gum can be lost through soaking or damp. New gum is sometimes added to make a stamp look better than it is, which is called regumming.",
+      "category": "condition-grading",
+      "relatedTerms": [
+        "mint",
+        "never-hinged",
+        "fake"
+      ],
+      "sources": [
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "overprint",
+      "term": "Overprint",
+      "slug": "overprint",
+      "definition": "Extra printing added to a stamp after the original design was printed.",
+      "detailedDescription": "Overprints have been used to change a stamp's purpose, its value or the place where it was valid. They are often used when there is no time to produce a new stamp.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "surcharge",
+        "precancel",
+        "error"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "pane",
+      "term": "Pane",
+      "slug": "pane",
+      "alternateNames": [
+        "Sheet"
+      ],
+      "definition": "The full sheet of stamps as sold at a post office.",
+      "detailedDescription": "Printers often produce larger press sheets and cut them into panes. Most people simply call a pane a sheet.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "selvage",
+        "block",
+        "plate-block",
+        "booklet-pane"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "perforation-gauge",
+      "term": "Perforation Gauge",
+      "slug": "perforation-gauge",
+      "alternateNames": [
+        "Perf Gauge"
+      ],
+      "definition": "A tool for measuring a stamp's perforations.",
+      "detailedDescription": "The gauge gives the number of holes in 2 centimeters. A stamp described as \"perf 11\" has 11 holes in that distance. Two stamps that look the same may be different issues with different perforations.",
+      "category": "perforations",
+      "relatedTerms": [
+        "perforation",
+        "imperforate"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "philatelist",
+      "term": "Philatelist",
+      "slug": "philatelist",
+      "alternateNames": [
+        "Stamp Collector"
+      ],
+      "definition": "A person who collects or studies stamps, postal stationery or postal history.",
+      "detailedDescription": "Some philatelists build a collection for the pleasure of it. Others research how stamps were made and how the mail was carried. Many do both.",
+      "category": "general",
+      "relatedTerms": [
+        "philately",
+        "postal-history",
+        "topical-collecting"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        },
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        },
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "plate-block",
+      "term": "Plate Block",
+      "slug": "plate-block",
+      "alternateNames": [
+        "Plate Number Block"
+      ],
+      "definition": "A block of stamps with the printing plate number in the attached margin.",
+      "detailedDescription": "A plate block usually has four or more stamps. The number identifies the plate or plates used for printing.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "block",
+        "selvage",
+        "pane"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "postage-stamp",
+      "term": "Postage Stamp",
+      "slug": "postage-stamp",
+      "definition": "A label that shows postage has been paid.",
+      "detailedDescription": "Most stamps have gum or a self-adhesive backing. Many show the amount of postage they pay. Others, such as U.S. Forever stamps, do not.",
+      "category": "general",
+      "relatedTerms": [
+        "face-value",
+        "definitive",
+        "commemorative",
+        "philately"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "postal-history",
+      "term": "Postal History",
+      "slug": "postal-history",
+      "definition": "The study of how mail was carried, including its rates, routes and postal markings.",
+      "detailedDescription": "Postal historians study covers as evidence. One envelope can show what a letter cost to send, which way it went and how long it took.",
+      "category": "postal-history",
+      "relatedTerms": [
+        "cover",
+        "postmark",
+        "philately"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "postal-stationery",
+      "term": "Postal Stationery",
+      "slug": "postal-stationery",
+      "definition": "Envelopes, postal cards and letter sheets sold with the postage already printed on them.",
+      "detailedDescription": "Many collectors prefer whole pieces, called entires, to stamps cut from them.",
+      "category": "postal-history",
+      "relatedTerms": [
+        "cover",
+        "postage-stamp"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "postmark",
+      "term": "Postmark",
+      "slug": "postmark",
+      "definition": "A mark on a piece of mail showing where and when it was mailed.",
+      "detailedDescription": "A postmark may also cancel the stamp, but it does not have to. The date and place make postmarks valuable to postal historians.",
+      "category": "cancellations",
+      "relatedTerms": [
+        "cancellation",
+        "cover",
+        "postal-history"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "precancel",
+      "term": "Precancel",
+      "slug": "precancel",
+      "alternateNames": [
+        "Precanceled Stamp"
+      ],
+      "definition": "A stamp canceled before it was put on mail.",
+      "detailedDescription": "Precancels save time for large mailers. Many U.S. precancels show a city and state name between two lines.",
+      "category": "cancellations",
+      "relatedTerms": [
+        "cancellation",
+        "overprint"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        },
+        {
+          "title": "Glossary of Terms",
+          "author": "United States Stamp Society",
+          "url": "https://usstamps.org/resources/glossary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "revenue-stamp",
+      "term": "Revenue Stamp",
+      "slug": "revenue-stamp",
+      "definition": "A stamp that shows a tax or fee has been paid. It is not valid for postage.",
+      "detailedDescription": "Governments have used revenue stamps on documents and on taxed goods. Many collectors include them alongside postage stamps.",
+      "category": "general",
+      "relatedTerms": [
+        "cinderella",
+        "postage-stamp"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "rouletting",
+      "term": "Rouletting",
+      "slug": "rouletting",
+      "alternateNames": [
+        "Roulette"
+      ],
+      "definition": "Small cuts made in the paper between stamps so that they can be torn apart.",
+      "detailedDescription": "Unlike perforating, rouletting does not remove any paper. The cuts often look like a row of dashes.",
+      "category": "perforations",
+      "relatedTerms": [
+        "perforation",
+        "die-cutting"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "se-tenant",
+      "term": "Se-tenant",
+      "slug": "se-tenant",
+      "definition": "Two or more different stamps that are still joined together.",
+      "detailedDescription": "The stamps may differ in design or in value. The words are French for \"holding together\".",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "block",
+        "pane"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "selvage",
+      "term": "Selvage",
+      "slug": "selvage",
+      "alternateNames": [
+        "Selvedge",
+        "Margin"
+      ],
+      "definition": "The paper border around a pane of stamps.",
+      "detailedDescription": "Selvage often carries plate numbers, copyright notices or other markings, and sometimes artwork.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "pane",
+        "plate-block",
+        "souvenir-sheet"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "semipostal",
+      "term": "Semipostal",
+      "slug": "semipostal",
+      "alternateNames": [
+        "Semi-postal",
+        "Charity Stamp"
+      ],
+      "definition": "A stamp sold for more than its postage value, with the extra money going to a cause.",
+      "detailedDescription": "In the United States, a well-known example is the stamp that raises money for breast cancer research.",
+      "category": "general",
+      "relatedTerms": [
+        "face-value",
+        "postage-stamp"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "souvenir-sheet",
+      "term": "Souvenir Sheet",
+      "slug": "souvenir-sheet",
+      "definition": "A small decorative sheet, with one or more stamps, issued for a special occasion.",
+      "detailedDescription": "Most have a decorated or inscribed border and are produced mainly with collectors in mind.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "commemorative",
+        "selvage",
+        "pane"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "stock-book",
+      "term": "Stock Book",
+      "slug": "stock-book",
+      "alternateNames": [
+        "Stockbook"
+      ],
+      "definition": "A book with rows of pockets that hold stamps without hinges or mounts.",
+      "detailedDescription": "A stock book is handy for sorting, for duplicates and for stamps not yet placed in an album.",
+      "category": "equipment-tools",
+      "relatedTerms": [
+        "album",
+        "mount"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "surcharge",
+      "term": "Surcharge",
+      "slug": "surcharge",
+      "definition": "An overprint that changes a stamp's face value.",
+      "detailedDescription": "Surcharges are often used when postage rates change and stamps with the new value are not ready.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "overprint",
+        "face-value"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "tagging",
+      "term": "Tagging",
+      "slug": "tagging",
+      "alternateNames": [
+        "Phosphor Tagging"
+      ],
+      "definition": "A nearly invisible coating on a stamp that mail-handling machines can detect.",
+      "detailedDescription": "Tagging helps machines find the stamp on an envelope. It glows under ultraviolet light. Some stamps exist both with and without it.",
+      "category": "paper-printing",
+      "relatedTerms": [
+        "cancellation",
+        "definitive"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "tied",
+      "term": "Tied",
+      "slug": "tied",
+      "alternateNames": [
+        "Tied On"
+      ],
+      "definition": "Describes a stamp on a cover when the postmark runs across both the stamp and the envelope.",
+      "detailedDescription": "A tied stamp gives some evidence that the stamp was used on that cover and not added later.",
+      "category": "cancellations",
+      "relatedTerms": [
+        "cover",
+        "postmark",
+        "cancellation"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "tongs",
+      "term": "Tongs",
+      "slug": "tongs",
+      "alternateNames": [
+        "Stamp Tongs"
+      ],
+      "definition": "A tool like tweezers, with smooth, flat or rounded tips, for handling stamps.",
+      "detailedDescription": "Tongs keep oil and dirt from fingers off the stamps. Household tweezers are not a good substitute, because sharp or ridged tips can damage paper.",
+      "category": "equipment-tools",
+      "relatedTerms": [
+        "album",
+        "stock-book"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "topical-collecting",
+      "term": "Topical Collecting",
+      "slug": "topical-collecting",
+      "alternateNames": [
+        "Thematic Collecting",
+        "Topicals"
+      ],
+      "definition": "Collecting stamps by subject instead of by country.",
+      "detailedDescription": "Birds, trains and space travel are popular topics. Some collectors go further and arrange the stamps to tell a story, which is often called thematic collecting.",
+      "category": "collecting-terms",
+      "relatedTerms": [
+        "philatelist",
+        "commemorative",
+        "album"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Stamp Vocabulary",
+          "author": "American Philatelic Society",
+          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
+          "type": "society"
+        },
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "unused",
+      "term": "Unused",
+      "slug": "unused",
+      "definition": "A stamp that has not been canceled or used for postage.",
+      "detailedDescription": "An unused stamp may have lost its gum or been hinged. \"Mint\" is stricter: a mint stamp still has its original gum and, for many collectors, has never been hinged.",
+      "category": "condition-grading",
+      "relatedTerms": [
+        "mint",
+        "used",
+        "original-gum"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "used",
+      "term": "Used",
+      "slug": "used",
+      "definition": "A stamp that has been through the mail or carries a cancellation.",
+      "detailedDescription": "A light, clear cancellation is often preferred to a heavy one that hides the design.",
+      "category": "condition-grading",
+      "relatedTerms": [
+        "unused",
+        "mint",
+        "cancellation"
+      ],
+      "sources": [
+        {
+          "title": "The Art of Stamp Collecting (Publication 225)",
+          "author": "U.S. Postal Service",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
+          "type": "book"
+        }
+      ],
+      "difficulty": "beginner",
+      "importance": "essential",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
+      "status": "published"
+    },
+    {
+      "id": "watermark-detector",
+      "term": "Watermark Detector",
+      "slug": "watermark-detector",
+      "definition": "A device or fluid that helps make a stamp's watermark visible.",
+      "detailedDescription": "Some watermarks show when a stamp is held to the light or laid face down on a dark surface. Others need a special fluid made for the purpose.",
+      "category": "equipment-tools",
+      "relatedTerms": [
+        "watermark"
+      ],
+      "sources": [
+        {
+          "title": "Glossary",
+          "author": "New Zealand Philatelic Federation",
+          "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
+          "type": "society"
+        }
+      ],
+      "difficulty": "intermediate",
+      "importance": "useful",
+      "dateAdded": "2026-12-30",
+      "dateUpdated": "2026-12-30",
       "status": "published"
     }
   ],
@@ -275,16 +1892,35 @@
       "name": "Perforations",
       "description": "Perforation types and measurements",
       "order": 5
+    },
+    {
+      "id": "collecting-terms",
+      "name": "Collecting Terms",
+      "description": "Words used when buying, sorting and studying stamps",
+      "order": 6
+    },
+    {
+      "id": "equipment-tools",
+      "name": "Equipment & Tools",
+      "description": "Albums, tongs and other supplies",
+      "order": 7
+    },
+    {
+      "id": "cancellations",
+      "name": "Cancellations",
+      "description": "Marks that show a stamp has been used",
+      "order": 8
+    },
+    {
+      "id": "varieties-errors",
+      "name": "Varieties & Errors",
+      "description": "Production mistakes, alterations and imitations",
+      "order": 9
     }
   ],
   "metadata": {
-    "lastUpdated": "2025-06-28T17:29:00.000Z", 
-    "totalTerms": 5,
-    "version": "1.0",
-    "contributors": [
-      "SAPA Education Committee",
-      "SAPA Research Committee", 
-      "Technical Committee"
-    ]
+    "lastUpdated": "2026-12-30T00:00:00.000Z",
+    "totalTerms": 56,
+    "version": "2.0"
   }
 }
