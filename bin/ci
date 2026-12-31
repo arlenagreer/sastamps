@@ -186,6 +186,8 @@ run_section "test:inline-js (inline <script> blocks parse, in _site/)" npm run -
 # from dist/data/, and searches. The index is no longer inlined into the
 # page, so this is the only proof that search works in the built site.
 run_section --exit2-not-verified "test:search-page (search.html loads its index and finds results)" node scripts/test-search-page.js
+# Phone-width control sizes, and keyboard focus staying in the meeting details.
+run_section --exit2-not-verified "test:touch-and-focus (44px controls; the meeting details keep focus)" node scripts/test-touch-and-focus.js
 # An editor posts an announcement on /admin/ (Access is stood in for locally):
 # publish, homepage, edit, details page, take down, and an expired sign-in.
 run_section --exit2-not-verified "test:announcement-journey (/admin/ -> homepage on a local Worker, real clicks)" node scripts/test-announcement-journey.js
