@@ -2,21 +2,26 @@
 /**
  * test-touch-and-focus: in headless Chrome, against the built _site/:
  * - at phone width, controls that stand on their own are at least 44px in
- *   both directions (calendar days: 44px tall, 36px wide; seven share a row),
- *   and the calendar dates line up under their weekday names;
+ *   both directions (calendar days are narrower; seven share a row), no page
+ *   scrolls sideways, titles of search results stay whole, and the calendar
+ *   dates line up under their weekday names;
  * - the meeting details dialog keeps keyboard focus: Tab never leaves it, not
  *   even after a click on its plain text, and Escape returns to the day.
  *
  * Links inside a sentence, breadcrumbs and the skip link are not measured.
  *
+ * Only the local server is reached, so a slow network cannot fail it: lunr is
+ * answered from node_modules, and every other outside request is refused.
+ *
  * Exit: 0 pass; 1 fail; 2 only when Chrome or the local server could not
  * start, which bin/ci reports as NOT VERIFIED.
  */
+const fs = require('fs');
 const path = require('path');
 const { serve, chromeArgs } = require('./lib/serve');
 
 const SITE = path.join(__dirname, '..', '_site');
-const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
+const PHONE_WIDTHS = [390, 320];
 const PAGES = ['index', 'meetings', 'newsletter', 'archive', 'glossary', 'resources',
   'membership', 'about', 'contact', 'search', '404'];
 const CONTROLS = [
@@ -25,6 +30,7 @@ const CONTROLS = [
   '.page-resources .btn-outline', 'input.form-control', '.result-title a', '.vc-arrow', '.vc-month', '.vc-year'
 ].join(',');
 
+let lunr; // loaded in main(), inside the harness guard
 let failures = 0;
 function check(ok, message) {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${message}`);
@@ -33,26 +39,50 @@ function check(ok, message) {
   }
 }
 
-async function checkSizes(browser, base, name) {
+async function openPage(browser, base) {
   const page = await browser.newPage();
-  await page.setViewport(PHONE);
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const url = request.url();
+    if (url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')) {
+      request.continue();
+    } else if (/\/lunr(@|[./])/.test(url)) {
+      request.respond({ contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: lunr });
+    } else {
+      request.abort();
+    }
+  });
+  return page;
+}
+
+async function checkSizes(browser, base, name, width) {
+  const page = await openPage(browser, base);
+  await page.setViewport({ width, height: 844, isMobile: true, hasTouch: true });
   await page.goto(`${base}${name}.html${name === 'search' ? '?q=stamp' : ''}`, { waitUntil: 'load' });
   const rendered = { meetings: '.vc-date__btn', glossary: '.alphabet-btn', resources: '.btn-read-resource', search: '.result-title a' }[name];
   if (rendered) {
     await page.waitForSelector(rendered, { timeout: 15000 });
   }
-  const { measured, small } = await page.evaluate((selector) => {
+  const at = `${name} at ${width}px`;
+  const { measured, small, sideways, split } = await page.evaluate((selector) => {
     const visible = [...document.querySelectorAll(selector)]
       .map((el) => ({ el, box: el.getBoundingClientRect() }))
       .filter(({ box }) => box.width > 1 && box.height > 1);
     return {
+      sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      split: [...document.querySelectorAll('.result-title a')].filter((a) => getComputedStyle(a).display.includes('flex')).length,
       measured: visible.length,
       small: visible.filter(({ box }) => box.width < 43.5 || box.height < 43.5).map(({ el, box }) =>
         `${el.className || el.tagName} "${(el.innerText || '').trim().slice(0, 20)}" ${Math.round(box.width)}x${Math.round(box.height)}`)
     };
   }, CONTROLS);
-  check(measured > 0 && small.length === 0, `${name}: ${measured} controls at least 44px${small.length ? `; too small: ${small.slice(0, 5).join(', ')}` : ''}`);
+  check(measured > 0 && small.length === 0, `${at}: ${measured} controls at least 44px${small.length ? `; too small: ${small.slice(0, 5).join(', ')}` : ''}`);
+  check(sideways <= 0, `${at}: does not scroll sideways (${sideways}px)`);
+  if (name === 'search') {
+    check(split === 0, `${at}: result titles are not split up (${split})`);
+  }
   if (name === 'meetings') {
+    const minimum = width < 360 ? 30 : 36;
     const days = await page.evaluate(() => {
       const centre = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
       const columns = [...document.querySelectorAll('.vc-week__day')].slice(0, 7).map(centre);
@@ -64,14 +94,14 @@ async function checkSizes(browser, base, name) {
         off: Math.max(...boxes.map((b) => Math.min(...columns.map((c) => Math.abs(c - centre(b))))))
       };
     });
-    check(days.count >= 28 && days.width >= 36 && days.height >= 43.5, `calendar days are at least 36x44 (${days.width}x${days.height})`);
-    check(days.off <= 2, `calendar dates line up with the weekday names (furthest off: ${days.off.toFixed(1)}px)`);
+    check(days.count >= 28 && days.width >= minimum && days.height >= 43.5, `${at}: calendar days are at least ${minimum}x44 (${days.width}x${days.height})`);
+    check(days.off <= 2, `${at}: calendar dates line up with the weekday names (furthest off: ${days.off.toFixed(1)}px)`);
   }
   await page.close();
 }
 
 async function checkDialog(browser, base) {
-  const page = await browser.newPage();
+  const page = await openPage(browser, base);
   await page.setViewport({ width: 1200, height: 850 });
   await page.goto(`${base}meetings.html`, { waitUntil: 'load' });
   const day = '[data-sapa-meeting="meeting"] .vc-date__btn';
@@ -112,6 +142,7 @@ async function main() {
   let server;
   let base;
   try {
+    lunr = fs.readFileSync(require.resolve('lunr/lunr.min.js'), 'utf8');
     browser = await require('puppeteer').launch({ headless: true, args: chromeArgs() });
     ({ server, base } = await serve(SITE));
   } catch (err) {
@@ -120,8 +151,10 @@ async function main() {
     return 2;
   }
   try {
-    for (const name of PAGES) {
-      await checkSizes(browser, base, name);
+    for (const width of PHONE_WIDTHS) {
+      for (const name of PAGES) {
+        await checkSizes(browser, base, name, width);
+      }
     }
     await checkDialog(browser, base);
   } catch (err) {

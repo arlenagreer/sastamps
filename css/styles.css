@@ -4940,7 +4940,7 @@ button.term-header {
 
 .page-resources .category-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 2rem;
     margin: 2rem 0;
 }
@@ -5500,6 +5500,7 @@ body.resource-dialog-open {
 @media (width <= 768px), (pointer: coarse) {
     .menu-toggle {
         min-width: 44px;
+        min-height: 44px;
         text-align: center;
     }
 
@@ -5509,13 +5510,20 @@ body.resource-dialog-open {
 
     .footer-section li > a:only-child,
     .external-links li > a,
-    .result-title a,
     .card-content .contact-link,
     .text-center.mt-3 > a:only-child:not(.btn) {
         display: inline-flex;
         align-items: center;
         min-width: 44px;
         min-height: 44px;
+    }
+
+    /* Not flex: a title holds highlighted words, which flex would split up. */
+    .result-title a {
+        display: inline-block;
+        min-width: 44px;
+        min-height: 44px;
+        padding-block: 0.65rem;
     }
 
     .modal-close {
@@ -5544,11 +5552,15 @@ body.resource-dialog-open {
        there. Trim the gap, not the column: a wider day would push the dates
        out of line with the weekday names. */
     .vc .vc-date {
+        width: 100%;
+        min-width: 0;
         padding: 0.25rem 1px;
     }
 
     .vc .vc-date__btn {
-        min-width: 36px;
+        width: 100%;
+        min-width: 0;
+        max-width: 44px;
         min-height: 44px;
     }
 

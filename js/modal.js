@@ -106,7 +106,7 @@ export class Modal {
     // text moves focus to the page, and the next Tab must come back here.
     document.addEventListener('keydown', (e) => {
       // The RSVP form, opened over this one, keeps focus to itself.
-      if (e.key === 'Tab' && this.isOpen && !document.querySelector('dialog[open]')) {
+      if (e.key === 'Tab' && this.isOpen && this.modal.classList.contains('modal-open') && !document.querySelector('dialog[open]')) {
         this.trapFocus(e);
       }
     });
