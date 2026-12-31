@@ -134,11 +134,8 @@ npm update
 ## Security Headers Configuration
 
 ### Current Implementation
-Located in `security-headers.php`:
-- CSP with strict directives
-- XSS protection
-- Clickjacking prevention
-- MIME type sniffing protection
+- Each page sets its Content Security Policy in a `<meta>` tag
+- `_headers` adds the headers a `<meta>` tag cannot set, such as those against clickjacking and MIME type sniffing
 
 ### Testing Headers
 ```bash

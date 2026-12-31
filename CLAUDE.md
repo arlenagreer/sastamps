@@ -127,6 +127,3 @@ It no longer controls hosting, but the build and its checks read the site's addr
 ### Never edit directly
 - `dist/`, `_site/` and `css/*.min.css` are build output.
 - Change `data/schemas/` only when the data format itself changes.
-
-### Old files that are not deployed
-`contact-handler.php`, `csrf-token.php`, `security-headers.php`, `netlify/`, `SERVER_VALIDATION_SETUP.md`, `q4_update.html` and `test-xss-fix.html` are left over from earlier designs. Do not build on them.

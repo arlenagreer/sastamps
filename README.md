@@ -51,7 +51,6 @@ Visit `http://localhost:3000` to view the site.
 - [CI/CD Pipeline](CI-CD.md) - Automated testing and deployment
 - [Local Development](LOCAL_DEVELOPMENT.md) - Local server setup options
 - [Tree-Shaking Guide](TREE_SHAKING_GUIDE.md) - Bundle optimization details
-- [Server Validation](SERVER_VALIDATION_SETUP.md) - Form validation options
 
 ### User Documentation
 - [User Guide](docs/USER-GUIDE.md) - How to use the website features
