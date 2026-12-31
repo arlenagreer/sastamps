@@ -13,9 +13,11 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { sitePages, deployableFiles } = createRequire(import.meta.url)('../scripts/lib/site.js');
 
+// offline.html is a leftover of the retired service worker: no page links to it.
 const pages = sitePages(root, deployableFiles(root))
+    .filter((page) => page !== 'offline.html')
     .map((page) => ({ page, html: readFileSync(path.join(root, page), 'utf8') }))
-    .filter(({ html }) => !/<meta\s+name="robots"\s+content="[^"]*noindex/.test(html) && html.includes('og:title'));
+    .filter(({ html }) => !/<meta\s+name="robots"\s+content="[^"]*noindex/.test(html));
 
 const title = (html) => /<title>([^<]*)<\/title>/.exec(html)?.[1];
 const meta = (html, key) => new RegExp(`<meta\\s+(?:name|property)="${key}"\\s+content="([^"]*)"`).exec(html)?.[1];
@@ -32,9 +34,9 @@ test('every page has its own title and description', () => {
 for (const { page, html } of pages) {
     test(`${page}: link previews show the page's own title and description`, () => {
         for (const site of ['og', 'twitter']) {
-            const shown = meta(html, `${site}:title`);
-            if (site === 'twitter' && shown === undefined) { continue; }
-            assert.equal(shown, title(html));
+            // resources.html has no twitter: tags; those sites fall back to og:.
+            if (site === 'twitter' && !html.includes('"twitter:')) { continue; }
+            assert.equal(meta(html, `${site}:title`), title(html));
             assert.equal(meta(html, `${site}:description`), meta(html, 'description'));
         }
     });
