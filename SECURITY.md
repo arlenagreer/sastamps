@@ -25,29 +25,25 @@ We will acknowledge your email within 48 hours and provide regular updates on ou
 Our website implements multiple security layers:
 
 ### 1. Content Security Policy (CSP)
-- Strict CSP headers prevent XSS attacks
-- Script sources are explicitly whitelisted
-- Inline scripts use nonces where necessary
+- Each page has a CSP `<meta>` tag that lists the outside sources it may load
+- Inline scripts are allowed (`'unsafe-inline'`), so escaping output still matters
 
 ### 2. Input Validation & Sanitization
-- All user inputs are validated client-side AND server-side
-- Multiple sanitization layers prevent injection attacks
-- Email and phone validation with strict patterns
+- The Worker validates every form field (`worker/src/forms/validate.js`)
+- Browser checks are only a convenience
+- Text from data files and visitors is escaped before it goes into HTML
 
-### 3. Rate Limiting
-- Contact form: 3 submissions per hour per IP
-- Prevents spam and DoS attacks
-- Client-side and server-side enforcement
+### 3. Form Abuse Protection
+- Posts from other sites are refused, by checking the request's origin
+- Each visitor may send 5 forms in 10 minutes
+- Cloudflare Turnstile must confirm that the sender is a person
 
-### 4. CSRF Protection
-- Token-based validation for form submissions
-- Prevents cross-site request forgery
-
-### 5. Secure Headers
+### 4. Response Headers
+Set in `_headers`:
 ```
-X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: frame-ancestors 'none'
+X-Frame-Options: DENY
 X-Content-Type-Options: nosniff
-X-XSS-Protection: 1; mode=block
 Referrer-Policy: strict-origin-when-cross-origin
 ```
 
@@ -116,26 +112,15 @@ npm update
 
 ## Known Security Considerations
 
-### Static Site Limitations
-- No server-side session management
-- Form submissions require external handling
-- Client-side validation must be duplicated server-side
+### Static Pages, One Worker
+- The pages are static files. Only the Worker handles visitor input
+- Contact and RSVP messages are stored in a D1 database for up to 90 days, then deleted
 
 ### Third-Party Services
-- Google Analytics: Privacy implications
-- Font Awesome: External resource loading
-- Google Fonts: External resource loading
-
-### Mitigation Strategies
-- All external resources use SRI hashes where possible
-- Fallback options for blocked resources
-- Privacy policy clearly states data usage
+- Cloudflare: hosting, forms and Turnstile
+- Font Awesome and Google Fonts: outside files. Font Awesome is pinned with an SRI hash
 
 ## Security Headers Configuration
-
-### Current Implementation
-- Each page sets its Content Security Policy in a `<meta>` tag
-- `_headers` adds the headers a `<meta>` tag cannot set, such as those against clickjacking and MIME type sniffing
 
 ### Testing Headers
 ```bash
@@ -143,7 +128,7 @@ npm update
 curl -I http://localhost:3000
 
 # Production testing
-curl -I https://sastamps.org
+curl -I https://www.sastamps.org
 ```
 
 ## Incident Response
@@ -186,6 +171,6 @@ With permission, we will acknowledge security contributors in our:
 
 ---
 
-**Last Updated**: January 2025
+**Last Updated**: December 2026
 
 For security concerns, contact: **<loz33@hotmail.com>**

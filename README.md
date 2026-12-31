@@ -120,10 +120,9 @@ sastamps/
 - **Service Worker**: Intelligent caching strategy
 
 ### Security Features
-- **Content Security Policy**: Comprehensive CSP headers
-- **Input sanitization**: XSS prevention
-- **Rate limiting**: 3 submissions per hour
-- **CSRF protection**: Token-based validation
+- **Content Security Policy**: A `<meta>` tag on every page
+- **Input checks**: Every form field is validated in the Worker
+- **Form abuse protection**: Same-site posts only, 5 per 10 minutes, and Cloudflare Turnstile
 
 ### Bundle Analysis
 Total optimized size: ~191KB across 7 bundles

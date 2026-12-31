@@ -77,7 +77,7 @@ setTimeout(() => {
 }, 10000);
 
 // Direct API calls without error handling
-fetch('contact-handler.php', { method: 'POST' })
+fetch('/api/contact', { method: 'POST' })
     .then(res => res.json())
     .then(data => console.log(data));
 ```
