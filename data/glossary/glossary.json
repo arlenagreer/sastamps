@@ -48,7 +48,7 @@
       "slug": "mint",
       "alternateNames": ["Mint Condition"],
       "definition": "A stamp that has never been used for postage and retains its original gum.",
-      "detailedDescription": "A mint stamp is in the same condition as when it left the post office, with original gum intact on the back. The quality of mint stamps can vary - some may be 'never hinged' (NH) meaning no hinge has ever been stuck to them, while others may show evidence of having been hinged. The American Philatelic Society uses \"mint\" only for stamps with full gum that have never been hinged. Others include hinged stamps, so ask what a seller means by it.",
+      "detailedDescription": "A mint stamp is in the same condition as when it left the post office, with original gum intact on the back. Sellers often add an abbreviation. \"MNH\" means \"mint never hinged\": the stamp has its full original gum, and no hinge has ever been stuck to it. \"MH\" means \"mint hinged\": a hinge was once attached and left a mark on the gum. The American Philatelic Society uses \"mint\" only for stamps with full gum that have never been hinged. Others include hinged stamps, so ask what a seller means by it.",
       "category": "condition-grading",
       "subcategory": "stamp-condition",
       "examples": [
@@ -84,7 +84,7 @@
       "difficulty": "beginner",
       "importance": "essential",
       "dateAdded": "2025-06-28", 
-      "dateUpdated": "2025-06-28",
+      "dateUpdated": "2026-12-31",
       "status": "published"
     },
     {
@@ -469,8 +469,22 @@
       "term": "Cinderella",
       "slug": "cinderella",
       "definition": "A label that looks like a stamp but has no official postal value.",
-      "detailedDescription": "Cinderellas are not issued as postage, though some people collect them for their designs and history.",
+      "detailedDescription": "Cinderellas are not issued as postage. They have been made for many reasons: to raise money for charity, to advertise, to mark an event or a holiday such as Christmas or Easter, to pay for local transport or delivery, or just for fun. Many people collect them for their designs and history.",
       "category": "general",
+      "examples": [
+        {
+          "description": "Charity: Christmas seals sold for the Red Cross and the fight against tuberculosis, Easter seals, and seals from animal welfare groups"
+        },
+        {
+          "description": "Advertising: labels that promote a product, a business or a show"
+        },
+        {
+          "description": "Shop rewards: trading stamps such as S&H Green Stamps, which shoppers saved up and exchanged for goods"
+        },
+        {
+          "description": "Novelty: decorative labels that show animals, flowers or flags"
+        }
+      ],
       "relatedTerms": [
         "revenue-stamp",
         "postage-stamp"
@@ -481,12 +495,24 @@
           "author": "U.S. Postal Service",
           "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
           "type": "book"
+        },
+        {
+          "title": "S&H Green Stamps",
+          "author": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/S%26H_Green_Stamps",
+          "type": "website"
+        },
+        {
+          "title": "Cinderella stamp",
+          "author": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Cinderella_stamp",
+          "type": "website"
         }
       ],
       "difficulty": "intermediate",
       "importance": "useful",
       "dateAdded": "2026-12-30",
-      "dateUpdated": "2026-12-30",
+      "dateUpdated": "2026-12-31",
       "status": "published"
     },
     {
@@ -899,6 +925,7 @@
       "slug": "hinged",
       "alternateNames": [
         "Mint Hinged",
+        "MH",
         "Mounted Mint"
       ],
       "definition": "An unused stamp that shows traces of a stamp hinge on its gum.",
@@ -920,7 +947,7 @@
       "difficulty": "beginner",
       "importance": "useful",
       "dateAdded": "2026-12-30",
-      "dateUpdated": "2026-12-30",
+      "dateUpdated": "2026-12-31",
       "status": "published"
     },
     {
@@ -1401,6 +1428,14 @@
       "definition": "A stamp that shows a tax or fee has been paid. It is not valid for postage.",
       "detailedDescription": "Governments have used revenue stamps on documents and on taxed goods. Many collectors include them alongside postage stamps.",
       "category": "general",
+      "examples": [
+        {
+          "description": "A cigarette tax stamp on a pack of cigarettes"
+        },
+        {
+          "description": "A liquor tax seal on a bottle of whiskey"
+        }
+      ],
       "relatedTerms": [
         "cinderella",
         "postage-stamp"
@@ -1417,12 +1452,18 @@
           "author": "American Philatelic Society",
           "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
           "type": "society"
+        },
+        {
+          "title": "Revenue stamp",
+          "author": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Revenue_stamp",
+          "type": "website"
         }
       ],
       "difficulty": "intermediate",
       "importance": "useful",
       "dateAdded": "2026-12-30",
-      "dateUpdated": "2026-12-30",
+      "dateUpdated": "2026-12-31",
       "status": "published"
     },
     {
@@ -1458,11 +1499,20 @@
       "term": "Se-tenant",
       "slug": "se-tenant",
       "definition": "Two or more different stamps that are still joined together.",
-      "detailedDescription": "The stamps may differ in design or in value. The words are French for \"holding together\".",
+      "detailedDescription": "The stamps may differ in design or in value. Sometimes one larger picture runs across the stamps in a strip or block, or across a whole souvenir sheet and the stamps in it. The words are French for \"holding together\".",
       "category": "paper-printing",
+      "examples": [
+        {
+          "description": "The strip of four 13-cent stamps issued on July 4, 1976, for the U.S. Bicentennial. Side by side, the stamps show a scene from John Trumbull's painting of the Declaration of Independence."
+        },
+        {
+          "description": "The 1976 Bicentennial souvenir sheet that shows a closer view of the same painting, with five different 18-cent stamps set within the picture"
+        }
+      ],
       "relatedTerms": [
         "block",
-        "pane"
+        "pane",
+        "souvenir-sheet"
       ],
       "sources": [
         {
@@ -1476,12 +1526,18 @@
           "author": "American Philatelic Society",
           "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
           "type": "society"
+        },
+        {
+          "title": "This historical image has appeared on three stamp releases",
+          "author": "U.S. Postal Service",
+          "url": "https://news.usps.com/2026/07/29/this-historical-image-has-appeared-on-three-stamp-issuances/",
+          "type": "article"
         }
       ],
       "difficulty": "intermediate",
       "importance": "useful",
       "dateAdded": "2026-12-30",
-      "dateUpdated": "2026-12-30",
+      "dateUpdated": "2026-12-31",
       "status": "published"
     },
     {
@@ -1565,7 +1621,8 @@
       "relatedTerms": [
         "commemorative",
         "selvage",
-        "pane"
+        "pane",
+        "se-tenant"
       ],
       "sources": [
         {
@@ -1584,7 +1641,7 @@
       "difficulty": "beginner",
       "importance": "useful",
       "dateAdded": "2026-12-30",
-      "dateUpdated": "2026-12-30",
+      "dateUpdated": "2026-12-31",
       "status": "published"
     },
     {
@@ -1919,7 +1976,7 @@
     }
   ],
   "metadata": {
-    "lastUpdated": "2026-12-30T00:00:00.000Z",
+    "lastUpdated": "2026-12-31T00:00:00.000Z",
     "totalTerms": 56,
     "version": "2.0"
   }
