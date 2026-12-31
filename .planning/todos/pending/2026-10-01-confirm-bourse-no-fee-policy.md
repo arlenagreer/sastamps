@@ -31,3 +31,7 @@ The fee spread to 16 meetings because the extraction agent builds new bourse ent
 - **Interim learnings guard:** it has nothing checking it, and binding force inside a `proposed` entry is ambiguous.
 
 Likely right layer: a narrow agent rule scoped to bourse table fees only, plus a positive check verified against the worktree data (not routed to the PDF skeptics), designed together with the skill's review workflow. Then update the learnings entry (lines 125-130) with the officer's confirmation.
+
+## Update (2026-12-31)
+
+No record found that the October 2 meeting confirmed it. Ask Jim.

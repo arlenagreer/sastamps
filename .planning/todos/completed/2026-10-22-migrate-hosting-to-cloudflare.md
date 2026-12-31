@@ -60,3 +60,7 @@ Risks to plan for:
 - keeping the local CI gate and the `_site/` build contract;
 - a rollback path back to Pages;
 - the Board's view on holding member data such as RSVPs.
+
+## Resolution (2026-12-31)
+
+Done. The site has run on a Cloudflare Worker since 2026-12-06, forms included, and GitHub Pages is off since 2026-12-30. Homepage announcements are built but switched off. They wait for Jim's answer (draft PR #251, OmniFocus).

@@ -83,3 +83,15 @@ The owner has a Google Task due 2026-10-08 for a server-side contact
 handler. Contact and RSVP mail currently go to the owner's Gmail.
 
 SEO work is tracked in `2026-10-02-search-engine-optimization.md`.
+
+## Update (2026-12-31)
+
+Closed since October: forms run on the site's own Worker, live monitoring runs after each deploy, the membership application is replaced, and the glossary has 56 terms (#259).
+
+This list replaces the ones above:
+
+- **Club facts to confirm with Jim:** the newsletter's history ("since 1954", against a 1975 renaming), and any About page claims the club can't support.
+- **Archive:** issues still missing are 2024 Q1, 2025 Q1 and 2008 Jan/Feb.
+- **Data:** the 2025 Q2 and Q3 calendar files fail `check-ics`. The events are past.
+- **Code:** unused dark-theme CSS, dormant sections in `home.js`, and unused form code in `js/script.js`.
+- **Speed:** no Lighthouse baseline is recorded.

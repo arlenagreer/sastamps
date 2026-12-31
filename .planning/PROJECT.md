@@ -48,13 +48,13 @@ The website serves as the primary digital presence for SAPA, providing members a
 
 ### Active
 
-<!-- Current scope: v1.3 Philatex Update Agent -->
+<!-- v1.3 Philatex Update Agent, shipped 2026-03-24. No milestone is active -->
 
-- [ ] `/philatex-update` skill as entry point (accepts PDF path)
-- [ ] Custom agent definition for non-linear newsletter processing
-- [ ] PDF reading with newsletter review/proofreading and layout feedback
-- [ ] Automated content extraction and site updates (data files, HTML pages, metadata)
-- [ ] Human checkpoint before committing changes
+- [x] `/philatex-update` skill as entry point (accepts PDF path)
+- [x] Custom agent definition for non-linear newsletter processing
+- [x] PDF reading with newsletter review/proofreading and layout feedback
+- [x] Automated content extraction and site updates (data files, HTML pages, metadata)
+- [x] Human checkpoint before committing changes
 
 ### Out of Scope
 
