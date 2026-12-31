@@ -48,7 +48,7 @@
       "slug": "mint",
       "alternateNames": ["Mint Condition"],
       "definition": "A stamp that has never been used for postage and retains its original gum.",
-      "detailedDescription": "A mint stamp is in the same condition as when it left the post office, with original gum intact on the back. The quality of mint stamps can vary - some may be 'never hinged' (NH) meaning they've never been mounted in an album, while others may show evidence of having been hinged. Some collectors use \"mint\" only for stamps that have never been hinged, so ask what a seller means by it.",
+      "detailedDescription": "A mint stamp is in the same condition as when it left the post office, with original gum intact on the back. The quality of mint stamps can vary - some may be 'never hinged' (NH) meaning no hinge has ever been stuck to them, while others may show evidence of having been hinged. The American Philatelic Society uses \"mint\" only for stamps with full gum that have never been hinged. Others include hinged stamps, so ask what a seller means by it.",
       "category": "condition-grading",
       "subcategory": "stamp-condition",
       "examples": [
@@ -98,7 +98,7 @@
       "subcategory": "production-methods",
       "examples": [
         {
-          "description": "Standard line perforations on most modern stamps"
+          "description": "Line perforations on many older stamps"
         },
         {
           "description": "Compound perforations where different sides have different gauges"
@@ -178,7 +178,7 @@
       "slug": "first-day-cover",
       "alternateNames": ["FDC"],
       "definition": "An envelope bearing a stamp cancelled on its first day of issue.",
-      "detailedDescription": "First Day Covers are envelopes with stamps that have been cancelled with postmarks dated the first day the stamps were officially released. They're popular collectibles that commemorate new stamp issues. Many FDCs feature special cachets (decorative designs) that relate to the stamp's subject. Official FDCs are typically cancelled at the designated first day city, often where the stamp dedication ceremony takes place.",
+      "detailedDescription": "First Day Covers are envelopes with stamps that have been cancelled with postmarks dated the first day the stamps were officially released. They're popular collectibles that commemorate new stamp issues. Many FDCs feature special cachets (decorative designs) that relate to the stamp's subject. Many are cancelled in the designated first day city, often where the stamp dedication ceremony takes place.",
       "category": "postal-history",
       "subcategory": "covers-envelopes",
       "examples": [
@@ -282,7 +282,7 @@
       "alternateNames": [
         "Block of Four"
       ],
-      "definition": "A group of stamps, still joined, at least two high and two wide.",
+      "definition": "Four or more stamps still joined together, in at least two rows and two columns.",
       "detailedDescription": "A block of four is the most familiar size.",
       "category": "paper-printing",
       "relatedTerms": [
@@ -314,7 +314,7 @@
       "id": "booklet-pane",
       "term": "Booklet Pane",
       "slug": "booklet-pane",
-      "definition": "A small sheet of stamps made to be sold in a booklet.",
+      "definition": "One page of stamps from a stamp booklet.",
       "detailedDescription": "Stamps from a booklet often have one or more straight edges. Many collectors keep a whole pane together.",
       "category": "paper-printing",
       "relatedTerms": [
@@ -345,7 +345,7 @@
       "id": "bourse",
       "term": "Bourse",
       "slug": "bourse",
-      "definition": "A marketplace where stamps are bought, sold and traded.",
+      "definition": "A gathering where dealers and collectors buy, sell and trade stamps.",
       "detailedDescription": "Stamp shows usually include a bourse. SAPA also holds a bourse at some of its Friday meetings: see the Meetings page for dates.",
       "category": "collecting-terms",
       "relatedTerms": [
@@ -404,7 +404,7 @@
       "alternateNames": [
         "Cancel"
       ],
-      "definition": "A mark a postal service puts on a stamp to show it has been used.",
+      "definition": "A mark applied in the mail so that a stamp cannot be used again.",
       "detailedDescription": "Cancellations may be applied by hand or by machine. A cancellation can add interest to a stamp when it shows an unusual place, date or design.",
       "category": "cancellations",
       "relatedTerms": [
@@ -732,8 +732,8 @@
       "alternateNames": [
         "Denomination"
       ],
-      "definition": "The amount of postage shown on a stamp.",
-      "detailedDescription": "Face value is what the stamp pays, not what a collector would pay for it. A stamp may sell for more or less than its face value.",
+      "definition": "The postage value of a stamp, usually printed on it.",
+      "detailedDescription": "Face value is what the stamp pays, not what a collector would pay for it. Some stamps, such as U.S. Forever stamps, show no amount.",
       "category": "general",
       "relatedTerms": [
         "surcharge",
@@ -966,7 +966,7 @@
         "Stamp Mount"
       ],
       "definition": "A clear plastic holder used to attach a stamp to an album page.",
-      "detailedDescription": "The stamp sits inside the mount, and the mount sticks to the page, so nothing touches the stamp's gum.",
+      "detailedDescription": "The stamp sits inside the mount and only the mount is stuck to the page, so no adhesive touches the stamp.",
       "category": "equipment-tools",
       "relatedTerms": [
         "hinge",
@@ -996,7 +996,7 @@
         "Mint Never Hinged",
         "MNH"
       ],
-      "definition": "A stamp whose gum has not been disturbed by a hinge.",
+      "definition": "A stamp whose original gum has never been disturbed by a hinge.",
       "detailedDescription": "Collectors often pay more for a never-hinged stamp than for the same stamp with hinge marks, especially among older issues.",
       "category": "condition-grading",
       "relatedTerms": [
@@ -1052,12 +1052,6 @@
           "author": "New Zealand Philatelic Federation",
           "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
           "type": "society"
-        },
-        {
-          "title": "The Art of Stamp Collecting (Publication 225)",
-          "author": "U.S. Postal Service",
-          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
-          "type": "book"
         }
       ],
       "difficulty": "beginner",
@@ -1249,7 +1243,7 @@
       "term": "Postage Stamp",
       "slug": "postage-stamp",
       "definition": "A label that shows postage has been paid.",
-      "detailedDescription": "Most stamps have gum or a self-adhesive backing, and show the amount of postage they pay. Stamps are issued by a country's postal service.",
+      "detailedDescription": "Most stamps have gum or a self-adhesive backing. Many show the amount of postage they pay. Others, such as U.S. Forever stamps, do not.",
       "category": "general",
       "relatedTerms": [
         "face-value",
@@ -1258,12 +1252,6 @@
         "philately"
       ],
       "sources": [
-        {
-          "title": "Stamp Vocabulary",
-          "author": "American Philatelic Society",
-          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
-          "type": "society"
-        },
         {
           "title": "Glossary",
           "author": "New Zealand Philatelic Federation",
@@ -1619,12 +1607,6 @@
           "author": "New Zealand Philatelic Federation",
           "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
           "type": "society"
-        },
-        {
-          "title": "Stamp Vocabulary",
-          "author": "American Philatelic Society",
-          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
-          "type": "society"
         }
       ],
       "difficulty": "beginner",
@@ -1807,8 +1789,8 @@
       "id": "unused",
       "term": "Unused",
       "slug": "unused",
-      "definition": "A stamp with no cancellation or other sign of use.",
-      "detailedDescription": "An unused stamp may have lost its gum or been hinged. Collectors who say \"mint\" usually mean something stricter: an unused stamp that still has its original gum.",
+      "definition": "A stamp that has not been canceled or used for postage.",
+      "detailedDescription": "An unused stamp may have lost its gum or been hinged. \"Mint\" is stricter: a mint stamp still has its original gum and, for many collectors, has never been hinged.",
       "category": "condition-grading",
       "relatedTerms": [
         "mint",
@@ -1821,12 +1803,6 @@
           "author": "U.S. Postal Service",
           "url": "https://www.govinfo.gov/content/pkg/GOVPUB-P-PURL-gpo113832/pdf/GOVPUB-P-PURL-gpo113832.pdf",
           "type": "book"
-        },
-        {
-          "title": "Stamp Vocabulary",
-          "author": "American Philatelic Society",
-          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
-          "type": "society"
         }
       ],
       "difficulty": "beginner",
@@ -1876,12 +1852,6 @@
           "title": "Glossary",
           "author": "New Zealand Philatelic Federation",
           "url": "https://nzpf.org.nz/resources/for-collectors/glossary/",
-          "type": "society"
-        },
-        {
-          "title": "Stamp Vocabulary",
-          "author": "American Philatelic Society",
-          "url": "https://stamps.org/learn/getting-started/stamp-vocabulary",
           "type": "society"
         }
       ],
