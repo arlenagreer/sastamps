@@ -42,3 +42,9 @@ Not yet decided. Candidate steps:
   Archive pages (founding year, PHILATEX dates). Conflicting facts hurt
   trust signals.
 - Track Core Web Vitals (Lighthouse baseline; open follow-up 16).
+
+## Update (2026-12-31)
+
+Done: Google Search Console, page titles and descriptions (#257), and event data for upcoming meetings (#246).
+
+Remaining: read the first Search Console figures in early January, add a real logo for search results, and ask the club about a Google Business Profile and listings with the APS and the Texas Philatelic Association.

@@ -26,3 +26,7 @@ Several WCAG 2.0 AA accessibility gaps exist: color-contrast rule is disabled in
 ## Update (2026-10-01)
 
 Mostly done: WCAG AA contrast across all pages (true axe violations 131 -> 0), links in text underlined, status regions for search/glossary/meetings/resources, accessible labels on JS-rendered PDF/calendar links (#168, #170). Remaining: enable the color-contrast rule in .pa11yrc.json and make test:a11y blocking; focus trapping in modals and 44x44 touch targets were not audited.
+
+## Update (2026-12-31)
+
+`test:a11y` now blocks, colour contrast included (#245). Remaining: check keyboard focus in the pop-up windows, and touch targets of at least 44x44 pixels on phones.

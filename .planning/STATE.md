@@ -4,8 +4,8 @@ milestone: v1.3
 milestone_name: Philatex Update Agent
 status: complete
 stopped_at: v1.3 milestone audited and archived
-last_updated: "2026-03-24T22:00:00Z"
-last_activity: 2026-03-24 — v1.3 milestone audit completed; all 10 requirements passed, 12/12 success criteria met
+last_updated: "2026-12-31T15:35:00Z"
+last_activity: 2026-12-31 — Pending todos reviewed; no phase in progress
 progress:
   total_phases: 3
   completed_phases: 3
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-03-24)
 Phase: 12 of 12 (Human Checkpoint Design)
 Plan: 1 of 1 in current phase
 Status: Complete — v1.3 milestone audited and shipped
-Last activity: 2026-07-17 — Quick task 5: Philatex Q3 2026 Rev1 + July 31 Sam Rodgers program (merged #119 → c592fbf, deployed + verified live on sastamps.org)
+Last activity: 2026-12-31 — Pending todos reviewed. Work since July ran as pull requests, outside GSD phases
 
 Progress: [██████████] 100% (v1.3)
 
@@ -69,14 +69,12 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-12 pending todos (see .planning/todos/pending/):
+4 pending todos (see .planning/todos/pending/):
 
-- Add automated testing framework, fix accessibility gaps, audit XSS surface area
-- Reduce JS bundle sizes, update SEO/structured data, verify dark mode contrast
-- Add performance refinements, harden security config, improve developer experience
-- Add clickjacking protection to the contact page (security, minor; added 2026-09-30)
-- Confirm the provisional bourse no-table-fee policy after the Oct 2 club meeting, and design the /philatex-update rule (content; added 2026-10-01)
-- CI and tooling hygiene from the Dependabot fix #158: a11y test never runs, unused CSS toolchain, deploy Chrome download (tooling; added 2026-10-01)
+- Accessibility: keyboard focus in pop-up windows, and touch target sizes
+- Bourse: confirm with Jim that dealer tables are free
+- Follow-ups: club history facts, missing archive issues, unused code
+- Search: first Search Console figures, logo, club listings
 
 ### Blockers/Concerns
 
