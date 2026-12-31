@@ -351,7 +351,7 @@ Read each HTML page, identify the relevant section by looking at adjacent existi
 - Update the "Read Latest Issue" / newsletter link to point to the new PDF
 - Update highlights section if applicable
 - **Update the "Club News &amp; Announcements" section** (the cards): replace stale items with this edition's new members, officer changes, and key announcements/events from the newsletter. Q2-only items (e.g. the picnic) must NOT carry over.
-- **Update the "Upcoming TSDA Stamp Shows" table** with this quarter's shows. Update the `<caption>` too -- it hard-codes the quarter (e.g. "...for Q2 2026"); for a bimonthly edition name the months instead (e.g. "...for January–February 2027"). Replace every row. Labels for other bimonthly page text: `.claude/skills/philatex-update/references/data-contract.md` §B.
+- **Check the "Upcoming Stamp Shows" tables** on `index.html` and `meetings.html` against the shows this edition lists. They cover the whole year, so do not replace the rows: add or correct a show, and report any difference from the newsletter. Rules: `.claude/skills/philatex-update/references/data-contract.md` §B.
 
 ### about.html
 - Compare extracted officer roster against current about.html content

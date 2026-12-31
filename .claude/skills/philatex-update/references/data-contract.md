@@ -35,7 +35,7 @@ Existing `YYYY-QN` entries stay as they are. History is never rewritten into the
 | `index.html` | `#main-content` | Upcoming meeting info, latest newsletter link |
 | `index.html` | `#meeting-schedule` | Schedule highlights |
 | `index.html` | "Club News & Announcements" cards | New members, officer changes, announcements/events (replace stale; no Q2-only carryover like the picnic) |
-| `index.html` | "Upcoming TSDA Stamp Shows" table | `<caption>` (hard-codes the quarter) + every row = this edition's shows |
+| `index.html`, `meetings.html` | "Upcoming Stamp Shows" tables | Do not replace. They list the whole year from the TSDA schedule. Compare the edition's shows with `meetings.html`, add or correct rows, and report any difference |
 | `newsletter.html` | `#main-content` | Current issue section, archive year section |
 | `meetings.html` | `#main-content` | Meeting list overview |
 | `meetings.html` | `#meeting-schedule-container` | Meeting schedule list |
@@ -46,7 +46,7 @@ Existing `YYYY-QN` entries stay as they are. History is never rewritten into the
 **Edition labels in page text (bimonthly).** The pages hard-code quarterly wording that the skill fills in. These are not templated, so for a bimonthly edition write the label as follows:
 
 - Edition label: `January/February 2027` wherever a quarterly run writes `Fourth Quarter 2026`. Examples: the index.html banner `SAPA PHILATEX - January/February 2027`; the newsletter.html current-issue `<p>` and the card title `January/February 2027 Edition`. archive.html is not edited: `js/pages/archive.js` renders its issue cards from `newsletters.json` (labelled from `months`).
-- The TSDA table caption names the months, e.g. `…for January–February 2027`, never a quarter.
+- The stamp show table caption names the year only. Each row carries its last day in `data-ends`, and the home page rows repeat `meetings.html` exactly (`tests/stamp-shows.test.mjs`). Finished shows hide themselves.
 - The general prose describing the newsletter says it is "published regularly" (newsletter.html's "Frequency: Published regularly", and the index, about and membership descriptions; archive.html's intro says only that it has "followed several publication schedules"). The Board of Governors ruled this on 2026-10-04: no cadence is stated as the newsletter's frequency until the editor confirms one. Leave it alone during a content run: never write "quarterly" or "bimonthly" into it, and never restore the old quarter-to-publish-date list. Changing it is a separate, operator-approved site edit. This does not cover a run's own edition items that quote an issue (for example the "Coming Soon" note that the Philatex will "(hopefully) return to a bimonthly schedule"); those report what the issue says.
 - Known gap: `js/modules/template-engine.js` renders a newsletter card as `{quarter} Quarter {year}`, which has no bimonthly form. If a run's output reaches that renderer, report it as a finding. Do not edit JS in a content run.
 

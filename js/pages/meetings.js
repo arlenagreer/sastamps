@@ -9,6 +9,7 @@ import { parseLocalDate } from '../utils/dates.js';
 import { fetchJSON } from '../utils/fetch-json.js';
 import { addEventListenerWithCleanup } from '../utils/event-cleanup.js';
 import { createLogger } from '../utils/logger.js';
+import { scrollBelowHeaderOnLoad } from '../utils/scroll-below-header.js';
 import { announceStatus, countSummary } from '../utils/announce.js';
 import {
   TIMING,
@@ -17,6 +18,7 @@ import {
 } from '../constants/index.js';
 import MeetingLoader, { meetingsInQuarter, selectScheduleQuarter } from '../modules/meeting-loader.js';
 import { meetingCalendarUrl, hasTime, formatLongDate, isClubUpcoming } from '../utils/meeting-calendar.js';
+import { hidePastShows } from '../modules/stamp-shows.js';
 import { openRsvpDialog, renderRsvpButton, rsvpButtonHTML } from '../modules/rsvp-dialog.js';
 
 const logger = createLogger('MeetingsPage');
@@ -642,9 +644,19 @@ function bindMeetingActions(container) {
   });
 }
 
+async function start() {
+  hidePastShows();
+  await initializeMeetingsPage();
+  // The home page links to #stamp-shows, below the meeting list. The list has
+  // just grown and pushed that section down, so go to it again.
+  if (window.location.hash === '#stamp-shows') {
+    scrollBelowHeaderOnLoad(document.getElementById('stamp-shows'));
+  }
+}
+
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeMeetingsPage);
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  initializeMeetingsPage();
+  start();
 }
