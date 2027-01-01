@@ -4,6 +4,7 @@
  */
 
 // Import utilities
+import '../utils/footer-year.js';
 import { safeQuerySelector } from '../utils/safe-dom.js';
 import { debounce as _debounce } from '../utils/performance.js';
 import { createLogger } from '../utils/logger.js';

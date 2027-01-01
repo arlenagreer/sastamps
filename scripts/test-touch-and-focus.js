@@ -6,7 +6,8 @@
  *   scrolls sideways, titles of search results stay whole, and the calendar
  *   dates line up under their weekday names;
  * - the meeting details dialog keeps keyboard focus: Tab never leaves it, not
- *   even after a click on its plain text, and Escape returns to the day.
+ *   even after a click on its plain text, and Escape returns to the day;
+ * - every page's footer shows the current year, also in a later year.
  *
  * Links inside a sentence, breadcrumbs and the skip link are not measured.
  *
@@ -137,6 +138,22 @@ async function checkDialog(browser, base) {
   await page.close();
 }
 
+async function checkFooterYear(browser, base, name) {
+  const page = await openPage(browser, base);
+  await page.evaluateOnNewDocument(() => {
+    const later = new Date().getFullYear() + 3;
+    const getFullYear = Date.prototype.getFullYear;
+    Date.prototype.getFullYear = function () { return getFullYear.call(this) + 3; };
+    window.laterYear = String(later);
+  });
+  await page.goto(`${base}${name}.html`, { waitUntil: 'load' });
+  const shown = await page.waitForFunction(() =>
+    document.querySelector('.footer-bottom [data-current-year]')?.textContent === window.laterYear, { timeout: 5000 })
+    .then(() => true, () => false);
+  check(shown, `${name}: the footer year moves on by itself`);
+  await page.close();
+}
+
 async function main() {
   let browser;
   let server;
@@ -156,6 +173,7 @@ async function main() {
         await checkSizes(browser, base, name, width);
       }
     }
+    await Promise.all(PAGES.map((name) => checkFooterYear(browser, base, name)));
     await checkDialog(browser, base);
   } catch (err) {
     check(false, err.message.split('\n')[0]);

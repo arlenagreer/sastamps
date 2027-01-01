@@ -5,6 +5,7 @@
  * once it is saved, so an expired sign-in, a closed tab or a lost connection
  * costs nothing.
  */
+import '../utils/footer-year.js';
 import { safeLocalStorageGet, safeLocalStorageSet, safeLocalStorageRemove } from '../utils/safe-dom.js';
 import { EMPTY, fieldsFromItem, formErrors, groupItems, makeBold, toPayload, webAddress } from '../modules/announcement-form.js';
 import { chicagoDate } from '../../worker/src/announcements/window.js';

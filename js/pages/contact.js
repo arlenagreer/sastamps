@@ -3,6 +3,7 @@
  * Only includes functionality needed for the contact page
  */
 
+import '../utils/footer-year.js';
 import { debounce } from '../utils/performance.js';
 import { safeQuerySelector } from '../utils/safe-dom.js';
 import { addEventListenerWithCleanup } from '../utils/event-cleanup.js';

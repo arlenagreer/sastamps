@@ -3,6 +3,7 @@
  * Only includes functionality needed for the newsletter page
  */
 
+import '../utils/footer-year.js';
 import { debounce } from '../utils/performance.js';
 import { safeQuerySelector, escapeHTML, safeUrl } from '../utils/safe-dom.js';
 import { normaliseNewsletter } from '../modules/newsletter-normalise.js';

@@ -3,6 +3,7 @@
  * Handles glossary search, filtering, and display functionality
  */
 
+import '../utils/footer-year.js';
 import { safeQuerySelector, escapeHTML } from '../utils/safe-dom.js';
 import { fetchJSON } from '../utils/fetch-json.js';
 import { createLogger } from '../utils/logger.js';

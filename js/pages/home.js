@@ -4,6 +4,7 @@
  */
 
 // Core utilities (will be tree-shaken if not used)
+import '../utils/footer-year.js';
 import { debounce } from '../utils/performance.js';
 import { safeQuerySelector, escapeHTML } from '../utils/safe-dom.js';
 import { normaliseNewsletter } from '../modules/newsletter-normalise.js';
