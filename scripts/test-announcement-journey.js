@@ -10,8 +10,6 @@
  * What is stood in for:
  *  - Cloudflare Access: DEV_FAKE_ACCESS_EMAIL (worker/src/auth.js, devUser). The
  *    expired sign-in is a redirect to another host, as Access answers.
- *  - The homepage's data-enabled flag, "false" until go-live, is set to "true"
- *    in the page as it is served.
  *  - Email: wrangler's local simulator writes each notice to a file.
  *
  * ANNOUNCE_SHOTS=dir saves a screenshot of each step; ANNOUNCE_WIDTH=375 runs
@@ -122,13 +120,10 @@ async function openPage(browser, base) {
     await dialog.accept();
   });
   await page.setRequestInterception(true);
-  page.on('request', async (req) => {
+  page.on('request', (req) => {
     const url = req.url();
     if (state.expired && url.startsWith(`${base}/api/admin/`)) {
       req.respond({ status: 302, headers: { location: 'https://example.cloudflareaccess.com/cdn-cgi/access/login' } });
-    } else if (url === `${base}/`) {
-      const html = await (await fetch(url)).text();
-      req.respond({ contentType: 'text/html; charset=utf-8', body: html.replace('id="announcements" data-enabled="false"', 'id="announcements" data-enabled="true"') });
     } else if (url.startsWith(base) || url.startsWith('data:') || SHOTS) {
       req.continue();
     } else {

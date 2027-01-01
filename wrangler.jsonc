@@ -51,10 +51,12 @@
   "triggers": { "crons": ["17 9 * * *"] },
   // Secrets (wrangler secret put, per environment; never in this public file):
   // NOTIFY_TO (the owner's verified address), TURNSTILE_SECRET, IP_SALT, and for
-  // the announcements admin ADMIN_EMAILS. Its ACCESS_AUD and ACCESS_TEAM_DOMAIN
-  // are not secret: they join "vars" when it goes live.
+  // the announcements admin ADMIN_EMAILS. ACCESS_AUD and ACCESS_TEAM_DOMAIN name
+  // the Cloudflare Access application in front of the admin; they are not secret.
   "vars": {
-    "ANNOUNCEMENTS_ENABLED": "false",
+    "ACCESS_AUD": "c7b4c5dea3182da8fc336322c088d1eb7f418c3b4f12dac546417af8b1b78a9b",
+    "ACCESS_TEAM_DOMAIN": "sastamps.cloudflareaccess.com",
+    "ANNOUNCEMENTS_ENABLED": "true",
     "ENVIRONMENT": "production",
     "FORMS_ENABLED": "true",
     "HOME_INJECTION": "false",

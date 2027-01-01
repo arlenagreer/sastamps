@@ -38,6 +38,14 @@ npx wrangler secret put ADMIN_EMAILS   # the same two addresses, separated by a 
 npx wrangler d1 migrations apply sastamps-announcements --remote   # 0003_announcements.sql
 ```
 
+Check both before merging the go-live PR. Without them the site is unharmed, but the admin
+page refuses everyone:
+
+```bash
+npx wrangler secret list                                           # ADMIN_EMAILS is listed
+npx wrangler d1 migrations list sastamps-announcements --remote    # nothing left to apply
+```
+
 `NOTIFY_TO` is already set for the forms; announcements email the same address.
 
 ## 4. The go-live pull request
