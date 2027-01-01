@@ -8,6 +8,7 @@
  */
 
 // Import utilities
+import '../utils/footer-year.js';
 import { safeQuerySelector, safeUrl } from '../utils/safe-dom.js';
 import { parseLocalDate } from '../utils/dates.js';
 import { createLogger } from '../utils/logger.js';

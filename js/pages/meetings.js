@@ -3,6 +3,7 @@
  * Only includes functionality needed for the meetings page
  */
 
+import '../utils/footer-year.js';
 import { debounce } from '../utils/performance.js';
 import { safeQuerySelector, escapeHTML, safeUrl, safeLocalStorageRemove } from '../utils/safe-dom.js';
 import { parseLocalDate } from '../utils/dates.js';

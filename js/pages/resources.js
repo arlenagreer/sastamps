@@ -3,6 +3,7 @@
  * Only includes functionality needed for the resources page
  */
 
+import '../utils/footer-year.js';
 import { safeQuerySelector, escapeHTML, safeUrl, safeLocalStorageSet, safeLocalStorageRemove } from '../utils/safe-dom.js';
 import { renderMarkdown } from '../utils/markdown.js';
 import { scrollBelowHeader, scrollBelowHeaderOnLoad } from '../utils/scroll-below-header.js';

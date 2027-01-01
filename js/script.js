@@ -3,6 +3,7 @@
  * Main JavaScript File
  */
 
+import './utils/footer-year.js';
 import { ErrorBoundary } from './error-boundary.js';
 import { calendarLazyLoader } from './lazy-loader.js';
 import { safeLocalStorageGet, safeLocalStorageSet, safeQuerySelector, escapeHTML, firstSafeUrl } from './utils/safe-dom.js';
