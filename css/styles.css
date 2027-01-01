@@ -515,6 +515,17 @@ footer {
     text-decoration: none;
 }
 
+/* The second of two buttons: beside the first, or below it on phones */
+.btn-second {
+    margin-left: 0.5rem;
+}
+
+@media (width <= 768px) {
+    .btn-second {
+        margin: 0.75rem 0 0;
+    }
+}
+
 .btn-primary {
     background-color: var(--primary);
     color: var(--white);
