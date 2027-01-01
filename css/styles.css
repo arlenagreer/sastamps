@@ -200,9 +200,20 @@ button, input, select, textarea {
     grid-template-columns: repeat(3, 1fr);
 }
 
+/* Home page: the "Founded in 1896" box beside the club's description */
+.heritage-grid {
+    grid-template-columns: 2fr 3fr;
+    gap: 3rem;
+}
+
 @media (width <= 768px) {
     .grid-cols-2, .grid-cols-3 {
         grid-template-columns: 1fr;
+    }
+
+    .heritage-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
     }
 }
 
