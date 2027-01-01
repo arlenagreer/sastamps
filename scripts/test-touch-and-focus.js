@@ -7,8 +7,8 @@
  *   dates line up under their weekday names;
  * - the meeting details dialog keeps keyboard focus: Tab never leaves it, not
  *   even after a click on its plain text, and Escape returns to the day;
- * - the home page's heritage section stacks at phone width, so its text is
- *   not squeezed beside the box, and keeps two columns on a wide screen;
+ * - sections with two columns stack at phone width, so their text is not
+ *   squeezed, and keep both columns on a wide screen;
  * - every page's footer shows the current year, also in a later year.
  *
  * Links inside a sentence, breadcrumbs and the skip link are not measured.
@@ -140,17 +140,25 @@ async function checkDialog(browser, base) {
   await page.close();
 }
 
-async function checkHeritage(browser, base, width, stacked) {
+// Pages with two-column sections, and how many each has.
+const COLUMN_PAGES = { index: 1, newsletter: 2, membership: 1, glossary: 1 };
+const COLUMNS = '.heritage-grid, .grid-cols-2, .grid-cols-1-2, .grid-cols-2-1';
+
+async function checkColumns(browser, base, name, width, stacked) {
   const page = await openPage(browser, base);
   await page.setViewport({ width, height: 850 });
-  await page.goto(`${base}index.html`, { waitUntil: 'load' });
-  const { below, share } = await page.evaluate(() => {
-    const grid = document.querySelector('.heritage-grid');
-    const [box, text] = [...grid.children].map((el) => el.getBoundingClientRect());
-    return { below: text.top >= box.bottom, share: text.width / grid.getBoundingClientRect().width };
-  });
-  check(below === stacked && (!stacked || share > 0.99),
-    `index at ${width}px: the heritage text is ${stacked ? 'below the box, at full width' : 'beside the box'} (${Math.round(share * 100)}% of the width)`);
+  await page.goto(`${base}${name}.html`, { waitUntil: 'load' });
+  const sections = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map((grid) => {
+    const [first, second] = [...grid.children].map((el) => el.getBoundingClientRect());
+    const whole = grid.getBoundingClientRect().width;
+    return {
+      below: second.top >= first.bottom,
+      shares: [first, second].map((box) => Math.round(box.width / whole * 100))
+    };
+  }), COLUMNS);
+  const right = sections.every(({ below, shares }) => below === stacked && (!stacked || shares.every((share) => share > 99)));
+  check(sections.length === COLUMN_PAGES[name] && right,
+    `${name} at ${width}px: ${COLUMN_PAGES[name]} two-column section(s) ${stacked ? 'stacked at full width' : 'side by side'} (${sections.map(({ shares }) => shares.join('/')).join(', ')}% of the width)`);
   await page.close();
 }
 
@@ -189,8 +197,9 @@ async function main() {
         await checkSizes(browser, base, name, width);
       }
     }
-    await Promise.all([[320, true], [390, true], [768, true], [1152, false]].map(([width, stacked]) =>
-      checkHeritage(browser, base, width, stacked)));
+    for (const [width, stacked] of [[320, true], [390, true], [768, true], [1152, false]]) {
+      await Promise.all(Object.keys(COLUMN_PAGES).map((name) => checkColumns(browser, base, name, width, stacked)));
+    }
     await Promise.all(PAGES.map((name) => checkFooterYear(browser, base, name)));
     await checkDialog(browser, base);
   } catch (err) {
