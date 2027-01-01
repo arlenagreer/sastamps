@@ -5,7 +5,7 @@
 ![Node Version](https://img.shields.io/badge/node-%3E%3D%2020.0.0-brightgreen)
 ![Lighthouse Score](https://img.shields.io/badge/lighthouse-90%2B-brightgreen)
 
-A modern, accessible, and performance-optimized website for the San Antonio Philatelic Association (SAPA), one of the oldest continuously operating stamp collecting clubs in the United States, founded in 1896.
+A modern, accessible, and performance-optimized website for the San Antonio Philatelic Association (SAPA), a stamp club that traces its founding to 1896.
 
 ## 🌟 Features
 
